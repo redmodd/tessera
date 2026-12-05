@@ -233,6 +233,19 @@ describe('CourseSession restore gate honours config.resume', () => {
       ]);
     });
 
+    it('warn about answers only when one is left out', async () => {
+      const { saveState, progress } = await start('auto', { stateLimit: 180 });
+      progress.markStandaloneQuestion(1, 'q1', 100, true);
+      progress.quizDraw(1, ['a'.repeat(200)]);
+      await flush();
+
+      expect(saveState.mock.lastCall![0].g['1'].d).toBeUndefined();
+      expect(console.warn).toHaveBeenCalledOnce();
+      expect(console.warn).toHaveBeenCalledWith(
+        expect.stringContaining('quiz draw'),
+      );
+    });
+
     it('raise no warning when a save over the limit holds none', async () => {
       const { saveState, progress } = await start('auto', { stateLimit: 20 });
       progress.markStandaloneQuestion(1, 'q1', 100, true);

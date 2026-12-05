@@ -31,6 +31,17 @@ type ExitPhase = 'ending' | 'ended';
 const drawCount = (state: SavedState): number =>
   Object.values(state.g ?? {}).filter((unit) => unit.d).length;
 
+const answerCount = (state: SavedState): number =>
+  Object.values(state.g ?? {}).reduce(
+    (n, unit) =>
+      n +
+      Object.keys(unit.r ?? {}).length +
+      Object.values(unit.q ?? {}).filter(
+        (q) => Array.isArray(q) && q.length > 4,
+      ).length,
+    0,
+  );
+
 interface CourseSessionDeps {
   adapter: BaseAdapter;
   manifest: Manifest;
@@ -304,7 +315,11 @@ export class CourseSession {
     const bareSize = jsonSize(withAnswers(0));
     // No answers to leave out: the adapter warns about the overflow itself.
     if (bareSize === size) return state;
-    if (!this.#answersTrimmedWarned) {
+    const trimmed = withAnswers(limit - bareSize);
+    if (
+      !this.#answersTrimmedWarned &&
+      answerCount(trimmed) < answerCount(state)
+    ) {
       this.#answersTrimmedWarned = true;
       console.warn(
         `Tessera: the saved state is over the ${limit}-byte limit, so question ` +
@@ -312,7 +327,6 @@ export class CourseSession {
           `scored, without the answer shown.`,
       );
     }
-    const trimmed = withAnswers(limit - bareSize);
     if (!this.#drawTrimmedWarned && drawCount(trimmed) < drawCount(state)) {
       this.#drawTrimmedWarned = true;
       console.warn(
