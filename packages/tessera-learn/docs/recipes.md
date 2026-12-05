@@ -116,9 +116,9 @@ Drop `quiz.svelte` at the course root. It replaces the quiz UI on every quiz pag
 
   {#if quiz.state === 'answering'}
     <p>{answered} of {quiz.questions.length} answered</p>
-    <button disabled={!quiz.canSubmit} onclick={() => quiz.submit()}
-      >Submit</button
-    >
+    <button disabled={!quiz.canSubmit} onclick={() => quiz.submit()}>
+      Submit
+    </button>
   {:else if quiz.state === 'submitted'}
     {#if quiz.scored}
       <p>You scored {quiz.score}% (pass at {quiz.passingScore}%)</p>
@@ -129,9 +129,9 @@ Drop `quiz.svelte` at the course root. It replaces the quiz UI on every quiz pag
       <p>Your answers have been submitted.</p>
     {/if}
     {#if quiz.canRetry}<button onclick={() => quiz.retry()}>Retry</button>{/if}
-    {#if !quiz.restored}<button onclick={() => quiz.startReview()}
-        >Review</button
-      >{/if}
+    {#if !quiz.restored}<button onclick={() => quiz.startReview()}>
+        Review
+      </button>{/if}
   {:else}
     <button onclick={() => quiz.exitReview()}>Back to results</button>
   {/if}
@@ -232,9 +232,9 @@ Render `children` visibly, never call `q.render()`, and let widgets render their
 <!-- quiz.svelte -->
 <div>
   {@render children?.()}
-  <button disabled={!quiz.canSubmit} onclick={() => quiz.submit()}
-    >Submit</button
-  >
+  <button disabled={!quiz.canSubmit} onclick={() => quiz.submit()}>
+    Submit
+  </button>
 </div>
 ```
 
@@ -243,15 +243,15 @@ Render `children` visibly, never call `q.render()`, and let widgets render their
 <fieldset disabled={q.locked}>
   <legend>{prompt}</legend>
   {#each options as opt, i (i)}
-    <label
-      ><input
+    <label>
+      <input
         type="radio"
         name={id}
         checked={selected === i}
         onchange={() => pick(i)}
       />
-      {opt}</label
-    >
+      {opt}
+    </label>
   {/each}
 </fieldset>
 ```

@@ -110,12 +110,12 @@
 
 {#snippet progressHeading(prefix, index)}
   <h2 class="tessera-quiz-progress-text" tabindex="-1" bind:this={progressEl}>
-    <span class="tessera-quiz-progress-desktop"
-      >{prefix}Question {index + 1} of {totalQuestions}</span
-    >
-    <span class="tessera-quiz-progress-mobile" aria-hidden="true"
-      >{prefix}{index + 1}/{totalQuestions}</span
-    >
+    <span class="tessera-quiz-progress-desktop">
+      {prefix}Question {index + 1} of {totalQuestions}
+    </span>
+    <span class="tessera-quiz-progress-mobile" aria-hidden="true">
+      {prefix}{index + 1}/{totalQuestions}
+    </span>
   </h2>
 {/snippet}
 

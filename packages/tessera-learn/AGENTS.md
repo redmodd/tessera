@@ -285,14 +285,14 @@ Slide viewer; wrap each slide's content in `<CarouselSlide>`.
 
 ```svelte
 <Carousel>
-  <CarouselSlide
-    ><h3>Step 1</h3>
-    <p>Plan.</p></CarouselSlide
-  >
-  <CarouselSlide
-    ><h3>Step 2</h3>
-    <p>Build.</p></CarouselSlide
-  >
+  <CarouselSlide>
+    <h3>Step 1</h3>
+    <p>Plan.</p>
+  </CarouselSlide>
+  <CarouselSlide>
+    <h3>Step 2</h3>
+    <p>Build.</p>
+  </CarouselSlide>
 </Carousel>
 ```
 
