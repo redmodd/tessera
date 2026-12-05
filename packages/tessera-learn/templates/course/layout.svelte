@@ -10,9 +10,9 @@
 <div class="course">
   <header>
     <h1>__PROJECT_TITLE__</h1>
-    <span class="progress"
-      >{progress.visitedPages.size} / {nav.pages.length}</span
-    >
+    <span class="progress">
+      {progress.visitedPages.size} / {nav.pages.length}
+    </span>
   </header>
 
   <main>

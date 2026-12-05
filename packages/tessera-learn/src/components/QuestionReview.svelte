@@ -140,9 +140,9 @@
       {/if}
     </div>
     {#if !inQuiz && q.canRetry}
-      <button type="button" class="tessera-standalone-retry" onclick={retry}
-        >Try again</button
-      >
+      <button type="button" class="tessera-standalone-retry" onclick={retry}>
+        Try again
+      </button>
     {/if}
   </div>
 {/if}
