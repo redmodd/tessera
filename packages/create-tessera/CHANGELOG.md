@@ -1,5 +1,14 @@
 # create-tessera
 
+## 0.14.1
+
+### Patch Changes
+
+- d2044e2: `tessera a11y` needs `@axe-core/playwright` 4.14.1 or later; older versions hang on a page with a same-origin iframe sandboxed without `allow-scripts`. New projects start on 4.14.1.
+- 9d02a87: - `@types/node` 26.6.6 → 26.6.11
+  - `@vitest/coverage-v8` 5.1.0 → 5.1.2
+  - `vitest` 5.1.0 → 5.1.2
+
 ## 0.14.0
 
 ### Patch Changes
