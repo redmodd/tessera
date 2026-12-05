@@ -15,7 +15,7 @@
     "tessera-learn": "__TESSERA_VERSION__"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.11.3",
+    "@axe-core/playwright": "^4.14.1",
     "playwright": "^1.60.0",
     "svelte": "__SVELTE_VERSION__"
   }
