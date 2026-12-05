@@ -181,9 +181,9 @@
             ondragend={onDragEnd}
             onclick={() => (cardSelected = !cardSelected)}
           >
-            <span class="tessera-sorting-card-label"
-              >{items[currentItemIdx]}</span
-            >
+            <span class="tessera-sorting-card-label">
+              {items[currentItemIdx]}
+            </span>
           </button>
           <p class="tessera-sorting-counter">
             {queue.length} of {items.length} to sort
@@ -204,11 +204,9 @@
     </div>
     <!-- A description, not part of the name: a toggle keeps its name when
          pressed. Hidden and outside the live deck so changes aren't announced. -->
-    <span id={hintId} hidden
-      >{cardSelected
-        ? 'Choose a target.'
-        : 'Activate, then choose a target.'}</span
-    >
+    <span id={hintId} hidden>
+      {cardSelected ? 'Choose a target.' : 'Activate, then choose a target.'}
+    </span>
   {/if}
 
   <!-- Drop targets -->
@@ -237,9 +235,9 @@
         >
           {targetLabel}
           {#if cardSelected && !q.locked}
-            <span class="tessera-sr-only"
-              >(activate to place {items[currentItemIdx]})</span
-            >
+            <span class="tessera-sr-only">
+              (activate to place {items[currentItemIdx]})
+            </span>
           {/if}
         </button>
         {#if targetItems.length > 0}
@@ -257,15 +255,17 @@
                     type="button"
                     class="tessera-sorting-remove"
                     aria-label="Return '{items[itemIdx]}' to deck"
-                    onclick={() => returnCard(itemIdx)}>×</button
+                    onclick={() => returnCard(itemIdx)}
                   >
+                    ×
+                  </button>
                 {:else if q.feedbackVisible}
                   <span class="tessera-sorting-item-icon" aria-hidden="true">
                     {ok ? '✓' : '✗'}
                   </span>
-                  <span class="tessera-sr-only"
-                    >({ok ? 'correct' : 'incorrect'})</span
-                  >
+                  <span class="tessera-sr-only">
+                    ({ok ? 'correct' : 'incorrect'})
+                  </span>
                 {/if}
               </div>
             {/each}
