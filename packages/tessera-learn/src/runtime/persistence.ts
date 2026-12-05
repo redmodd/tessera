@@ -41,6 +41,26 @@ export type SavedQuestion = [
   response?: unknown,
 ];
 
+const savedUnits = (state: SavedState) => Object.values(state.g ?? {});
+
+/** Answers `state` keeps: quiz responses, and standalone questions saved with their `response`. */
+export function savedAnswerCount(state: SavedState): number {
+  return savedUnits(state).reduce(
+    (n, unit) =>
+      n +
+      Object.keys(unit.r ?? {}).length +
+      Object.values(unit.q ?? {}).filter(
+        (q) => Array.isArray(q) && q.length > 4,
+      ).length,
+    0,
+  );
+}
+
+/** Quiz draws not yet submitted that `state` keeps. */
+export function savedDrawCount(state: SavedState): number {
+  return savedUnits(state).filter((unit) => unit.d).length;
+}
+
 /** One page's entry in `SavedState.g`. */
 export interface GradedUnitState {
   /** Best quiz score across attempts */
@@ -57,6 +77,10 @@ export interface GradedUnitState {
   u?: 1;
   /** Quiz responses from the best attempt, questionId → response, omitted when they don't fit */
   r?: Record<string, unknown>;
+  /** The best quiz attempt's question ids in order under `draw` or `shuffle`, saved only with `r` and only when `r`'s keys don't list them in order */
+  o?: readonly string[];
+  /** The quiz's drawn attempt not yet submitted, under `draw` or `shuffle` */
+  d?: readonly string[];
   /** Graded standalone questions on the page not yet answered, omitted when none */
   w?: string[];
 }
