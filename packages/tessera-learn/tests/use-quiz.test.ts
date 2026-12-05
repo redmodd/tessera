@@ -1397,6 +1397,29 @@ describe('QuizEngine quiz bank', () => {
       expect(draws).toEqual([ids(engine)]);
     });
 
+    it.each([
+      ['repeats a question', 2, ['a', 'a', 'b'], [undefined, undefined]],
+      ['was saved under a larger count', 2, ['c', 'a', 'b'], [undefined]],
+      ['holds a pool draw no longer names', { basics: 1 }, ['a', 'c'], ['old']],
+    ])(
+      'draws again when the saved draw %s',
+      async (_, draw, drawn, otherPools) => {
+        const { engine, draws } = makeEngine(
+          { graded: true, draw },
+          { restore: { attempts: 0, score: 0, drawn } },
+        );
+        const pool = typeof draw === 'number' ? undefined : 'basics';
+        register(engine, pooled('a', pool), pooled('b', pool));
+        register(engine, ...otherPools.map((p, i) => pooled('cx'[i], p)));
+        await Promise.resolve();
+
+        const asked = ids(engine);
+        expect(asked).toHaveLength(typeof draw === 'number' ? 2 : 1);
+        expect(new Set(asked).size).toBe(asked.length);
+        expect(draws).toEqual([asked]);
+      },
+    );
+
     it("asks a restored result's saved draw on Retry, then draws fresh after it is submitted", () => {
       const random = vi.spyOn(Math, 'random').mockReturnValue(0);
       const { engine, draws } = makeEngine(

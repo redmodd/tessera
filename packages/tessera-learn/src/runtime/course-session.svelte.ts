@@ -10,6 +10,8 @@ import type { ProgressState } from './progress.svelte.js';
 import type { UserStateStore } from './contexts.js';
 import {
   jsonSize,
+  savedAnswerCount,
+  savedDrawCount,
   type CompletionStatus,
   type ExitMode,
   type SavedState,
@@ -27,20 +29,6 @@ const EXIT_TIMEOUT_MS = 10_000;
 const COMMIT_INTERVAL_MS = 10_000;
 
 type ExitPhase = 'ending' | 'ended';
-
-const drawCount = (state: SavedState): number =>
-  Object.values(state.g ?? {}).filter((unit) => unit.d).length;
-
-const answerCount = (state: SavedState): number =>
-  Object.values(state.g ?? {}).reduce(
-    (n, unit) =>
-      n +
-      Object.keys(unit.r ?? {}).length +
-      Object.values(unit.q ?? {}).filter(
-        (q) => Array.isArray(q) && q.length > 4,
-      ).length,
-    0,
-  );
 
 interface CourseSessionDeps {
   adapter: BaseAdapter;
@@ -75,8 +63,7 @@ export class CourseSession {
   // Each usePersistence call site namespaces under its own key. Saved to SavedState.u.
   #userState = $state<Record<string, unknown>>({});
   #unsavableKeys = new Set<string>();
-  #answersTrimmedWarned = false;
-  #drawTrimmedWarned = false;
+  #trimWarned = new Set<'answers' | 'draw'>();
 
   #persistScheduled = false;
   #persistPending = false;
@@ -316,23 +303,26 @@ export class CourseSession {
     // No answers to leave out: the adapter warns about the overflow itself.
     if (bareSize === size) return state;
     const trimmed = withAnswers(limit - bareSize);
-    if (
-      !this.#answersTrimmedWarned &&
-      answerCount(trimmed) < answerCount(state)
-    ) {
-      this.#answersTrimmedWarned = true;
+    const leftOut = [
+      [
+        'answers',
+        savedAnswerCount,
+        'question answers are left out of it until it fits. Those questions ' +
+          'come back scored, without the answer shown.',
+      ],
+      [
+        'draw',
+        savedDrawCount,
+        'a quiz draw not yet submitted is left out of it, and a quiz left ' +
+          'before Submit draws a new set.',
+      ],
+    ] as const;
+    for (const [kind, count, consequence] of leftOut) {
+      if (this.#trimWarned.has(kind) || count(trimmed) >= count(state))
+        continue;
+      this.#trimWarned.add(kind);
       console.warn(
-        `Tessera: the saved state is over the ${limit}-byte limit, so question ` +
-          `answers are left out of it until it fits. Those questions come back ` +
-          `scored, without the answer shown.`,
-      );
-    }
-    if (!this.#drawTrimmedWarned && drawCount(trimmed) < drawCount(state)) {
-      this.#drawTrimmedWarned = true;
-      console.warn(
-        `Tessera: the saved state is over the ${limit}-byte limit, so a quiz draw ` +
-          `not yet submitted is left out of it, and a quiz left before Submit ` +
-          `draws a new set.`,
+        `Tessera: the saved state is over the ${limit}-byte limit, so ${consequence}`,
       );
     }
     return trimmed;

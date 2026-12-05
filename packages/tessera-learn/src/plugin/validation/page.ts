@@ -535,7 +535,7 @@ function validateQuestionPools(
   { seesEveryQuestion }: { seesEveryQuestion: boolean },
 ): void {
   const pools: (string | undefined)[] = [];
-  let counted = seesEveryQuestion;
+  let countable = seesEveryQuestion;
   for (const match of questions) {
     const prop = match.props.get('pool');
     const literal = literalValue(prop);
@@ -551,10 +551,10 @@ function validateQuestionPools(
       (prop && !literal) ||
       (pool !== undefined && typeof pool !== 'string')
     )
-      counted = false;
+      countable = false;
     else pools.push(pool);
   }
-  if (!counted) return;
+  if (!countable) return;
   for (const { count, size, from } of drawShortfalls(draw, pools)) {
     d.error(`quiz.draw asks for ${count} ${from}, but the page has ${size}`);
   }

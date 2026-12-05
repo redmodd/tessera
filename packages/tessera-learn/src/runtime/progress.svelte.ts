@@ -112,6 +112,9 @@ function savedResponse(encoded: string): unknown {
   return swapIds(JSON.parse(encoded));
 }
 
+const sameOrder = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((id, i) => id === b[i]);
+
 function encodeResponses(
   responses: Iterable<[string, unknown]>,
 ): Map<string, string> | undefined {
@@ -697,13 +700,8 @@ export class ProgressState {
           ]),
         );
         // `r`'s keys stand in for the attempt when they list it in order.
-        const keys = Object.keys(r);
         const ids = unit.questionIds;
-        const o =
-          ids &&
-          !(ids.length === keys.length && ids.every((id, i) => id === keys[i]))
-            ? ids
-            : undefined;
+        const o = ids && !sameOrder(ids, Object.keys(r)) ? ids : undefined;
         if (afford(() => jsonSize({ ...entry, r, o }) - jsonSize(entry))) {
           entry.r = r;
           if (o) entry.o = o;

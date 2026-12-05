@@ -410,7 +410,7 @@ The built-in `<Quiz>` shows one question at a time (Back / Next / Submit), then 
 
 ### Question banks
 
-Write every question on the page with a literal `id`; the quiz picks which of them make up each attempt. `retryMode: "full"` draws a new set (and order) on Retry; `"incorrect-only"` keeps the attempt's questions and order. The draw is saved, so leaving the page or reloading before Submit asks the same questions again (unless the save is over the LMS size limit), and a return visit after Submit gets them back with review. When the save could not keep the answers (see [`restored`](docs/hooks.md#usequiz)), it keeps no questions either, and Retry draws a new set in both modes.
+Write every question on the page with a literal `id`; the quiz picks which of them make up each attempt.
 
 ```svelte
 <script module>
@@ -426,6 +426,8 @@ Write every question on the page with a literal `id`; the quiz picks which of th
 <MultipleChoice id="a_torque" pool="advanced" ... />
 ```
 
+- **Retry:** `retryMode: "full"` draws a new set and order; `"incorrect-only"` keeps the attempt's questions and order.
+- **The draw is saved.** Leaving or reloading before Submit asks the same questions again; a return visit after Submit gets them back for review. A result whose answers were not saved (see [`restored`](docs/hooks.md#usequiz)) comes back with no questions, and Retry draws a new set in both modes.
 - **`draw: 5` draws from every question**, and `pool` is then an error. A quiz that needs always-included questions uses named pools.
 - **Every `pool` must be named in `draw`, and each count must be no larger than its pool.** The build checks questions written on the page; a dev warning covers questions it can't see.
 - **Render every question before the learner answers one.** The quiz draws again when questions mount late (a shell's Start button), but one that mounts after an answer (inside `{#await}`, an `{#if}` the learner toggles, a lazy import) is left out of the attempt.

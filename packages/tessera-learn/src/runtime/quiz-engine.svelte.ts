@@ -257,16 +257,21 @@ export class QuizEngine implements UseQuizHandle {
   /**
    * Whether `ids` holds what {@link #draw} would pick from the questions
    * registered now: a draw saved before a shell rendered its other questions
-   * holds too few.
+   * holds too few, and one saved under another `draw` the wrong ones.
    */
   #fitsDraw(ids: readonly string[]): boolean {
     if (!ids.every((id) => this.#indexById.has(id))) return false;
     const drawn = new Set(ids);
-    return this.#drawGroups().every(
-      ({ count, members }) =>
-        members.filter((q) => drawn.has(q.id)).length ===
-        Math.min(count, members.length),
-    );
+    let size = 0;
+    for (const { count, members } of this.#drawGroups()) {
+      const picked = Math.min(count, members.length);
+      if (members.filter((q) => drawn.has(q.id)).length !== picked) {
+        return false;
+      }
+      size += picked;
+    }
+    // Equal only with no repeated id and none outside every group.
+    return ids.length === size;
   }
 
   /** An answer to a question outside the attempt doesn't start it. */
@@ -360,7 +365,10 @@ export class QuizEngine implements UseQuizHandle {
     const index = this.#internalQuestions.length - 1;
     this.#indexById.set(id, index);
     const inAttempt = this.#inAttempt(index);
-    if (!this.#fromSave && !inAttempt) this.#queueDraw(id);
+    // A saved draw is checked against the questions even when it holds them all.
+    if (this.#attemptIds && !this.#fromSave && !(inAttempt && this.#started)) {
+      this.#queueDraw(id);
+    }
     const answer =
       this.#fromSave && inAttempt
         ? restoreResponse(internal, this.#deps.restore?.responses?.get(id))
