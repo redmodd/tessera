@@ -112,8 +112,9 @@
           <span
             class="tessera-mc-feedback {stateClass}"
             aria-hidden={isSelected ? 'true' : undefined}
-            >{optionFeedback[i]}</span
           >
+            {optionFeedback[i]}
+          </span>
         {/if}
       </label>
     {/each}
