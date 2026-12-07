@@ -1,15 +1,13 @@
 import {
   createReadStream,
-  createWriteStream,
   existsSync,
   readdirSync,
-  rmSync,
   statSync,
   writeFileSync,
   unlinkSync,
 } from 'node:fs';
+import { rm, stat, writeFile } from 'node:fs/promises';
 import { relative, resolve } from 'node:path';
-import { finished, pipeline } from 'node:stream/promises';
 import { createHash } from 'node:crypto';
 import { Zip, ZipDeflate } from 'fflate';
 import {
@@ -267,49 +265,41 @@ async function* zipChunks(dir: string): AsyncGenerator<Uint8Array> {
   }
 
   const ready: Uint8Array[] = [];
+  let written = 0;
   const zip = new Zip((err, chunk) => {
     if (err) throw err;
+    written += chunk.length;
+    if (written >= ZIP_MAX_BYTES) {
+      throw new Error('The package is 4 GiB or more, the ZIP size limit.');
+    }
     ready.push(chunk);
   });
-  let written = 0;
-  function* flush() {
-    for (const chunk of ready.splice(0)) {
-      written += chunk.length;
-      if (written >= ZIP_MAX_BYTES) {
-        throw new Error('The package is 4 GiB or more, the ZIP size limit.');
-      }
-      yield chunk;
-    }
-  }
 
   for (const file of files) {
     const entry = new ZipDeflate(file, { level: 9 });
     zip.add(entry);
     for await (const data of createReadStream(resolve(dir, file))) {
       entry.push(data);
-      yield* flush();
+      yield* ready.splice(0);
     }
     entry.push(new Uint8Array(0), true);
-    yield* flush();
+    yield* ready.splice(0);
   }
   zip.end();
-  yield* flush();
+  yield* ready.splice(0);
 }
 
 export async function createZip(
   outDir: string,
   outputPath: string,
 ): Promise<number> {
-  const out = createWriteStream(outputPath);
   try {
-    await pipeline(zipChunks(outDir), out);
+    await writeFile(outputPath, zipChunks(outDir));
   } catch (err) {
-    // pipeline() can reject before the file opens; delete it once closed.
-    await finished(out).catch(() => {});
-    rmSync(outputPath, { force: true });
+    await rm(outputPath, { force: true });
     throw err;
   }
-  return statSync(outputPath).size;
+  return (await stat(outputPath)).size;
 }
 
 // ---------- Main Export ----------
