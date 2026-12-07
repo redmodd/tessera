@@ -278,7 +278,7 @@ export function parsePageConfigFromSource(
 }
 
 /** Stat a directory entry, or undefined when it is gone or a symlink that does not resolve. */
-function entryStat(dirPath: string, name: string) {
+export function entryStat(dirPath: string, name: string) {
   try {
     return statSync(resolve(dirPath, name), { throwIfNoEntry: false });
   } catch (error) {

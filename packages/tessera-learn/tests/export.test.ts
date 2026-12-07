@@ -465,6 +465,17 @@ describe('createZip', () => {
       DIST_FILES,
     );
   });
+
+  it('leaves out a symlink that does not resolve', async () => {
+    const distDir = createDistDir(testRoot);
+    symlinkSync('gone.png', resolve(distDir, 'assets', 'old.png'));
+    const zipPath = resolve(testRoot, 'output.zip');
+    await createZip(distDir, zipPath);
+
+    expect(Object.keys(unzipSync(readFileSync(zipPath))).sort()).toEqual(
+      DIST_FILES,
+    );
+  });
 });
 
 // ---- runExport Integration ----

@@ -23,6 +23,7 @@ import {
 } from '../runtime/standards.js';
 import { formatReal107, toScaled } from '../runtime/adapters/format.js';
 import { latin } from '../runtime/interaction-format.js';
+import { entryStat } from './manifest.js';
 
 function slugify(text: string): string {
   return text
@@ -75,10 +76,13 @@ function collectFiles(
 
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const relPath = base ? `${base}/${entry.name}` : entry.name;
+    let isDir = entry.isDirectory();
     // Dirent is lstat-based; stat symlinks so a symlinked dir still recurses.
-    const isDir = entry.isSymbolicLink()
-      ? statSync(resolve(dir, entry.name)).isDirectory()
-      : entry.isDirectory();
+    if (entry.isSymbolicLink()) {
+      const target = entryStat(dir, entry.name);
+      if (!target) continue;
+      isDir = target.isDirectory();
+    }
     if (isDir) {
       files.push(...collectFiles(resolve(dir, entry.name), relPath, parents));
     } else {
