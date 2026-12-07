@@ -5,8 +5,10 @@ import {
   existsSync,
   readFileSync,
   readdirSync,
+  statSync,
 } from 'node:fs';
 import { resolve } from 'node:path';
+import { strFromU8, unzipSync } from 'fflate';
 import {
   LMS_BUILD,
   generateCMI5Xml,
@@ -445,8 +447,14 @@ describe('createZip', () => {
     const zipPath = resolve(testRoot, 'output.zip');
     const size = await createZip(distDir, zipPath);
 
-    expect(existsSync(zipPath)).toBe(true);
-    expect(size).toBeGreaterThan(0);
+    expect(size).toBe(statSync(zipPath).size);
+    const files = unzipSync(readFileSync(zipPath));
+    expect(Object.keys(files).sort()).toEqual([
+      'assets/main.js',
+      'assets/style.css',
+      'index.html',
+    ]);
+    expect(strFromU8(files['assets/main.js'])).toBe('console.log("hi")');
   });
 });
 

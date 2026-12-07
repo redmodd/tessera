@@ -1,4 +1,5 @@
 import {
+  createReadStream,
   createWriteStream,
   existsSync,
   readdirSync,
@@ -9,7 +10,7 @@ import {
 import { relative, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { createHash } from 'node:crypto';
-import { ZipArchive } from 'archiver';
+import { Zip, ZipDeflate } from 'fflate';
 import {
   courseIdentity,
   resolveSuccess,
@@ -245,17 +246,46 @@ export function generateTincanXml(config: ExportConfig): string {
 
 // ---------- ZIP Packaging ----------
 
+// fflate writes no ZIP64 records, so offsets past 4 GiB would silently wrap.
+const ZIP_MAX_BYTES = 0xffffffff;
+
+async function* zipChunks(dir: string): AsyncGenerator<Uint8Array> {
+  const ready: Uint8Array[] = [];
+  const zip = new Zip((err, chunk) => {
+    if (err) throw err;
+    ready.push(chunk);
+  });
+  let written = 0;
+  function* flush() {
+    for (const chunk of ready.splice(0)) {
+      written += chunk.length;
+      if (written > ZIP_MAX_BYTES) {
+        throw new Error('The package is over 4 GiB, the ZIP size limit.');
+      }
+      yield chunk;
+    }
+  }
+
+  for (const file of collectFiles(dir)) {
+    const entry = new ZipDeflate(file, { level: 9 });
+    zip.add(entry);
+    for await (const data of createReadStream(resolve(dir, file))) {
+      entry.push(data);
+      yield* flush();
+    }
+    entry.push(new Uint8Array(0), true);
+    yield* flush();
+  }
+  zip.end();
+  yield* flush();
+}
+
 export async function createZip(
   outDir: string,
   outputPath: string,
 ): Promise<number> {
-  const archive = new ZipArchive({ zlib: { level: 9 } });
-  archive.directory(outDir, false);
-  await Promise.all([
-    pipeline(archive, createWriteStream(outputPath)),
-    archive.finalize(),
-  ]);
-  return archive.pointer();
+  await pipeline(zipChunks(outDir), createWriteStream(outputPath));
+  return statSync(outputPath).size;
 }
 
 // ---------- Main Export ----------
