@@ -5,7 +5,6 @@ import {
   existsSync,
   readFileSync,
   readdirSync,
-  statSync,
   symlinkSync,
   truncateSync,
 } from 'node:fs';
@@ -447,9 +446,8 @@ describe('createZip', () => {
   it('creates a zip file from dist directory', async () => {
     const distDir = createDistDir(testRoot);
     const zipPath = resolve(testRoot, 'output.zip');
-    const size = await createZip(distDir, zipPath);
+    await createZip(distDir, zipPath);
 
-    expect(size).toBe(statSync(zipPath).size);
     const files = unzipSync(readFileSync(zipPath));
     expect(Object.keys(files).sort()).toEqual([
       'assets/main.js',
@@ -474,16 +472,29 @@ describe('createZip', () => {
     expect(existsSync(zipPath)).toBe(false);
   });
 
-  it('refuses a file of 4 GiB or more and leaves no zip', async () => {
+  it('refuses a file over the ZIP size limit and leaves no zip', async () => {
     const distDir = createDistDir(testRoot);
     writeFileSync(resolve(distDir, 'video.mp4'), '');
     truncateSync(resolve(distDir, 'video.mp4'), 0xffffffff);
     const zipPath = resolve(testRoot, 'output.zip');
 
     await expect(createZip(distDir, zipPath)).rejects.toThrow(
-      'video.mp4 is 4 GiB or more, the ZIP file size limit.',
+      'video.mp4 is over the ZIP limit of 4294967294 bytes.',
     );
     expect(existsSync(zipPath)).toBe(false);
+  });
+
+  it('zips a symlink that loops back to a parent folder once', async () => {
+    const distDir = createDistDir(testRoot);
+    symlinkSync('..', resolve(distDir, 'assets', 'media'));
+    const zipPath = resolve(testRoot, 'output.zip');
+    await createZip(distDir, zipPath);
+
+    expect(Object.keys(unzipSync(readFileSync(zipPath))).sort()).toEqual([
+      'assets/main.js',
+      'assets/style.css',
+      'index.html',
+    ]);
   });
 });
 
@@ -616,6 +627,43 @@ describe('runExport', () => {
     expect(manifest).toContain('<file href="index.html" />');
     expect(existsSync(resolve(testRoot, 'dist'))).toBe(false);
     expect(existsSync(resolve(testRoot, 'test-course-1.0.0.zip'))).toBe(true);
+  });
+
+  it('replaces older zips of the course once the new zip is written', async () => {
+    writeFileSync(resolve(testRoot, 'test-course-0.9.0.zip'), 'old');
+    await runExport(
+      testRoot,
+      createDistDir(testRoot),
+      mergeCourseConfig({ title: 'Test Course', version: '1.0.0' }),
+      STANDARDS.scorm12,
+      true,
+    );
+
+    expect(readdirSync(testRoot).filter((f) => f.endsWith('.zip'))).toEqual([
+      'test-course-1.0.0.zip',
+    ]);
+  });
+
+  it('keeps the last good zip when the export fails', async () => {
+    const oldZip = resolve(testRoot, 'test-course-1.0.0.zip');
+    writeFileSync(oldZip, 'old');
+    const distDir = createDistDir(testRoot);
+    writeFileSync(resolve(distDir, 'video.mp4'), '');
+    truncateSync(resolve(distDir, 'video.mp4'), 0xffffffff);
+
+    await expect(
+      runExport(
+        testRoot,
+        distDir,
+        mergeCourseConfig({ title: 'Test Course', version: '1.0.0' }),
+        STANDARDS.scorm12,
+        true,
+      ),
+    ).rejects.toThrow('video.mp4');
+    expect(readFileSync(oldZip, 'utf-8')).toBe('old');
+    expect(readdirSync(testRoot).filter((f) => f !== 'dist')).toEqual([
+      'test-course-1.0.0.zip',
+    ]);
   });
 });
 

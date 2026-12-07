@@ -2,6 +2,8 @@ import {
   createReadStream,
   existsSync,
   readdirSync,
+  realpathSync,
+  renameSync,
   statSync,
   writeFileSync,
   unlinkSync,
@@ -60,9 +62,17 @@ function escapeXml(str: string): string {
 /**
  * Recursively collect all file paths relative to a directory.
  */
-function collectFiles(dir: string, base: string = ''): string[] {
+function collectFiles(
+  dir: string,
+  base: string = '',
+  parents = new Set<string>(),
+): string[] {
   const files: string[] = [];
   if (!existsSync(dir)) return files;
+  // A symlink back to a parent folder would recurse forever.
+  const real = realpathSync(dir);
+  if (parents.has(real)) return files;
+  parents.add(real);
 
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const relPath = base ? `${base}/${entry.name}` : entry.name;
@@ -71,11 +81,12 @@ function collectFiles(dir: string, base: string = ''): string[] {
       ? statSync(resolve(dir, entry.name)).isDirectory()
       : entry.isDirectory();
     if (isDir) {
-      files.push(...collectFiles(resolve(dir, entry.name), relPath));
+      files.push(...collectFiles(resolve(dir, entry.name), relPath, parents));
     } else {
       files.push(relPath);
     }
   }
+  parents.delete(real);
   return files;
 }
 
@@ -246,22 +257,24 @@ export function generateTincanXml(config: ExportConfig): string {
 // ---------- ZIP Packaging ----------
 
 // fflate writes no ZIP64 records and truncates larger values without an error.
-// Each limit is the field's max, which readers take as a ZIP64 marker.
-const ZIP_MAX_ENTRIES = 0xffff;
-const ZIP_MAX_BYTES = 0xffffffff;
+// A field's max value tells readers to look for ZIP64, so stay one under it.
+const ZIP_MAX_ENTRIES = 0xfffe;
+const ZIP_MAX_BYTES = 0xfffffffe;
 
 async function* zipChunks(dir: string): AsyncGenerator<Uint8Array> {
   const files = collectFiles(dir);
-  if (files.length >= ZIP_MAX_ENTRIES) {
+  if (files.length > ZIP_MAX_ENTRIES) {
     throw new Error(
-      `The package has ${files.length} files, over the ZIP limit of ${ZIP_MAX_ENTRIES - 1}.`,
+      `The package has ${files.length} files, over the ZIP limit of ${ZIP_MAX_ENTRIES}.`,
     );
   }
   const tooBig = files.find(
-    (file) => statSync(resolve(dir, file)).size >= ZIP_MAX_BYTES,
+    (file) => statSync(resolve(dir, file)).size > ZIP_MAX_BYTES,
   );
   if (tooBig) {
-    throw new Error(`${tooBig} is 4 GiB or more, the ZIP file size limit.`);
+    throw new Error(
+      `${tooBig} is over the ZIP limit of ${ZIP_MAX_BYTES} bytes.`,
+    );
   }
 
   const ready: Uint8Array[] = [];
@@ -269,8 +282,10 @@ async function* zipChunks(dir: string): AsyncGenerator<Uint8Array> {
   const zip = new Zip((err, chunk) => {
     if (err) throw err;
     written += chunk.length;
-    if (written >= ZIP_MAX_BYTES) {
-      throw new Error('The package is 4 GiB or more, the ZIP size limit.');
+    if (written > ZIP_MAX_BYTES) {
+      throw new Error(
+        `The package is over the ZIP limit of ${ZIP_MAX_BYTES} bytes.`,
+      );
     }
     ready.push(chunk);
   });
@@ -278,13 +293,7 @@ async function* zipChunks(dir: string): AsyncGenerator<Uint8Array> {
   for (const file of files) {
     const entry = new ZipDeflate(file, { level: 9 });
     zip.add(entry);
-    let read = 0;
     for await (const data of createReadStream(resolve(dir, file))) {
-      // The file can grow past the limit after the stat above.
-      read += data.length;
-      if (read >= ZIP_MAX_BYTES) {
-        throw new Error(`${file} is 4 GiB or more, the ZIP file size limit.`);
-      }
       entry.push(data);
       yield* ready.splice(0);
     }
@@ -440,7 +449,9 @@ export async function runExport(
     spec.generate(config, outDir, hasRequiredGradedPage),
     'utf-8',
   );
+  const partialPath = `${zipPath}.partial`;
+  const zipSize = await createZip(outDir, partialPath);
   cleanOldZips(projectRoot, slug);
-  const zipSize = await createZip(outDir, zipPath);
+  renameSync(partialPath, zipPath);
   console.log(`✓ ${profile.name} export: ${zipName} (${formatSize(zipSize)})`);
 }
