@@ -6,7 +6,6 @@ import {
   readFileSync,
   readdirSync,
   symlinkSync,
-  truncateSync,
 } from 'node:fs';
 import { resolve } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
@@ -457,33 +456,6 @@ describe('createZip', () => {
     expect(strFromU8(files['assets/main.js'])).toBe('console.log("hi")');
   });
 
-  it('refuses more files than a ZIP holds and leaves no zip', async () => {
-    const shared = resolve(testRoot, 'shared');
-    mkdirSync(shared);
-    for (let i = 0; i < 256; i++) writeFileSync(resolve(shared, `${i}`), '');
-    const distDir = resolve(testRoot, 'dist');
-    mkdirSync(distDir);
-    for (let i = 0; i < 256; i++) symlinkSync(shared, resolve(distDir, `${i}`));
-    const zipPath = resolve(testRoot, 'output.zip');
-
-    await expect(createZip(distDir, zipPath)).rejects.toThrow(
-      'The package has 65536 files, over the ZIP limit of 65534.',
-    );
-    expect(existsSync(zipPath)).toBe(false);
-  });
-
-  it('refuses a file over the ZIP size limit and leaves no zip', async () => {
-    const distDir = createDistDir(testRoot);
-    writeFileSync(resolve(distDir, 'video.mp4'), '');
-    truncateSync(resolve(distDir, 'video.mp4'), 0xffffffff);
-    const zipPath = resolve(testRoot, 'output.zip');
-
-    await expect(createZip(distDir, zipPath)).rejects.toThrow(
-      'video.mp4 is over the ZIP limit of 4294967294 bytes.',
-    );
-    expect(existsSync(zipPath)).toBe(false);
-  });
-
   it('zips a symlink that loops back to a parent folder once', async () => {
     const distDir = createDistDir(testRoot);
     symlinkSync('..', resolve(distDir, 'assets', 'media'));
@@ -663,8 +635,7 @@ describe('runExport', () => {
     const oldZip = resolve(testRoot, 'test-course-1.0.0.zip');
     writeFileSync(oldZip, 'old');
     const distDir = createDistDir(testRoot);
-    writeFileSync(resolve(distDir, 'video.mp4'), '');
-    truncateSync(resolve(distDir, 'video.mp4'), 0xffffffff);
+    symlinkSync('missing.mp4', resolve(distDir, 'video.mp4'));
 
     await expect(
       runExport(
@@ -674,7 +645,7 @@ describe('runExport', () => {
         STANDARDS.scorm12,
         true,
       ),
-    ).rejects.toThrow('video.mp4');
+    ).rejects.toThrow('ENOENT');
     expect(readFileSync(oldZip, 'utf-8')).toBe('old');
     expect(readdirSync(testRoot).filter((f) => f !== 'dist')).toEqual([
       'test-course-1.0.0.zip',

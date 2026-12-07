@@ -256,52 +256,17 @@ export function generateTincanXml(config: ExportConfig): string {
 
 // ---------- ZIP Packaging ----------
 
-// fflate writes no ZIP64 records and truncates larger values without an error.
-// A field's max value tells readers to look for ZIP64, so stay one under it.
-const ZIP_MAX_ENTRIES = 0xfffe;
-const ZIP_MAX_BYTES = 0xfffffffe;
-
 async function* zipChunks(dir: string): AsyncGenerator<Uint8Array> {
-  const files = collectFiles(dir);
-  if (files.length > ZIP_MAX_ENTRIES) {
-    throw new Error(
-      `The package has ${files.length} files, over the ZIP limit of ${ZIP_MAX_ENTRIES}.`,
-    );
-  }
-  const tooBig = files.find(
-    (file) => statSync(resolve(dir, file)).size > ZIP_MAX_BYTES,
-  );
-  if (tooBig) {
-    throw new Error(
-      `${tooBig} is over the ZIP limit of ${ZIP_MAX_BYTES} bytes.`,
-    );
-  }
-
   const ready: Uint8Array[] = [];
-  let written = 0;
   const zip = new Zip((err, chunk) => {
     if (err) throw err;
-    written += chunk.length;
-    if (written > ZIP_MAX_BYTES) {
-      throw new Error(
-        `The package is over the ZIP limit of ${ZIP_MAX_BYTES} bytes.`,
-      );
-    }
     ready.push(chunk);
   });
 
-  for (const file of files) {
+  for (const file of collectFiles(dir)) {
     const entry = new ZipDeflate(file, { level: 9 });
     zip.add(entry);
-    let read = 0;
     for await (const data of createReadStream(resolve(dir, file))) {
-      // A symlinked asset can grow past the limit after the stat above.
-      read += data.length;
-      if (read > ZIP_MAX_BYTES) {
-        throw new Error(
-          `${file} is over the ZIP limit of ${ZIP_MAX_BYTES} bytes.`,
-        );
-      }
       entry.push(data);
       yield* ready.splice(0);
     }

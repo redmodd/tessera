@@ -14,7 +14,7 @@ Part of the Tessera authoring guide. [`AGENTS.md`](../AGENTS.md) holds the rules
 | `cmi5`            | cmi5 package (AU + manifest)                | `<title>-<version>.zip`   |
 | `xapi`            | xAPI 1.0.3 "Tin Can" package (`tincan.xml`) | `<title>-<version>.zip`   |
 
-`<title>` is the slugified `title` and `<version>` the `version` from `course.config.js` (`my-course-1.0.0.zip`). The name carries no standard, and a packaged export that succeeds replaces every `<title>-*.zip` in the course folder. A zip holds at most 65,534 files, and the package and each file at most 4,294,967,294 bytes (just under 4 GiB): an export past these limits fails and leaves the old zips in place.
+`<title>` is the slugified `title` and `<version>` the `version` from `course.config.js` (`my-course-1.0.0.zip`). The name carries no standard, and a packaged export that succeeds replaces every `<title>-*.zip` in the course folder. A failed export leaves the old zips in place.
 
 Upload the zip via your LMS's import flow; drop `dist/` (web) on any static host.
 
