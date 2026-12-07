@@ -23,6 +23,8 @@ import { tempDir } from './helpers.js';
 
 let testRoot: string;
 
+const DIST_FILES = ['assets/main.js', 'assets/style.css', 'index.html'];
+
 function createDistDir(root: string): string {
   const distDir = resolve(root, 'dist');
   mkdirSync(distDir, { recursive: true });
@@ -449,11 +451,7 @@ describe('createZip', () => {
     await createZip(distDir, zipPath);
 
     const files = unzipSync(readFileSync(zipPath));
-    expect(Object.keys(files).sort()).toEqual([
-      'assets/main.js',
-      'assets/style.css',
-      'index.html',
-    ]);
+    expect(Object.keys(files).sort()).toEqual(DIST_FILES);
     expect(strFromU8(files['assets/main.js'])).toBe('console.log("hi")');
   });
 
@@ -463,11 +461,9 @@ describe('createZip', () => {
     const zipPath = resolve(testRoot, 'output.zip');
     await createZip(distDir, zipPath);
 
-    expect(Object.keys(unzipSync(readFileSync(zipPath))).sort()).toEqual([
-      'assets/main.js',
-      'assets/style.css',
-      'index.html',
-    ]);
+    expect(Object.keys(unzipSync(readFileSync(zipPath))).sort()).toEqual(
+      DIST_FILES,
+    );
   });
 });
 
@@ -676,6 +672,11 @@ describe('runExport', () => {
     expect(
       readFileSync(resolve(testRoot, 'test-course-0.9.0.zip'), 'utf-8'),
     ).toBe('old');
+    expect(readdirSync(testRoot).sort()).toEqual([
+      'dist',
+      'test-course-0.9.0.zip',
+      'test-course-1.0.0.zip',
+    ]);
   });
 });
 

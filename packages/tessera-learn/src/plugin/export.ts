@@ -3,13 +3,12 @@ import {
   existsSync,
   readdirSync,
   realpathSync,
-  renameSync,
   statSync,
   writeFileSync,
   unlinkSync,
 } from 'node:fs';
-import { rm, stat, writeFile } from 'node:fs/promises';
-import { relative, resolve } from 'node:path';
+import { rename, rm, stat, writeFile } from 'node:fs/promises';
+import { dirname, relative, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { Zip, ZipDeflate } from 'fflate';
 import {
@@ -280,10 +279,16 @@ export async function createZip(
   outDir: string,
   outputPath: string,
 ): Promise<number> {
+  // A fixed name: a long course title can make `<zip name>.partial` too long.
+  const partialPath = resolve(
+    dirname(outputPath),
+    '.tessera-export.partial.zip',
+  );
   try {
-    await writeFile(outputPath, zipChunks(outDir));
+    await writeFile(partialPath, zipChunks(outDir));
+    await rename(partialPath, outputPath);
   } catch (err) {
-    await rm(outputPath, { force: true }).catch(() => {});
+    await rm(partialPath, { force: true }).catch(() => {});
     throw err;
   }
   return (await stat(outputPath)).size;
@@ -421,10 +426,7 @@ export async function runExport(
     spec.generate(config, outDir, hasRequiredGradedPage),
     'utf-8',
   );
-  // A fixed name: the course title can make `${zipName}.partial` too long.
-  const partialPath = resolve(projectRoot, '.tessera-export.partial.zip');
-  const zipSize = await createZip(outDir, partialPath);
-  renameSync(partialPath, zipPath);
+  const zipSize = await createZip(outDir, zipPath);
   cleanOldZips(projectRoot, slug, zipName);
   console.log(`✓ ${profile.name} export: ${zipName} (${formatSize(zipSize)})`);
 }
