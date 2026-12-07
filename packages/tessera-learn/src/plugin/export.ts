@@ -306,7 +306,6 @@ async function* zipChunks(dir: string): AsyncGenerator<Uint8Array> {
       yield* ready.splice(0);
     }
     entry.push(new Uint8Array(0), true);
-    yield* ready.splice(0);
   }
   zip.end();
   yield* ready.splice(0);
@@ -328,10 +327,10 @@ export async function createZip(
 // ---------- Main Export ----------
 
 /** Remove any previously built zips for this package to prevent accumulation. */
-function cleanOldZips(projectRoot: string, slug: string): void {
+function cleanOldZips(projectRoot: string, slug: string, keep: string): void {
   try {
     for (const f of readdirSync(projectRoot)) {
-      if (f.startsWith(`${slug}-`) && f.endsWith('.zip')) {
+      if (f !== keep && f.startsWith(`${slug}-`) && f.endsWith('.zip')) {
         try {
           unlinkSync(resolve(projectRoot, f));
         } catch {}
@@ -458,9 +457,9 @@ export async function runExport(
     'utf-8',
   );
   // A fixed name: the course title can make `${zipName}.partial` too long.
-  const partialPath = resolve(projectRoot, '.tessera-export.zip.partial');
+  const partialPath = resolve(projectRoot, '.tessera-export.partial.zip');
   const zipSize = await createZip(outDir, partialPath);
-  cleanOldZips(projectRoot, slug);
   renameSync(partialPath, zipPath);
+  cleanOldZips(projectRoot, slug, zipName);
   console.log(`✓ ${profile.name} export: ${zipName} (${formatSize(zipSize)})`);
 }

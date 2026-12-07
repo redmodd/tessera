@@ -680,6 +680,26 @@ describe('runExport', () => {
       'test-course-1.0.0.zip',
     ]);
   });
+
+  it('keeps older zips when the new zip cannot be moved into place', async () => {
+    writeFileSync(resolve(testRoot, 'test-course-0.9.0.zip'), 'old');
+    mkdirSync(resolve(testRoot, 'test-course-1.0.0.zip', 'blocker'), {
+      recursive: true,
+    });
+
+    await expect(
+      runExport(
+        testRoot,
+        createDistDir(testRoot),
+        mergeCourseConfig({ title: 'Test Course', version: '1.0.0' }),
+        STANDARDS.scorm12,
+        true,
+      ),
+    ).rejects.toThrow();
+    expect(
+      readFileSync(resolve(testRoot, 'test-course-0.9.0.zip'), 'utf-8'),
+    ).toBe('old');
+  });
 });
 
 describe('pass mark follows success.from, not completion.mode', () => {
