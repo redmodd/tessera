@@ -278,7 +278,13 @@ async function* zipChunks(dir: string): AsyncGenerator<Uint8Array> {
   for (const file of files) {
     const entry = new ZipDeflate(file, { level: 9 });
     zip.add(entry);
+    let read = 0;
     for await (const data of createReadStream(resolve(dir, file))) {
+      // The file can grow past the limit after the stat above.
+      read += data.length;
+      if (read >= ZIP_MAX_BYTES) {
+        throw new Error(`${file} is 4 GiB or more, the ZIP file size limit.`);
+      }
       entry.push(data);
       yield* ready.splice(0);
     }
