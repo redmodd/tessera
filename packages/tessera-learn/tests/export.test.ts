@@ -644,6 +644,21 @@ describe('runExport', () => {
     ]);
   });
 
+  it('exports a title whose zip name nears the file name limit', async () => {
+    const title = 'a'.repeat(244);
+    await runExport(
+      testRoot,
+      createDistDir(testRoot),
+      mergeCourseConfig({ title, version: '1.0.0' }),
+      STANDARDS.scorm12,
+      true,
+    );
+
+    expect(readdirSync(testRoot).filter((f) => f !== 'dist')).toEqual([
+      `${title}-1.0.0.zip`,
+    ]);
+  });
+
   it('keeps the last good zip when the export fails', async () => {
     const oldZip = resolve(testRoot, 'test-course-1.0.0.zip');
     writeFileSync(oldZip, 'old');

@@ -293,7 +293,15 @@ async function* zipChunks(dir: string): AsyncGenerator<Uint8Array> {
   for (const file of files) {
     const entry = new ZipDeflate(file, { level: 9 });
     zip.add(entry);
+    let read = 0;
     for await (const data of createReadStream(resolve(dir, file))) {
+      // A symlinked asset can grow past the limit after the stat above.
+      read += data.length;
+      if (read > ZIP_MAX_BYTES) {
+        throw new Error(
+          `${file} is over the ZIP limit of ${ZIP_MAX_BYTES} bytes.`,
+        );
+      }
       entry.push(data);
       yield* ready.splice(0);
     }
@@ -449,7 +457,8 @@ export async function runExport(
     spec.generate(config, outDir, hasRequiredGradedPage),
     'utf-8',
   );
-  const partialPath = `${zipPath}.partial`;
+  // A fixed name: the course title can make `${zipName}.partial` too long.
+  const partialPath = resolve(projectRoot, '.tessera-export.zip.partial');
   const zipSize = await createZip(outDir, partialPath);
   cleanOldZips(projectRoot, slug);
   renameSync(partialPath, zipPath);
