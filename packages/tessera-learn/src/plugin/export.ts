@@ -296,7 +296,7 @@ export async function createZip(
   try {
     await writeFile(outputPath, zipChunks(outDir));
   } catch (err) {
-    await rm(outputPath, { force: true });
+    await rm(outputPath, { force: true }).catch(() => {});
     throw err;
   }
   return (await stat(outputPath)).size;
