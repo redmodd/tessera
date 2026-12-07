@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
+  chmodSync,
   mkdirSync,
   writeFileSync,
   existsSync,
@@ -631,26 +632,31 @@ describe('runExport', () => {
     ]);
   });
 
-  it('keeps the last good zip when the export fails', async () => {
-    const oldZip = resolve(testRoot, 'test-course-1.0.0.zip');
-    writeFileSync(oldZip, 'old');
-    const distDir = createDistDir(testRoot);
-    symlinkSync('missing.mp4', resolve(distDir, 'video.mp4'));
+  // Root reads a file whatever its mode, so the zip would not fail.
+  it.skipIf(process.getuid?.() === 0)(
+    'keeps the last good zip when the zip fails',
+    async () => {
+      const oldZip = resolve(testRoot, 'test-course-1.0.0.zip');
+      writeFileSync(oldZip, 'old');
+      const distDir = createDistDir(testRoot);
+      writeFileSync(resolve(distDir, 'video.mp4'), '');
+      chmodSync(resolve(distDir, 'video.mp4'), 0);
 
-    await expect(
-      runExport(
-        testRoot,
-        distDir,
-        mergeCourseConfig({ title: 'Test Course', version: '1.0.0' }),
-        STANDARDS.scorm12,
-        true,
-      ),
-    ).rejects.toThrow('ENOENT');
-    expect(readFileSync(oldZip, 'utf-8')).toBe('old');
-    expect(readdirSync(testRoot).filter((f) => f !== 'dist')).toEqual([
-      'test-course-1.0.0.zip',
-    ]);
-  });
+      await expect(
+        runExport(
+          testRoot,
+          distDir,
+          mergeCourseConfig({ title: 'Test Course', version: '1.0.0' }),
+          STANDARDS.scorm12,
+          true,
+        ),
+      ).rejects.toThrow('EACCES');
+      expect(readFileSync(oldZip, 'utf-8')).toBe('old');
+      expect(readdirSync(testRoot).filter((f) => f !== 'dist')).toEqual([
+        'test-course-1.0.0.zip',
+      ]);
+    },
+  );
 
   it('keeps older zips when the new zip cannot be moved into place', async () => {
     writeFileSync(resolve(testRoot, 'test-course-0.9.0.zip'), 'old');
