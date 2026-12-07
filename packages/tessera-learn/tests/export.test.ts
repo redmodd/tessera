@@ -6,6 +6,8 @@ import {
   readFileSync,
   readdirSync,
   statSync,
+  symlinkSync,
+  truncateSync,
 } from 'node:fs';
 import { resolve } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
@@ -455,6 +457,33 @@ describe('createZip', () => {
       'index.html',
     ]);
     expect(strFromU8(files['assets/main.js'])).toBe('console.log("hi")');
+  });
+
+  it('refuses more files than a ZIP holds and leaves no zip', async () => {
+    const shared = resolve(testRoot, 'shared');
+    mkdirSync(shared);
+    for (let i = 0; i < 256; i++) writeFileSync(resolve(shared, `${i}`), '');
+    const distDir = resolve(testRoot, 'dist');
+    mkdirSync(distDir);
+    for (let i = 0; i < 256; i++) symlinkSync(shared, resolve(distDir, `${i}`));
+    const zipPath = resolve(testRoot, 'output.zip');
+
+    await expect(createZip(distDir, zipPath)).rejects.toThrow(
+      'The package has 65536 files, over the ZIP limit of 65534.',
+    );
+    expect(existsSync(zipPath)).toBe(false);
+  });
+
+  it('refuses a file of 4 GiB or more and leaves no zip', async () => {
+    const distDir = createDistDir(testRoot);
+    writeFileSync(resolve(distDir, 'video.mp4'), '');
+    truncateSync(resolve(distDir, 'video.mp4'), 0xffffffff);
+    const zipPath = resolve(testRoot, 'output.zip');
+
+    await expect(createZip(distDir, zipPath)).rejects.toThrow(
+      'video.mp4 is 4 GiB or more, the ZIP file size limit.',
+    );
+    expect(existsSync(zipPath)).toBe(false);
   });
 });
 

@@ -3,12 +3,13 @@ import {
   createWriteStream,
   existsSync,
   readdirSync,
+  rmSync,
   statSync,
   writeFileSync,
   unlinkSync,
 } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { pipeline } from 'node:stream/promises';
+import { finished, pipeline } from 'node:stream/promises';
 import { createHash } from 'node:crypto';
 import { Zip, ZipDeflate } from 'fflate';
 import {
@@ -246,10 +247,25 @@ export function generateTincanXml(config: ExportConfig): string {
 
 // ---------- ZIP Packaging ----------
 
-// fflate writes no ZIP64 records, so offsets past 4 GiB would silently wrap.
+// fflate writes no ZIP64 records and truncates larger values without an error.
+// Each limit is the field's max, which readers take as a ZIP64 marker.
+const ZIP_MAX_ENTRIES = 0xffff;
 const ZIP_MAX_BYTES = 0xffffffff;
 
 async function* zipChunks(dir: string): AsyncGenerator<Uint8Array> {
+  const files = collectFiles(dir);
+  if (files.length >= ZIP_MAX_ENTRIES) {
+    throw new Error(
+      `The package has ${files.length} files, over the ZIP limit of ${ZIP_MAX_ENTRIES - 1}.`,
+    );
+  }
+  const tooBig = files.find(
+    (file) => statSync(resolve(dir, file)).size >= ZIP_MAX_BYTES,
+  );
+  if (tooBig) {
+    throw new Error(`${tooBig} is 4 GiB or more, the ZIP file size limit.`);
+  }
+
   const ready: Uint8Array[] = [];
   const zip = new Zip((err, chunk) => {
     if (err) throw err;
@@ -259,14 +275,14 @@ async function* zipChunks(dir: string): AsyncGenerator<Uint8Array> {
   function* flush() {
     for (const chunk of ready.splice(0)) {
       written += chunk.length;
-      if (written > ZIP_MAX_BYTES) {
-        throw new Error('The package is over 4 GiB, the ZIP size limit.');
+      if (written >= ZIP_MAX_BYTES) {
+        throw new Error('The package is 4 GiB or more, the ZIP size limit.');
       }
       yield chunk;
     }
   }
 
-  for (const file of collectFiles(dir)) {
+  for (const file of files) {
     const entry = new ZipDeflate(file, { level: 9 });
     zip.add(entry);
     for await (const data of createReadStream(resolve(dir, file))) {
@@ -284,7 +300,15 @@ export async function createZip(
   outDir: string,
   outputPath: string,
 ): Promise<number> {
-  await pipeline(zipChunks(outDir), createWriteStream(outputPath));
+  const out = createWriteStream(outputPath);
+  try {
+    await pipeline(zipChunks(outDir), out);
+  } catch (err) {
+    // pipeline() can reject before the file opens; delete it once closed.
+    await finished(out).catch(() => {});
+    rmSync(outputPath, { force: true });
+    throw err;
+  }
   return statSync(outputPath).size;
 }
 
