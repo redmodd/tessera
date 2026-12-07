@@ -19,7 +19,7 @@ function makeEngine(
 }
 
 function register(engine: QuizEngine, ...ids: string[]) {
-  for (const id of ids) {
+  return ids.map((id) =>
     engine.registerQuestion({
       id,
       checkAnswer: () => true,
@@ -29,8 +29,8 @@ function register(engine: QuizEngine, ...ids: string[]) {
         correct: true,
       }),
       restore: (response) => response,
-    });
-  }
+    }),
+  );
 }
 
 // A shell that reads the quiz above `{@render children()}` reads it before any question registers.
@@ -82,6 +82,21 @@ describe('a drawn attempt read before its questions register', () => {
     flushSync();
 
     expect(seen.at(-1)).toBe(false);
+    cleanup();
+  });
+});
+
+describe('inAttempt, read by an inline widget that renders only while it is true', () => {
+  it('turns on for the drawn questions once the draw lands', async () => {
+    const engine = makeEngine({ draw: 1 }, { attempts: 0, score: 0 });
+    const handles = register(engine, 'a', 'b');
+    const { seen, cleanup } = track(() => handles.map((q) => q.inAttempt));
+
+    await Promise.resolve();
+    flushSync();
+
+    expect(seen[0]).toEqual([false, false]);
+    expect(seen.at(-1)?.filter(Boolean)).toHaveLength(1);
     cleanup();
   });
 });
