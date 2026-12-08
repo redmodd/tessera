@@ -1,15 +1,16 @@
 import {
-  createWriteStream,
+  createReadStream,
   existsSync,
   readdirSync,
+  realpathSync,
   statSync,
   writeFileSync,
   unlinkSync,
 } from 'node:fs';
-import { relative, resolve } from 'node:path';
-import { pipeline } from 'node:stream/promises';
+import { rename, rm, stat, writeFile } from 'node:fs/promises';
+import { dirname, relative, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
-import { ZipArchive } from 'archiver';
+import { Zip, ZipDeflate } from 'fflate';
 import {
   courseIdentity,
   resolveSuccess,
@@ -22,6 +23,7 @@ import {
 } from '../runtime/standards.js';
 import { formatReal107, toScaled } from '../runtime/adapters/format.js';
 import { latin } from '../runtime/interaction-format.js';
+import { entryStat } from './manifest.js';
 
 function slugify(text: string): string {
   return text
@@ -60,22 +62,34 @@ function escapeXml(str: string): string {
 /**
  * Recursively collect all file paths relative to a directory.
  */
-function collectFiles(dir: string, base: string = ''): string[] {
+function collectFiles(
+  dir: string,
+  base: string = '',
+  parents = new Set<string>(),
+): string[] {
   const files: string[] = [];
   if (!existsSync(dir)) return files;
+  // A symlink back to a parent folder would recurse forever.
+  const real = realpathSync(dir);
+  if (parents.has(real)) return files;
+  parents.add(real);
 
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const relPath = base ? `${base}/${entry.name}` : entry.name;
+    let isDir = entry.isDirectory();
     // Dirent is lstat-based; stat symlinks so a symlinked dir still recurses.
-    const isDir = entry.isSymbolicLink()
-      ? statSync(resolve(dir, entry.name)).isDirectory()
-      : entry.isDirectory();
+    if (entry.isSymbolicLink()) {
+      const target = entryStat(dir, entry.name);
+      if (!target) continue;
+      isDir = target.isDirectory();
+    }
     if (isDir) {
-      files.push(...collectFiles(resolve(dir, entry.name), relPath));
+      files.push(...collectFiles(resolve(dir, entry.name), relPath, parents));
     } else {
       files.push(relPath);
     }
   }
+  parents.delete(real);
   return files;
 }
 
@@ -245,26 +259,52 @@ export function generateTincanXml(config: ExportConfig): string {
 
 // ---------- ZIP Packaging ----------
 
+async function* zipChunks(dir: string): AsyncGenerator<Uint8Array> {
+  const ready: Uint8Array[] = [];
+  const zip = new Zip((err, chunk) => {
+    if (err) throw err;
+    ready.push(chunk);
+  });
+
+  for (const file of collectFiles(dir)) {
+    const entry = new ZipDeflate(file, { level: 9 });
+    zip.add(entry);
+    for await (const data of createReadStream(resolve(dir, file))) {
+      entry.push(data);
+      yield* ready.splice(0);
+    }
+    entry.push(new Uint8Array(0), true);
+  }
+  zip.end();
+  yield* ready.splice(0);
+}
+
 export async function createZip(
   outDir: string,
   outputPath: string,
 ): Promise<number> {
-  const archive = new ZipArchive({ zlib: { level: 9 } });
-  archive.directory(outDir, false);
-  await Promise.all([
-    pipeline(archive, createWriteStream(outputPath)),
-    archive.finalize(),
-  ]);
-  return archive.pointer();
+  // A fixed name: a long course title can make `<zip name>.partial` too long.
+  const partialPath = resolve(
+    dirname(outputPath),
+    '.tessera-export.partial.zip',
+  );
+  try {
+    await writeFile(partialPath, zipChunks(outDir));
+    await rename(partialPath, outputPath);
+  } catch (err) {
+    await rm(partialPath, { force: true }).catch(() => {});
+    throw err;
+  }
+  return (await stat(outputPath)).size;
 }
 
 // ---------- Main Export ----------
 
 /** Remove any previously built zips for this package to prevent accumulation. */
-function cleanOldZips(projectRoot: string, slug: string): void {
+function cleanOldZips(projectRoot: string, slug: string, keep: string): void {
   try {
     for (const f of readdirSync(projectRoot)) {
-      if (f.startsWith(`${slug}-`) && f.endsWith('.zip')) {
+      if (f !== keep && f.startsWith(`${slug}-`) && f.endsWith('.zip')) {
         try {
           unlinkSync(resolve(projectRoot, f));
         } catch {}
@@ -390,7 +430,7 @@ export async function runExport(
     spec.generate(config, outDir, hasRequiredGradedPage),
     'utf-8',
   );
-  cleanOldZips(projectRoot, slug);
   const zipSize = await createZip(outDir, zipPath);
+  cleanOldZips(projectRoot, slug, zipName);
   console.log(`✓ ${profile.name} export: ${zipName} (${formatSize(zipSize)})`);
 }

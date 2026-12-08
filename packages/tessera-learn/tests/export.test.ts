@@ -1,12 +1,15 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
+  chmodSync,
   mkdirSync,
   writeFileSync,
   existsSync,
   readFileSync,
   readdirSync,
+  symlinkSync,
 } from 'node:fs';
 import { resolve } from 'node:path';
+import { strFromU8, unzipSync } from 'fflate';
 import {
   LMS_BUILD,
   generateCMI5Xml,
@@ -19,6 +22,8 @@ import { STANDARDS } from '../src/runtime/standards.js';
 import { tempDir } from './helpers.js';
 
 let testRoot: string;
+
+const DIST_FILES = ['assets/main.js', 'assets/style.css', 'index.html'];
 
 function createDistDir(root: string): string {
   const distDir = resolve(root, 'dist');
@@ -443,10 +448,33 @@ describe('createZip', () => {
   it('creates a zip file from dist directory', async () => {
     const distDir = createDistDir(testRoot);
     const zipPath = resolve(testRoot, 'output.zip');
-    const size = await createZip(distDir, zipPath);
+    await createZip(distDir, zipPath);
 
-    expect(existsSync(zipPath)).toBe(true);
-    expect(size).toBeGreaterThan(0);
+    const files = unzipSync(readFileSync(zipPath));
+    expect(Object.keys(files).sort()).toEqual(DIST_FILES);
+    expect(strFromU8(files['assets/main.js'])).toBe('console.log("hi")');
+  });
+
+  it('zips a symlink that loops back to a parent folder once', async () => {
+    const distDir = createDistDir(testRoot);
+    symlinkSync('..', resolve(distDir, 'assets', 'media'));
+    const zipPath = resolve(testRoot, 'output.zip');
+    await createZip(distDir, zipPath);
+
+    expect(Object.keys(unzipSync(readFileSync(zipPath))).sort()).toEqual(
+      DIST_FILES,
+    );
+  });
+
+  it('leaves out a symlink that does not resolve', async () => {
+    const distDir = createDistDir(testRoot);
+    symlinkSync('gone.png', resolve(distDir, 'assets', 'old.png'));
+    const zipPath = resolve(testRoot, 'output.zip');
+    await createZip(distDir, zipPath);
+
+    expect(Object.keys(unzipSync(readFileSync(zipPath))).sort()).toEqual(
+      DIST_FILES,
+    );
   });
 });
 
@@ -579,6 +607,87 @@ describe('runExport', () => {
     expect(manifest).toContain('<file href="index.html" />');
     expect(existsSync(resolve(testRoot, 'dist'))).toBe(false);
     expect(existsSync(resolve(testRoot, 'test-course-1.0.0.zip'))).toBe(true);
+  });
+
+  it('replaces older zips of the course once the new zip is written', async () => {
+    writeFileSync(resolve(testRoot, 'test-course-0.9.0.zip'), 'old');
+    await runExport(
+      testRoot,
+      createDistDir(testRoot),
+      mergeCourseConfig({ title: 'Test Course', version: '1.0.0' }),
+      STANDARDS.scorm12,
+      true,
+    );
+
+    expect(readdirSync(testRoot).filter((f) => f.endsWith('.zip'))).toEqual([
+      'test-course-1.0.0.zip',
+    ]);
+  });
+
+  it('exports a title whose zip name nears the file name limit', async () => {
+    const title = 'a'.repeat(244);
+    await runExport(
+      testRoot,
+      createDistDir(testRoot),
+      mergeCourseConfig({ title, version: '1.0.0' }),
+      STANDARDS.scorm12,
+      true,
+    );
+
+    expect(readdirSync(testRoot).filter((f) => f !== 'dist')).toEqual([
+      `${title}-1.0.0.zip`,
+    ]);
+  });
+
+  // Root and Windows read a file whatever its mode, so the zip would not fail.
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'keeps the last good zip when the zip fails',
+    async () => {
+      const oldZip = resolve(testRoot, 'test-course-1.0.0.zip');
+      writeFileSync(oldZip, 'old');
+      const distDir = createDistDir(testRoot);
+      writeFileSync(resolve(distDir, 'video.mp4'), '');
+      chmodSync(resolve(distDir, 'video.mp4'), 0);
+
+      await expect(
+        runExport(
+          testRoot,
+          distDir,
+          mergeCourseConfig({ title: 'Test Course', version: '1.0.0' }),
+          STANDARDS.scorm12,
+          true,
+        ),
+      ).rejects.toThrow('EACCES');
+      expect(readFileSync(oldZip, 'utf-8')).toBe('old');
+      expect(readdirSync(testRoot).filter((f) => f !== 'dist')).toEqual([
+        'test-course-1.0.0.zip',
+      ]);
+    },
+  );
+
+  it('keeps older zips when the new zip cannot be moved into place', async () => {
+    writeFileSync(resolve(testRoot, 'test-course-0.9.0.zip'), 'old');
+    mkdirSync(resolve(testRoot, 'test-course-1.0.0.zip', 'blocker'), {
+      recursive: true,
+    });
+
+    await expect(
+      runExport(
+        testRoot,
+        createDistDir(testRoot),
+        mergeCourseConfig({ title: 'Test Course', version: '1.0.0' }),
+        STANDARDS.scorm12,
+        true,
+      ),
+    ).rejects.toThrow();
+    expect(
+      readFileSync(resolve(testRoot, 'test-course-0.9.0.zip'), 'utf-8'),
+    ).toBe('old');
+    expect(readdirSync(testRoot).sort()).toEqual([
+      'dist',
+      'test-course-0.9.0.zip',
+      'test-course-1.0.0.zip',
+    ]);
   });
 });
 
