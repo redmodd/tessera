@@ -639,8 +639,8 @@ describe('runExport', () => {
     ]);
   });
 
-  // Root reads a file whatever its mode, so the zip would not fail.
-  it.skipIf(process.getuid?.() === 0)(
+  // Root and Windows read a file whatever its mode, so the zip would not fail.
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
     'keeps the last good zip when the zip fails',
     async () => {
       const oldZip = resolve(testRoot, 'test-course-1.0.0.zip');
