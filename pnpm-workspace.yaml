@@ -3,9 +3,6 @@ packages:
   - 'tests/fixtures/*'
 allowBuilds:
   esbuild: true
-minimumReleaseAgeExclude:
-  - '@types/node@26.0.0'
-  - fflate@0.8.4
 # Only @guidepup/setup's macOS screen recording uses it, and it pulls in ffmpeg-static.
 ignoredOptionalDependencies:
   - '@guidepup/record'
