@@ -94,13 +94,29 @@ export async function installScorm2004Mock(
  */
 export async function installCmi5Mock(
   page: Page,
+  options: { launchData?: object; documents?: Map<string, string> } = {},
+): Promise<any[]> {
+  return routeMockLRS(page, 'http://cmi5-mock.test', options);
+}
+
+/** The LRS of `installCmi5Mock` at the host `xapiLaunchURL` points to. */
+export async function installXapiMock(
+  page: Page,
+  options: { documents?: Map<string, string> } = {},
+): Promise<any[]> {
+  return routeMockLRS(page, 'http://xapi-mock.test', options);
+}
+
+async function routeMockLRS(
+  page: Page,
+  origin: string,
   {
     launchData,
     documents,
-  }: { launchData?: object; documents?: Map<string, string> } = {},
+  }: { launchData?: object; documents?: Map<string, string> },
 ): Promise<any[]> {
   const statements: any[] = [];
-  await page.route('http://cmi5-mock.test/**', async (route) => {
+  await page.route(`${origin}/**`, async (route) => {
     const req = route.request();
     const url = req.url();
     if (url.endsWith('/fetch')) {

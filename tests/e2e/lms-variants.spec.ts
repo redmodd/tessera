@@ -5,7 +5,9 @@ import {
   installCmi5Mock,
   installScorm12Mock,
   installScorm2004Mock,
+  installXapiMock,
   test,
+  xapiLaunchURL,
 } from './lms-mocks.js';
 import {
   answerGradedQuiz,
@@ -190,6 +192,21 @@ interface BankMode {
 
 const BANK_PAGE = '3';
 
+function lrsBankLaunch(
+  statements: any[],
+  documents: Map<string, string>,
+): BankLaunch {
+  return {
+    reports: async () =>
+      findStatements(statements, 'answered').map((s) => ({
+        id: s.object.id.split('#').pop(),
+        correct: s.result?.success === true,
+      })),
+    saved: async () =>
+      JSON.parse(documents.get('tessera-state') ?? 'null')?.g?.[BANK_PAGE],
+  };
+}
+
 const BANK_MODES: BankMode[] = [
   {
     standard: 'scorm12',
@@ -221,15 +238,17 @@ const BANK_MODES: BankMode[] = [
       const documents = new Map<string, string>();
       const statements = await installCmi5Mock(page, { documents });
       await page.goto(cmi5LaunchURL(base));
-      return {
-        reports: async () =>
-          findStatements(statements, 'answered').map((s) => ({
-            id: s.object.id.split('#').pop(),
-            correct: s.result?.success === true,
-          })),
-        saved: async () =>
-          JSON.parse(documents.get('tessera-state') ?? 'null')?.g?.[BANK_PAGE],
-      };
+      return lrsBankLaunch(statements, documents);
+    },
+  },
+  {
+    standard: 'xapi',
+    port: 5319,
+    async launch(page, base) {
+      const documents = new Map<string, string>();
+      const statements = await installXapiMock(page, { documents });
+      await page.goto(xapiLaunchURL(base));
+      return lrsBankLaunch(statements, documents);
     },
   },
 ];
