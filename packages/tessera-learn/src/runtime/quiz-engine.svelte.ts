@@ -243,9 +243,17 @@ export class QuizEngine implements UseQuizHandle {
         ? this.#inPageOrder(this.#savedDraw)
         : null;
     if (saved) this.#savedDraw = saved;
-    const ids = saved ?? this.#draw();
-    this.#attemptIds = ids;
-    if (ids === this.#persistedDraw) return;
+    this.#attemptIds = saved ?? this.#draw();
+    // A saved question a shell has yet to render keeps its draw saved until
+    // the learner answers; if a course update removed it, that answer saves
+    // the new draw.
+    if (this.#savedDraw?.some((id) => !this.#indexById.has(id))) return;
+    this.#persistDraw();
+  }
+
+  #persistDraw(): void {
+    const ids = this.#attemptIds;
+    if (!ids || this.#submitted || ids === this.#persistedDraw) return;
     this.#persistedDraw = ids;
     this.#deps.onDraw?.(ids);
   }
@@ -405,6 +413,7 @@ export class QuizEngine implements UseQuizHandle {
       this.#checkShortfalls();
     }
     this.#answers.set(index, answer);
+    if (this.#inAttempt(index)) this.#persistDraw();
   }
 
   getAnswer(index: number): unknown {

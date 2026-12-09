@@ -1406,8 +1406,10 @@ describe('QuizEngine quiz bank', () => {
       );
       register(engine, pooled('a'), pooled('b'), pooled('c'));
       await Promise.resolve();
-
       expect(ids(engine)).not.toContain('gone');
+      expect(draws).toEqual([]);
+
+      engine.questions[0].setAnswer(true);
       expect(draws).toEqual([ids(engine)]);
     });
 
@@ -1474,7 +1476,34 @@ describe('QuizEngine quiz bank', () => {
       register(engine, pooled('c'));
       await Promise.resolve();
       expect(ids(engine)).toEqual(['c', 'a']);
-      expect(draws.at(-1)).toEqual(['c', 'a']);
+      expect(draws).toEqual([]);
+    });
+
+    it('keeps a saved draw whose bank a shell renders after the learner leaves', async () => {
+      const config = { graded: true, draw: { bank: 1 } };
+      const drawn = ['intro', 'b2'];
+      const first = makeEngine(config, {
+        restore: { attempts: 0, score: 0, drawn },
+      });
+      register(first.engine, pooled('intro'));
+      await Promise.resolve();
+      expect(first.draws).toEqual([]);
+
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const { engine, draws } = makeEngine(config, {
+        restore: { attempts: 0, score: 0, drawn },
+      });
+      register(engine, pooled('intro'));
+      await Promise.resolve();
+      register(
+        engine,
+        pooled('b1', 'bank'),
+        pooled('b2', 'bank'),
+        pooled('b3', 'bank'),
+      );
+      await Promise.resolve();
+      expect(ids(engine)).toEqual(['intro', 'b2']);
+      expect(draws).toEqual([]);
     });
 
     it('draws again when questions a shell renders later leave the saved draw short', async () => {
