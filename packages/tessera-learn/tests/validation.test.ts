@@ -1611,7 +1611,13 @@ ${questions}`,
       ]);
     });
 
-    it.each(['./shared.svelte', './shared.mjs', '@acme/course-bank'])(
+    it.each([
+      './shared.svelte',
+      './shared.mjs',
+      '@acme/course-bank',
+      '@acme/course.bank',
+      'course.bank',
+    ])(
       'skips the count when a component imported from %s can add questions',
       (from) => {
         const { errors } = bankPage(
@@ -1620,6 +1626,18 @@ ${questions}`,
           `\n  import Shared from '${from}';`,
         );
         expect(errors.filter((e) => e.includes('asks for'))).toEqual([]);
+      },
+    );
+
+    it.each(['./logo.svg', '@acme/theme/styles.css'])(
+      'still counts when the only other import is the asset %s',
+      (from) => {
+        const { errors } = bankPage(
+          '{ draw: { basics: 2 } }',
+          mc('b1', 'basics'),
+          `\n  import asset from '${from}';`,
+        );
+        expect(errors).toContainEqual(expect.stringContaining('asks for 2'));
       },
     );
 

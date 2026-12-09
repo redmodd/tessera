@@ -416,6 +416,7 @@ function hidesQuestions(content: string): boolean {
 
 function codeImports(content: string) {
   return scriptImports(content).filter(({ from }) => {
+    if (/^(?:@[^/]+\/)?[^./][^/]*$/.test(from)) return true;
     const file = from.slice(from.lastIndexOf('/') + 1);
     return !file.includes('.') || /\.(?:svelte|[cm]?[jt]sx?)$/.test(file);
   });
