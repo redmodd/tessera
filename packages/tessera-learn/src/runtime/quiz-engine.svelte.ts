@@ -564,6 +564,7 @@ export class QuizEngine implements UseQuizHandle {
     this.#score = 0;
     this.#attemptKept = incorrectOnly && !redraw;
     if (redraw) this.#drawAttempt();
+    else this.#persistDraw();
   }
 
   #commit(index: number): void {

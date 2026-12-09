@@ -1464,6 +1464,36 @@ describe('QuizEngine quiz bank', () => {
       expect(draws).toEqual([ids(engine)]);
     });
 
+    it('saves the attempt an incorrect-only retry keeps, so a reload asks it again', async () => {
+      const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
+      const config = {
+        graded: true,
+        draw: 2,
+        retryMode: 'incorrect-only',
+      } as const;
+      const wrong = (id: string) => ({
+        ...pooled(id),
+        ...tfQuestion(id, false, true),
+      });
+      const { engine, draws } = makeEngine(config);
+      register(engine, wrong('a'), wrong('b'), wrong('c'));
+      await Promise.resolve();
+      answerAll(engine);
+      engine.submit();
+      draws.length = 0;
+      engine.retry();
+      expect(draws).toEqual([['a', 'b']]);
+
+      // A save too large for its answers and ids keeps only the draw.
+      random.mockReturnValue(0);
+      const { engine: reloaded } = makeEngine(config, {
+        restore: { attempts: 1, score: 0, drawn: [...draws[0]] },
+      });
+      register(reloaded, wrong('a'), wrong('b'), wrong('c'));
+      reloaded.retry();
+      expect(ids(reloaded)).toEqual(['a', 'b']);
+    });
+
     it('saves the saved draw again once its last question registers late', async () => {
       const { engine, draws } = makeEngine(
         { graded: true, draw: 2, shuffle: true },
