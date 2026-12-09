@@ -238,8 +238,12 @@ export class QuizEngine implements UseQuizHandle {
       this.#attemptIds = [];
       return;
     }
-    const saved = this.#savedDraw;
-    const ids = saved && this.#fitsDraw(saved) ? saved : this.#draw();
+    const saved =
+      this.#savedDraw && this.#fitsDraw(this.#savedDraw)
+        ? this.#inPageOrder(this.#savedDraw)
+        : null;
+    if (saved) this.#savedDraw = saved;
+    const ids = saved ?? this.#draw();
     this.#attemptIds = ids;
     if (ids === this.#persistedDraw) return;
     this.#persistedDraw = ids;
@@ -272,6 +276,14 @@ export class QuizEngine implements UseQuizHandle {
     }
     // Equal only with no repeated id and none outside every group.
     return ids.length === size;
+  }
+
+  /** Without `shuffle`, a draw saved under it is asked in page order. */
+  #inPageOrder(ids: readonly string[]): readonly string[] {
+    if (this.#deps.quizConfig.shuffle) return ids;
+    const index = (id: string) => this.#indexById.get(id)!;
+    const sorted = [...ids].sort((a, b) => index(a) - index(b));
+    return sorted.every((id, k) => id === ids[k]) ? ids : sorted;
   }
 
   /** An answer to a question outside the attempt doesn't start it. */
@@ -320,20 +332,16 @@ export class QuizEngine implements UseQuizHandle {
     return picked.map((q) => q.id);
   }
 
-  #checkPools(): void {
-    const { draw } = this.#deps.quizConfig;
-    const questions = this.#internalQuestions;
-    const pools = questions.map((q) => q.pool);
-    for (const { count, size, from } of drawShortfalls(draw, pools)) {
+  #checkShortfalls(): void {
+    const pools = this.#internalQuestions.map((q) => q.pool);
+    for (const { count, size, from } of drawShortfalls(
+      this.#deps.quizConfig.draw,
+      pools,
+    )) {
       console.warn(
         `[tessera] useQuiz: quiz.draw asks for ${count} ${from}, but only ` +
           `${size} registered, so each attempt gets ${size}.`,
       );
-    }
-    for (const q of questions) {
-      const problem = poolProblem(draw, q.pool);
-      if (problem)
-        console.warn(`[tessera] useQuiz: question "${q.id}" ${problem}`);
     }
   }
 
@@ -361,6 +369,11 @@ export class QuizEngine implements UseQuizHandle {
       weight: normalizeWeight(api.weight),
       render: undefined,
     };
+    if (import.meta.env?.DEV) {
+      const problem = poolProblem(this.#deps.quizConfig.draw, api.pool);
+      if (problem)
+        console.warn(`[tessera] useQuiz: question "${id}" ${problem}`);
+    }
     this.#internalQuestions.push(internal);
     const index = this.#internalQuestions.length - 1;
     this.#indexById.set(id, index);
@@ -389,7 +402,7 @@ export class QuizEngine implements UseQuizHandle {
     // The first answer fixes which questions the attempt draws from.
     if (import.meta.env?.DEV && !this.#poolsChecked) {
       this.#poolsChecked = true;
-      this.#checkPools();
+      this.#checkShortfalls();
     }
     this.#answers.set(index, answer);
   }

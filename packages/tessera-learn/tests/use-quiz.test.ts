@@ -1375,7 +1375,7 @@ describe('QuizEngine quiz bank', () => {
 
     it('asks a saved draw again, in its order, without drawing', async () => {
       const { engine, draws } = makeEngine(
-        { graded: true, draw: 2 },
+        { graded: true, draw: 2, shuffle: true },
         { restore: { attempts: 0, score: 0, drawn: ['c', 'a'] } },
       );
       register(engine, pooled('a'), pooled('b'), pooled('c'));
@@ -1383,6 +1383,20 @@ describe('QuizEngine quiz bank', () => {
 
       expect(ids(engine)).toEqual(['c', 'a']);
       expect(draws).toEqual([]);
+    });
+
+    it('asks a draw saved under shuffle in page order once shuffle is off', async () => {
+      const { engine, draws } = makeEngine(
+        { graded: true, draw: 2 },
+        { restore: { attempts: 0, score: 0, drawn: ['c', 'a'] } },
+      );
+      register(engine, pooled('a'), pooled('b'), pooled('c'));
+      await Promise.resolve();
+      register(engine, pooled('d'));
+      await Promise.resolve();
+
+      expect(ids(engine)).toEqual(['a', 'c']);
+      expect(draws).toEqual([['a', 'c']]);
     });
 
     it('draws again when a saved question no longer registers', async () => {
@@ -1423,7 +1437,7 @@ describe('QuizEngine quiz bank', () => {
     it("asks a restored result's saved draw on Retry, then draws fresh after it is submitted", () => {
       const random = vi.spyOn(Math, 'random').mockReturnValue(0);
       const { engine, draws } = makeEngine(
-        { graded: true, draw: 2 },
+        { graded: true, draw: 2, shuffle: true },
         {
           restore: {
             attempts: 1,
@@ -1450,7 +1464,7 @@ describe('QuizEngine quiz bank', () => {
 
     it('saves the saved draw again once its last question registers late', async () => {
       const { engine, draws } = makeEngine(
-        { graded: true, draw: 2 },
+        { graded: true, draw: 2, shuffle: true },
         { restore: { attempts: 0, score: 0, drawn: ['c', 'a'] } },
       );
       register(engine, pooled('a'), pooled('b'));
@@ -1486,7 +1500,7 @@ describe('QuizEngine quiz bank', () => {
 
     it('waits for the questions of a Retry pressed before any register', async () => {
       const { engine, draws } = makeEngine(
-        { graded: true, draw: 2 },
+        { graded: true, draw: 2, shuffle: true },
         {
           restore: {
             attempts: 1,
@@ -1506,10 +1520,22 @@ describe('QuizEngine quiz bank', () => {
     });
   });
 
-  it('warns about pools that cannot be drawn as configured once the learner answers', async () => {
+  it('warns about a pool draw does not list when its question registers', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { engine } = makeEngine({ graded: true, draw: { basics: 1 } });
+    register(engine, pooled('x', 'typo'));
+
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /"x" names pool "typo", which quiz.draw does not list/,
+      ),
+    );
+  });
+
+  it('warns about a pool too small for its draw count once the learner answers', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { engine } = makeEngine({ graded: true, draw: { basics: 3 } });
-    register(engine, pooled('b1', 'basics'), pooled('x', 'typo'));
+    register(engine, pooled('b1', 'basics'));
     await Promise.resolve();
     expect(warn).not.toHaveBeenCalled();
 
@@ -1518,9 +1544,6 @@ describe('QuizEngine quiz bank', () => {
     expect(warn).toHaveBeenCalledWith(
       expect.stringMatching(/asks for 3 from pool "basics", but only 1/),
     );
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringMatching(/pool "typo", which quiz.draw does not list/),
-    );
   });
 
   it('warns about a pool on a quiz that does not draw from pools', () => {
@@ -1528,7 +1551,6 @@ describe('QuizEngine quiz bank', () => {
     const { engine } = makeEngine({ graded: true });
     register(engine, pooled('x', 'basics'));
 
-    answerAll(engine);
     expect(warn).toHaveBeenCalledWith(
       expect.stringMatching(/"x" names pool "basics", but quiz.draw is not/),
     );
@@ -1539,7 +1561,6 @@ describe('QuizEngine quiz bank', () => {
     const { engine } = makeEngine({ graded: true, draw: { '1': 1 } });
     register(engine, pooled('x', 1 as unknown as string));
 
-    engine.setAnswer(0, true);
     expect(warn).toHaveBeenCalledWith(
       expect.stringMatching(
         /"x" pool must be a string, got number, so it is never drawn/,
