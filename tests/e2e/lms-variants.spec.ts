@@ -192,6 +192,24 @@ interface BankMode {
 
 const BANK_PAGE = '3';
 
+function scormBankLaunch(page: Page): BankLaunch {
+  return {
+    async reports() {
+      const data = await scormData(page);
+      return Object.keys(data)
+        .filter((k) => /^cmi\.interactions\.\d+\.id$/.test(k))
+        .map((k) => ({
+          id: data[k],
+          correct: data[k.replace(/id$/, 'result')] === 'correct',
+        }));
+    },
+    async saved() {
+      const raw = (await scormData(page))['cmi.suspend_data'];
+      return raw ? JSON.parse(raw).g?.[BANK_PAGE] : undefined;
+    },
+  };
+}
+
 function lrsBankLaunch(
   statements: any[],
   documents: Map<string, string>,
@@ -214,21 +232,16 @@ const BANK_MODES: BankMode[] = [
     async launch(page, base) {
       await installScorm12Mock(page);
       await page.goto(base);
-      return {
-        async reports() {
-          const data = await scormData(page);
-          return Object.keys(data)
-            .filter((k) => /^cmi\.interactions\.\d+\.id$/.test(k))
-            .map((k) => ({
-              id: data[k],
-              correct: data[k.replace(/id$/, 'result')] === 'correct',
-            }));
-        },
-        async saved() {
-          const raw = (await scormData(page))['cmi.suspend_data'];
-          return raw ? JSON.parse(raw).g?.[BANK_PAGE] : undefined;
-        },
-      };
+      return scormBankLaunch(page);
+    },
+  },
+  {
+    standard: 'scorm2004',
+    port: 5320,
+    async launch(page, base) {
+      await installScorm2004Mock(page);
+      await page.goto(base);
+      return scormBankLaunch(page);
     },
   },
   {

@@ -63,7 +63,7 @@ const FIXTURES: Record<FixtureName, FixtureSpec> = {
   },
   'quiz-timing': {
     source: resolve(REPO_ROOT, 'tests/fixtures/quiz-timing'),
-    standards: ['scorm12', 'cmi5', 'xapi'],
+    standards: ['scorm12', 'scorm2004', 'cmi5', 'xapi'],
   },
   'standalone-weight': {
     source: resolve(REPO_ROOT, 'tests/fixtures/standalone-weight'),
