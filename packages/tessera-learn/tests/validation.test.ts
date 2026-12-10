@@ -1617,6 +1617,7 @@ ${questions}`,
       '@acme/course-bank',
       '@acme/course.bank',
       'course.bank',
+      './Bank.svelte?bank',
     ])(
       'skips the count when a component imported from %s can add questions',
       (from) => {
@@ -1629,7 +1630,7 @@ ${questions}`,
       },
     );
 
-    it.each(['./logo.svg', '@acme/theme/styles.css'])(
+    it.each(['./logo.svg', '@acme/theme/styles.css', './Bank.svelte?raw'])(
       'still counts when the only other import is the asset %s',
       (from) => {
         const { errors } = bankPage(
@@ -1649,6 +1650,14 @@ ${questions}`,
       [
         "import * as T from 'tessera-learn';",
         '<T.MultipleChoice id="a" question="Q?" options={[\'x\', \'y\']} correct={0} />',
+      ],
+      [
+        'const MC = MultipleChoice;',
+        '<MC id="a" question="Q?" options={[\'x\', \'y\']} correct={0} />',
+      ],
+      [
+        'let Q = $state(MultipleChoice);',
+        '<svelte:component this={Q} id="a" question="Q?" options={[\'x\', \'y\']} correct={0} />',
       ],
     ])(
       'skips the count when a question is rendered under another name: %s',

@@ -308,6 +308,23 @@ function locallyImportedNames(root: Node): Set<string> {
   );
 }
 
+/** Whether the markup renders a component by a name no import binds: a variable, a prop or `<svelte:component>`. */
+export function rendersUnimportedComponent(source: string): boolean {
+  const { root } = parseRoot(source);
+  if (!root) return false;
+  const imported = new Set(importsOf(root).flatMap(({ locals }) => locals));
+  let found = false;
+  walkNodes(root, (node) => {
+    if (
+      node.type === 'SvelteComponent' ||
+      (node.type === 'Component' &&
+        !imported.has((node.name as string).split('.')[0]))
+    )
+      found = true;
+  });
+  return found;
+}
+
 interface ScriptImport {
   from: string;
   locals: string[];

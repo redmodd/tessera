@@ -22,6 +22,7 @@ import {
   type ComponentMatch,
   getParseError,
   headingLevels,
+  rendersUnimportedComponent,
   scriptImports,
   useQuestionGrading,
   usesLegacyModuleContext,
@@ -403,21 +404,26 @@ function hasLocalModuleImport(content: string): boolean {
 }
 
 /**
- * A component from a local file or a package, or one from tessera-learn
- * under another name, may render questions the build can't see.
+ * A component from a local file or a package, one from tessera-learn under
+ * another name, or one rendered through a variable may render questions the
+ * build can't see.
  */
 function hidesQuestions(content: string): boolean {
-  return codeImports(content).some(({ from, renames }) =>
-    /^tessera-learn(?:\/|$)/.test(from)
-      ? renames
-      : !/^svelte(?:\/|$)/.test(from),
+  return (
+    codeImports(content).some(({ from, renames }) =>
+      /^tessera-learn(?:\/|$)/.test(from)
+        ? renames
+        : !/^svelte(?:\/|$)/.test(from),
+    ) || rendersUnimportedComponent(content)
   );
 }
 
 function codeImports(content: string) {
   return scriptImports(content).filter(({ from }) => {
-    if (/^(?:@[^/]+\/)?[^./][^/]*$/.test(from)) return true;
-    const file = from.slice(from.lastIndexOf('/') + 1);
+    const [path, query = ''] = from.split('?');
+    if (/(?:^|&)(?:raw|url|inline)(?:[&=]|$)/.test(query)) return false;
+    if (/^(?:@[^/]+\/)?[^./][^/]*$/.test(path)) return true;
+    const file = path.slice(path.lastIndexOf('/') + 1);
     return !file.includes('.') || /\.(?:svelte|[cm]?[jt]sx?)$/.test(file);
   });
 }
