@@ -437,6 +437,23 @@ describe('QuizEngine', () => {
       expect(engine.canSubmit).toBe(false);
     });
 
+    it('keeps feedback hidden on a restored result until a retry', () => {
+      const { engine } = makeEngine(
+        { graded: true, feedbackMode: 'immediate' },
+        { restore: { attempts: 1, score: 80 } },
+      );
+      const a = engine.registerQuestion(tfQuestion('a', true, true));
+      engine.revealFeedback(a);
+      expect(a.feedbackVisible).toBe(false);
+      expect(a.correct).toBeNull();
+
+      engine.retry();
+      engine.setAnswer(0, true);
+      engine.revealFeedback(a);
+      expect(a.feedbackVisible).toBe(true);
+      expect(a.correct).toBe(true);
+    });
+
     it('spends the restored attempts against maxAttempts', () => {
       const { engine } = makeEngine(
         { graded: true, maxAttempts: 2 },

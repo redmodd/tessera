@@ -431,7 +431,7 @@ export class QuizEngine implements UseQuizHandle {
 
   feedbackVisible(index: number): boolean {
     const mode = this.feedbackMode;
-    if (mode === 'never') return false;
+    if (mode === 'never' || this.restored) return false;
     if (this.#reviewing) return true;
     return mode === 'immediate' && this.#feedbackShown.has(index);
   }
