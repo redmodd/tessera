@@ -10,6 +10,8 @@ import type { ProgressState } from './progress.svelte.js';
 import type { UserStateStore } from './contexts.js';
 import {
   jsonSize,
+  savedAnswerCount,
+  savedDrawCount,
   type CompletionStatus,
   type ExitMode,
   type SavedState,
@@ -61,7 +63,7 @@ export class CourseSession {
   // Each usePersistence call site namespaces under its own key. Saved to SavedState.u.
   #userState = $state<Record<string, unknown>>({});
   #unsavableKeys = new Set<string>();
-  #answersTrimmedWarned = false;
+  #trimWarned = new Set<'answers' | 'draw'>();
 
   #persistScheduled = false;
   #persistPending = false;
@@ -300,15 +302,30 @@ export class CourseSession {
     const bareSize = jsonSize(withAnswers(0));
     // No answers to leave out: the adapter warns about the overflow itself.
     if (bareSize === size) return state;
-    if (!this.#answersTrimmedWarned) {
-      this.#answersTrimmedWarned = true;
+    const trimmed = withAnswers(limit - bareSize);
+    const leftOut = [
+      [
+        'answers',
+        savedAnswerCount,
+        'question answers are left out of it until it fits. Those questions ' +
+          'come back scored, without the answer shown.',
+      ],
+      [
+        'draw',
+        savedDrawCount,
+        'a quiz draw not yet submitted is left out of it, and a quiz left ' +
+          'before Submit draws a new set.',
+      ],
+    ] as const;
+    for (const [kind, count, consequence] of leftOut) {
+      if (this.#trimWarned.has(kind) || count(trimmed) >= count(state))
+        continue;
+      this.#trimWarned.add(kind);
       console.warn(
-        `Tessera: the saved state is over the ${limit}-byte limit, so question ` +
-          `answers are left out of it until it fits. Those questions come back ` +
-          `scored, without the answer shown.`,
+        `Tessera: the saved state is over the ${limit}-byte limit, so ${consequence}`,
       );
     }
-    return withAnswers(limit - bareSize);
+    return trimmed;
   }
 
   // Microtask-batched: mutations within one tick collapse to one save.

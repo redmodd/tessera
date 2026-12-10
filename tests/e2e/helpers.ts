@@ -15,9 +15,11 @@ export function startPreview(
   port: number,
 ): ChildProcess {
   const dir = variantDir(fixture, standard);
+  // Suites in parallel workers preview the same variant on their own ports;
+  // without --bypass-lock Vite refuses a second preview of one project.
   return execFile(
     viteBin(fixture),
-    ['preview', dir, '--port', String(port), '--strictPort'],
+    ['preview', dir, '--port', String(port), '--strictPort', '--bypass-lock'],
     // vite preview loads the variant's vite.config.js, which reads
     // TESSERA_STANDARD. An invalid value exported in the developer's shell
     // fails validation and the server never binds.

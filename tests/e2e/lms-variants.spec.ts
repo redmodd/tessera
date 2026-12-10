@@ -1,10 +1,19 @@
 import { expect, type Page } from '@playwright/test';
 import { type ChildProcess } from 'node:child_process';
-import { installScorm12Mock, installScorm2004Mock, test } from './lms-mocks.js';
+import {
+  cmi5LaunchURL,
+  installCmi5Mock,
+  installScorm12Mock,
+  installScorm2004Mock,
+  installXapiMock,
+  test,
+  xapiLaunchURL,
+} from './lms-mocks.js';
 import {
   answerGradedQuiz,
   answerMatching,
   clickExitCourse,
+  findStatements,
   interactionField,
   interactionWrites,
   navigateToPage,
@@ -16,6 +25,7 @@ import {
   waitForServer,
   waitForTesseraContent,
 } from './helpers.js';
+import type { Standard } from './global-setup.js';
 
 /**
  * SCORM 1.2 roundtrips that `free` cannot host.
@@ -166,6 +176,195 @@ test.describe.serial('quiz reporting timing — review and never', () => {
       .toEqual(['dupid', 'dupid_2']);
   });
 });
+
+interface BankLaunch {
+  /** Each question the LMS has received an answer for, in order, and whether it was correct. */
+  reports(): Promise<{ id: string; correct: boolean }[]>;
+  /** The Bank Quiz page's entry in the saved state the LMS holds. */
+  saved(): Promise<any>;
+}
+
+interface BankMode {
+  standard: Standard;
+  port: number;
+  launch(page: Page, base: string): Promise<BankLaunch>;
+}
+
+const BANK_PAGE = '3';
+
+function scormBankLaunch(page: Page): BankLaunch {
+  return {
+    async reports() {
+      const data = await scormData(page);
+      return Object.keys(data)
+        .filter((k) => /^cmi\.interactions\.\d+\.id$/.test(k))
+        .map((k) => ({
+          id: data[k],
+          correct: data[k.replace(/id$/, 'result')] === 'correct',
+        }));
+    },
+    async saved() {
+      const raw = (await scormData(page))['cmi.suspend_data'];
+      return raw ? JSON.parse(raw).g?.[BANK_PAGE] : undefined;
+    },
+  };
+}
+
+function lrsBankLaunch(
+  statements: any[],
+  documents: Map<string, string>,
+): BankLaunch {
+  return {
+    reports: async () =>
+      findStatements(statements, 'answered').map((s) => ({
+        id: s.object.id.split('#').pop(),
+        correct: s.result?.success === true,
+      })),
+    saved: async () =>
+      JSON.parse(documents.get('tessera-state') ?? 'null')?.g?.[BANK_PAGE],
+  };
+}
+
+const BANK_MODES: BankMode[] = [
+  {
+    standard: 'scorm12',
+    port: 5317,
+    async launch(page, base) {
+      await installScorm12Mock(page);
+      await page.goto(base);
+      return scormBankLaunch(page);
+    },
+  },
+  {
+    standard: 'scorm2004',
+    port: 5320,
+    async launch(page, base) {
+      await installScorm2004Mock(page);
+      await page.goto(base);
+      return scormBankLaunch(page);
+    },
+  },
+  {
+    standard: 'cmi5',
+    port: 5318,
+    async launch(page, base) {
+      const documents = new Map<string, string>();
+      const statements = await installCmi5Mock(page, { documents });
+      await page.goto(cmi5LaunchURL(base));
+      return lrsBankLaunch(statements, documents);
+    },
+  },
+  {
+    standard: 'xapi',
+    port: 5319,
+    async launch(page, base) {
+      const documents = new Map<string, string>();
+      const statements = await installXapiMock(page, { documents });
+      await page.goto(xapiLaunchURL(base));
+      return lrsBankLaunch(statements, documents);
+    },
+  },
+];
+
+for (const mode of BANK_MODES) {
+  test.describe.serial(`bank quiz: ${mode.standard}`, () => {
+    const BASE = `http://localhost:${mode.port}`;
+    let preview: ChildProcess;
+
+    test.beforeAll(async ({ browser }) => {
+      test.setTimeout(120_000);
+      preview = startPreview('quiz-timing', mode.standard, mode.port);
+      const page = await browser.newPage();
+      try {
+        await waitForServer(page, BASE);
+      } finally {
+        await page.close();
+      }
+    });
+
+    test.afterAll(() => preview?.kill('SIGTERM'));
+
+    test('keeps its draw across a reload, reports only the drawn questions with their own results, and resumes them, in order, for review', async ({
+      page,
+    }) => {
+      const lms = await mode.launch(page, BASE);
+      await waitForTesseraContent(page);
+      await openQuiz(page, 'Bank Quiz');
+      const heading = page.locator('.tessera-content h1');
+      const active = page.locator('.tessera-quiz-question-wrapper.active');
+      const primary = page.locator('.tessera-quiz-nav .tessera-btn-primary');
+      const idOf = (text: string) => `bank_${text.match(/\d/)?.[0] ?? 'intro'}`;
+      const drawn = () =>
+        page
+          .locator('.tessera-quiz-question-wrapper .tessera-mc-question')
+          .allTextContents()
+          .then((texts) => texts.map((text) => idOf(text.trim())));
+
+      await expect(heading).toHaveText('Bank Quiz');
+      await expect(page.locator('.tessera-quiz-progress-text')).toContainText(
+        'of 3',
+      );
+      const before = await drawn();
+      expect(before).toHaveLength(3);
+      expect(before).toContain('bank_intro');
+      await expect
+        .poll(async () => (await lms.saved())?.d, { timeout: 5000 })
+        .toEqual(before);
+
+      await page.reload();
+      await expect(heading).toHaveText('Bank Quiz');
+      await expect.poll(drawn, { timeout: 5000 }).toEqual(before);
+
+      // The second question asked is answered wrong.
+      const asked: string[] = [];
+      for (let i = 0; i < 3; i++) {
+        asked.push(
+          idOf(
+            (await active.locator('.tessera-mc-question').innerText()).trim(),
+          ),
+        );
+        await active
+          .locator('.tessera-mc-option')
+          .nth(i === 1 ? 1 : 0)
+          .click();
+        await primary.click();
+      }
+      await expect(page.locator('.tessera-quiz-results')).toBeVisible({
+        timeout: 5000,
+      });
+      expect(asked).toEqual(before);
+
+      await expect
+        .poll(() => lms.reports(), { timeout: 5000 })
+        .toEqual(asked.map((id, i) => ({ id, correct: i !== 1 })));
+      await expect
+        .poll(async () => Object.keys((await lms.saved())?.r ?? {}), {
+          timeout: 5000,
+        })
+        .toEqual(asked);
+      expect((await lms.saved()).d).toBeUndefined();
+
+      await page.reload();
+      await expect(heading).toHaveText('Bank Quiz');
+      await page.getByRole('button', { name: 'Review Answers' }).click();
+      const reviewed: { id: string; correct: boolean }[] = [];
+      for (let i = 0; i < 3; i++) {
+        reviewed.push({
+          id: idOf(
+            (await active.locator('.tessera-mc-question').innerText()).trim(),
+          ),
+          correct: await active
+            .locator('.tessera-question-result')
+            .evaluate((el) => el.classList.contains('correct')),
+        });
+        await primary.click();
+      }
+      expect(reviewed).toEqual(
+        asked.map((id, i) => ({ id, correct: i !== 1 })),
+      );
+    });
+  });
+}
 
 /**
  * `free` with completion.mode 'quiz'. SCORM 1.2 folds completion and success
