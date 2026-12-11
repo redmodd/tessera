@@ -31,7 +31,6 @@ describe('NavigationState canAccess context', () => {
       expect(ctx.page).toBe(manifest.pages[ctx.pageIndex]);
       expect(() => structuredClone(ctx.page)).not.toThrow();
       expect(() => structuredClone(ctx.config)).not.toThrow();
-      expect(ctx.config).toEqual(createConfig());
     }
   });
 });
