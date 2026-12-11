@@ -170,7 +170,7 @@ async function crossesOrigin(
 ): Promise<boolean> {
   for (const selector of selectors) {
     // A selector array walks into shadow roots.
-    const iframe = await frame.evaluateHandle((s: string | string[]) => {
+    const iframe = await frame.evaluateHandle((s) => {
       const [host, ...shadow] = [s].flat();
       let el = document.querySelector(host);
       for (const inner of shadow) {
@@ -357,18 +357,16 @@ export async function launchWithInstall({
 
 // A violation with no impact is treated as failing rather than slipping the
 // gate at every threshold.
-function isFailing(v: AxeViolation, thresholdRank: number): boolean {
-  return !v.impact || IMPACT_LEVELS.indexOf(v.impact) >= thresholdRank;
+function isFailing(v: AxeViolation, threshold: ImpactLevel): boolean {
+  return (
+    !v.impact ||
+    IMPACT_LEVELS.indexOf(v.impact) >= IMPACT_LEVELS.indexOf(threshold)
+  );
 }
 
 type Playwright = typeof import('playwright');
 
-interface LoadedDeps {
-  chromium: Playwright['chromium'];
-  AxeBuilder: typeof AxeBuilder;
-}
-
-async function loadDeps(): Promise<LoadedDeps | undefined> {
+async function loadDeps() {
   // Under pnpm, a workspace with only @playwright/test doesn't satisfy the
   // optional playwright peer. It isn't a tessera-learn dependency, so tsc
   // could only type a literal import through the monorepo's hoisted copy.
@@ -414,7 +412,6 @@ export async function runAudit(
   let server: PreviewServer | undefined;
   try {
     const { settings, manifest, base } = await buildCourse(
-      vite,
       projectRoot,
       workspaceRoot,
       auditDist,
@@ -438,18 +435,13 @@ export async function runAudit(
       install: () => installChromium(workspaceRoot),
     });
     if (!launched.ok) return launched.code;
-    let pages: PageAuditResult[];
-    try {
-      pages = await auditPages(
-        launched.browser,
-        deps.AxeBuilder,
-        baseUrl,
-        manifest,
-        settings,
-      );
-    } finally {
-      await launched.browser.close();
-    }
+    const pages = await auditPages(
+      launched.browser,
+      deps.AxeBuilder,
+      baseUrl,
+      manifest,
+      settings,
+    ).finally(() => launched.browser.close());
 
     const report = summarize(
       pages,
@@ -479,11 +471,11 @@ export async function runAudit(
 }
 
 async function buildCourse(
-  vite: typeof import('vite'),
   projectRoot: string,
   workspaceRoot: string,
   outDir: string,
 ): Promise<{ settings: A11ySettings; manifest: Manifest; base?: string }> {
+  const vite = await import('vite');
   const { resolveTesseraConfig } = await import('../inline-config.js');
   // Carries tesseraPlugin() + the Svelte compiler; without it the plugin-less
   // build would silently produce a broken bundle (there is no vite.config.js).
@@ -519,7 +511,7 @@ async function buildCourse(
 
 async function auditPages(
   browser: Browser,
-  AxeBuilder: LoadedDeps['AxeBuilder'],
+  Axe: typeof AxeBuilder,
   baseUrl: string,
   manifest: Manifest,
   settings: A11ySettings,
@@ -541,7 +533,7 @@ async function auditPages(
   const pending = new Set<Request>();
   let lastRequestAt = 0;
   let lastRequestUrl = '';
-  page.on('request', (request: Request) => {
+  page.on('request', (request) => {
     // An EventSource never finishes, and Chromium holds a preload="auto"
     // media request open while it buffers.
     if (['eventsource', 'media'].includes(request.resourceType())) return;
@@ -572,13 +564,21 @@ async function auditPages(
   await page.waitForSelector('#tessera-app', { timeout: 20_000 });
 
   const scan = async (): Promise<AxeViolation[]> => {
-    const builder = new AxeBuilder({ page }).withTags(tags);
+    const builder = new Axe({ page }).withTags(tags);
     if (disableRules.length > 0) builder.disableRules(disableRules);
     const found = auditFindings(await builder.analyze());
     return (await dropCrossOriginNodes(page, found, courseOrigin)).map(
       mapViolation,
     );
   };
+
+  // A frame that navigates gets its new document waited on too.
+  const seen = new Set<Frame>();
+  const leftOrigin = new Map<Frame, () => void>();
+  page.on('framenavigated', (frame) => {
+    seen.delete(frame);
+    if (underCrossOrigin(frame, courseOrigin)) leftOrigin.get(frame)?.();
+  });
 
   // A lazy frame loads only near the viewport, so it is made eager.
   const frameLoaded = async (frame: Frame, title: string, deadline: number) => {
@@ -637,20 +637,12 @@ async function auditPages(
     return true;
   };
 
-  // A frame that navigates gets its new document waited on too.
-  const seen = new Set<Frame>();
-  const leftOrigin = new Map<Frame, () => void>();
-  page.on('framenavigated', (frame: Frame) => {
-    seen.delete(frame);
-    if (underCrossOrigin(frame, courseOrigin)) leftOrigin.get(frame)?.();
-  });
-
   // Cross-origin frames go unscanned, so they get no wait.
   const unseen = () =>
     page
       .frames()
       .filter(
-        (f: Frame) =>
+        (f) =>
           !seen.has(f) &&
           f !== page.mainFrame() &&
           !underCrossOrigin(f, courseOrigin),
@@ -664,7 +656,7 @@ async function auditPages(
       for (let fresh = unseen(); fresh.length > 0; fresh = unseen()) {
         for (const frame of fresh) seen.add(frame);
         await Promise.all(
-          fresh.map((frame: Frame) => frameLoaded(frame, title, deadline)),
+          fresh.map((frame) => frameLoaded(frame, title, deadline)),
         );
         if (Date.now() >= deadline) return;
       }
@@ -704,12 +696,9 @@ async function auditPages(
   for (let i = 0; i < manifest.pages.length; i++) {
     const title = manifest.pages[i]?.title ?? `Page ${i + 1}`;
     lastRequestAt = Date.now();
-    await page.evaluate(
-      (idx: number) => window.__tesseraAudit!.goToIndex(idx),
-      i,
-    );
+    await page.evaluate((idx) => window.__tesseraAudit!.goToIndex(idx), i);
     await page.waitForFunction(
-      (idx: number) =>
+      (idx) =>
         document.getElementById('tessera-app')?.dataset.tesseraPageIndex ===
         String(idx),
       i,
@@ -730,7 +719,6 @@ function summarize(
   threshold: ImpactLevel,
   totalPages: number,
 ): AuditReport {
-  const thresholdRank = IMPACT_LEVELS.indexOf(threshold);
   let totalViolations = 0;
   let failingViolations = 0;
   let pagesFailedToLoad = 0;
@@ -738,7 +726,7 @@ function summarize(
     if (p.loadFailed) pagesFailedToLoad++;
     for (const v of p.violations) {
       totalViolations++;
-      if (isFailing(v, thresholdRank)) failingViolations++;
+      if (isFailing(v, threshold)) failingViolations++;
     }
   }
   return {
@@ -755,7 +743,6 @@ function summarize(
 }
 
 function printSummary(report: AuditReport, reportPath: string): void {
-  const thresholdRank = IMPACT_LEVELS.indexOf(report.threshold);
   for (const p of report.pages) {
     if (p.loadFailed) {
       console.log(`${styleText('red', '  ✗')} ${p.title}: failed to load`);
@@ -765,7 +752,7 @@ function printSummary(report: AuditReport, reportPath: string): void {
       console.log(`${styleText('green', '  ✓')} ${p.title}`);
       continue;
     }
-    const failing = p.violations.some((v) => isFailing(v, thresholdRank));
+    const failing = p.violations.some((v) => isFailing(v, report.threshold));
     const mark = failing ? styleText('red', '  ✗') : styleText('yellow', '  ⚠');
     console.log(`${mark} ${p.title}`);
     for (const v of p.violations) {

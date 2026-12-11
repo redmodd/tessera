@@ -183,9 +183,10 @@ describe('isMissingDepsError', () => {
 });
 
 describe('launchWithInstall', () => {
+  const browser = { id: 'b' } as unknown as Browser;
+
   it('returns the browser on first try without installing (common path)', async () => {
     const install = vi.fn(async () => true);
-    const browser = { id: 'b' } as unknown as Browser;
     const result = await launchWithInstall({
       launch: vi.fn(async () => browser),
       install,
@@ -195,7 +196,6 @@ describe('launchWithInstall', () => {
   });
 
   it('installs then retries the launch when the browser is missing', async () => {
-    const browser = { id: 'b' } as unknown as Browser;
     const launch = vi
       .fn()
       .mockRejectedValueOnce(new Error(MISSING_BROWSER))
