@@ -11,7 +11,7 @@
   <header>
     <h1>__PROJECT_TITLE__</h1>
     <span class="progress">
-      {progress.visitedPages.size} / {nav.pages.length}
+      {progress.completedPages} / {nav.pages.length} completed
     </span>
   </header>
 
@@ -28,7 +28,7 @@
       ← Previous
     </button>
     <button
-      class="nav-btn nav-btn--primary"
+      class="tessera-btn-primary"
       disabled={!nav.canGoNext}
       onclick={() => nav.next()}
     >
@@ -83,8 +83,12 @@
     border-top: 1px solid var(--tessera-border);
   }
 
-  .nav-btn {
+  footer button {
+    min-height: 44px;
     padding: 0.5rem 1rem;
+  }
+
+  .nav-btn {
     border: 1px solid var(--tessera-border);
     border-radius: 6px;
     background: var(--tessera-bg);
@@ -97,16 +101,6 @@
 
   .nav-btn:hover:not(:disabled) {
     background: var(--tessera-bg-secondary);
-  }
-
-  .nav-btn--primary {
-    border-color: transparent;
-    background: var(--tessera-primary);
-    color: var(--tessera-on-primary);
-  }
-
-  .nav-btn--primary:hover:not(:disabled) {
-    background: var(--tessera-primary-hover);
   }
 
   .nav-btn:disabled {
