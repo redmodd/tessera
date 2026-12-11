@@ -88,21 +88,29 @@ describe('the selected slide', () => {
   );
 
   it.each([
-    { name: 'inside it', pick: 'B', after: ['A', 'C'], shows: 'C' },
-    { name: 'on its dot', pick: 'C', after: ['A', 'B'], shows: 'B' },
+    {
+      name: 'inside it',
+      pick: 'B',
+      after: ['A', 'C'],
+      shows: 'C',
+      focus: (_dot: HTMLElement, slide: HTMLElement) =>
+        slide.appendChild(document.createElement('button')).focus(),
+    },
+    {
+      name: 'on its dot',
+      pick: 'C',
+      after: ['A', 'B'],
+      shows: 'B',
+      focus: (dot: HTMLElement) => dot.focus(),
+    },
   ])(
     'moves focus to the new dot when it unmounts with focus $name',
-    async ({ name, pick, after, shows }) => {
-      const { dots, slides, setItems, select, shown } = mountCarousel([
-        'A',
-        'B',
-        'C',
-      ]);
+    async ({ pick, after, shows, focus }) => {
+      const before = ['A', 'B', 'C'];
+      const { dots, slides, setItems, select, shown } = mountCarousel(before);
       select(pick);
-      const index = ['A', 'B', 'C'].indexOf(pick);
-      if (name === 'on its dot') dots()[index].focus();
-      else
-        slides()[index].appendChild(document.createElement('button')).focus();
+      const index = before.indexOf(pick);
+      focus(dots()[index], slides()[index]);
       await setItems(after);
 
       expect(shown()).toBe(shows);

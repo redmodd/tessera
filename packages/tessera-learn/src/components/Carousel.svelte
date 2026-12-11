@@ -29,44 +29,46 @@
   let status = $state('');
   let touchStartX = 0;
   let viewport;
-  let track;
   /** @type {Element | undefined} */
   let lastFocus;
 
   // The slide that takes the removed selected slide's place: the one after
   // its nearest surviving predecessor, or the one at its old index.
   function successor(next) {
-    const old = Math.max(0, slides.indexOf(selected));
-    const kept = slides.slice(0, old).findLast((slide) => next.includes(slide));
-    const index = kept ? next.indexOf(kept) + 1 : old;
+    const kept = slides
+      .slice(0, currentSlide)
+      .findLast((slide) => next.includes(slide));
+    const index = kept ? next.indexOf(kept) + 1 : currentSlide;
     return next[Math.min(index, next.length - 1)];
   }
 
   // Slides can mount, unmount or move inside {#if} and {#each}, so read
   // them from the DOM after every change rather than tracking each one.
-  function sync() {
-    const next = [...track.querySelectorAll('.tessera-carousel-slide')].filter(
-      (slide) => slide.closest('.tessera-carousel-track') === track,
-    );
-    if (next.length === slides.length && next.every((s, i) => s === slides[i]))
-      return;
-    if (!next.includes(selected)) selected = successor(next);
-    slides = next;
-    // Removing the focused slide or dot drops focus to the page, where arrow
-    // keys change pages. Render the new dots, then focus the selected one.
-    if (!lastFocus) return;
-    flushSync();
-    const active = document.activeElement;
-    if (!lastFocus.isConnected && (!active || active === document.body))
-      focusDot(currentSlide);
-  }
+  function observeSlides(track) {
+    function sync() {
+      const next = [
+        ...track.querySelectorAll('.tessera-carousel-slide'),
+      ].filter((slide) => slide.closest('.tessera-carousel-track') === track);
+      if (
+        next.length === slides.length &&
+        next.every((slide, i) => slide === slides[i])
+      )
+        return;
+      if (!next.includes(selected)) selected = successor(next);
+      slides = next;
+      // Removing the focused slide or dot drops focus to the page, where arrow
+      // keys change pages. Render the new dots, then focus the selected one.
+      if (!lastFocus) return;
+      flushSync();
+      if (!lastFocus.isConnected && document.activeElement === document.body)
+        focusDot(currentSlide);
+    }
 
-  $effect(() => {
     untrack(sync);
     const observer = new MutationObserver(sync);
     observer.observe(track, { childList: true, subtree: true });
     return () => observer.disconnect();
-  });
+  }
 
   const ctx = {
     get currentSlide() {
@@ -152,7 +154,7 @@
   <div class="tessera-carousel-viewport" bind:this={viewport}>
     <div
       class="tessera-carousel-track"
-      bind:this={track}
+      {@attach observeSlides}
       style="transform: translateX(-{currentSlide * 100}%)"
     >
       {@render children?.()}
