@@ -81,7 +81,8 @@
 
   setCarouselContext(ctx);
 
-  const focusDot = (index) => document.getElementById(ctx.tabId(index)).focus();
+  const focusDot = (index) =>
+    document.getElementById(ctx.tabId(index))?.focus();
 
   function goTo(index, announce = false) {
     // An inert slide drops focus to the page, where arrow keys change pages.
@@ -112,6 +113,16 @@
     focusDot(index);
   }
 
+  // Chromium fires focusout while removing the focused element, before it is
+  // disconnected, so wait a microtask to tell focus leaving from removal.
+  function onFocusOut(e) {
+    const root = e.currentTarget;
+    queueMicrotask(() => {
+      if (e.target.isConnected && !root.contains(document.activeElement))
+        lastFocus = undefined;
+    });
+  }
+
   function handleTouchStart(e) {
     touchStartX = e.changedTouches[0].screenX;
   }
@@ -133,6 +144,7 @@
   ontouchstart={handleTouchStart}
   ontouchend={handleTouchEnd}
   onfocusin={(e) => (lastFocus = e.target)}
+  onfocusout={onFocusOut}
 >
   <button
     class="tessera-carousel-arrow tessera-carousel-prev"

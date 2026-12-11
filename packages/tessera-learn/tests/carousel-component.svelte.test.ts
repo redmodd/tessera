@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, onTestFinished } from 'vitest';
 import { flushSync, tick } from 'svelte';
 import CarouselSlides from './fixtures/carousel-slides.svelte';
 import { mountInBody } from './helpers/mount.js';
@@ -117,4 +117,32 @@ describe('the selected slide', () => {
       expect(document.activeElement).toBe(dots()[after.indexOf(shows)]);
     },
   );
+
+  it('leaves focus alone when the last slide unmounts with focus inside it', async () => {
+    const errors: unknown[] = [];
+    const onError = (e: ErrorEvent) => errors.push(e.error);
+    window.addEventListener('error', onError);
+    onTestFinished(() => window.removeEventListener('error', onError));
+    const { dots, slides, setItems } = mountCarousel(['A']);
+    slides()[0].appendChild(document.createElement('button')).focus();
+    await setItems([]);
+
+    expect(errors).toEqual([]);
+    expect(dots()).toEqual([]);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('leaves focus alone when it left the carousel before the slide unmounts', async () => {
+    const { slides, setItems, select } = mountCarousel(['A', 'B', 'C']);
+    select('B');
+    slides()[1].appendChild(document.createElement('button')).focus();
+    const outside = document.body.appendChild(document.createElement('button'));
+    onTestFinished(() => outside.remove());
+    outside.focus();
+    outside.blur();
+    await tick();
+    await setItems(['A', 'C']);
+
+    expect(document.activeElement).toBe(document.body);
+  });
 });
