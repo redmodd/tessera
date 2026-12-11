@@ -26,7 +26,7 @@ export function isPageComplete(
 export type PageModuleMap = Record<string, () => Promise<unknown>>;
 
 export class NavigationState {
-  manifest = $state<Manifest>(null!);
+  readonly manifest: Manifest;
   #progress: ProgressState;
   #config: CourseConfig;
   #pageModules: PageModuleMap | null = null;
@@ -41,27 +41,7 @@ export class NavigationState {
 
   canGoNext = $derived(this.canAccessIndex(this.currentPageIndex + 1));
 
-  // Memo cache so the derived can return a stable Set reference when
-  // membership is unchanged (two Sets with identical contents are not `===`).
-  // Must NOT be `$state` — that would make this a reactive-state mutation
-  // from inside a derived.
-  #prevLockedSet: Set<number> | null = null;
-  #lockedSet = $derived.by<Set<number>>(() => {
-    const next = this.#computeLockedSet();
-    const prev = this.#prevLockedSet;
-    if (prev && prev.size === next.size) {
-      let same = true;
-      for (const i of next) {
-        if (!prev.has(i)) {
-          same = false;
-          break;
-        }
-      }
-      if (same) return prev;
-    }
-    this.#prevLockedSet = next;
-    return next;
-  });
+  #lockedSet = $derived.by(() => this.#computeLockedSet());
 
   constructor(
     manifest: Manifest,
