@@ -53,10 +53,9 @@ describe('a drawn attempt read before its questions register', () => {
     );
     const { seen, cleanup } = track(() => engine.canSubmit);
 
-    register(engine, 'a', 'b');
+    const handles = register(engine, 'a', 'b');
     await Promise.resolve();
-    engine.setAnswer(0, true);
-    engine.setAnswer(1, true);
+    for (const q of handles) q.setAnswer(true);
     flushSync();
 
     expect(seen.at(-1)).toBe(true);
