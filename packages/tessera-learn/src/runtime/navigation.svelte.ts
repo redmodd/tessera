@@ -26,7 +26,7 @@ export function isPageComplete(
 export type PageModuleMap = Record<string, () => Promise<unknown>>;
 
 export class NavigationState {
-  manifest = $state<Manifest>(null!);
+  readonly manifest: Manifest;
   #progress: ProgressState;
   #config: CourseConfig;
   #pageModules: PageModuleMap | null = null;
@@ -41,24 +41,15 @@ export class NavigationState {
 
   canGoNext = $derived(this.canAccessIndex(this.currentPageIndex + 1));
 
-  // Memo cache so the derived can return a stable Set reference when
-  // membership is unchanged (two Sets with identical contents are not `===`).
-  // Must NOT be `$state` — that would make this a reactive-state mutation
-  // from inside a derived.
+  // Keeps the Set's identity while membership is unchanged, so readers of
+  // canAccessIndex (author effects via useNavigation) don't re-run on every
+  // progress change. Plain field: writing $state inside a derived is an error.
   #prevLockedSet: Set<number> | null = null;
-  #lockedSet = $derived.by<Set<number>>(() => {
+  #lockedSet = $derived.by(() => {
     const next = this.#computeLockedSet();
     const prev = this.#prevLockedSet;
-    if (prev && prev.size === next.size) {
-      let same = true;
-      for (const i of next) {
-        if (!prev.has(i)) {
-          same = false;
-          break;
-        }
-      }
-      if (same) return prev;
-    }
+    if (prev && prev.size === next.size && [...next].every((i) => prev.has(i)))
+      return prev;
     this.#prevLockedSet = next;
     return next;
   });
@@ -119,7 +110,10 @@ export class NavigationState {
   #computeLockedSet(): Set<number> {
     const total = this.manifest.totalPages;
     const locked = new Set<number>();
-    const access = this.#canAccess ?? resolveAccess(this.#config);
+    // A plain copy for the predicate; reading it still tracks the LMS
+    // mastery-score override written to the $state config.
+    const config = $state.snapshot(this.#config);
+    const access = this.#canAccess ?? resolveAccess(config);
     for (let i = 0; i < total; i++) {
       if (
         !access({
@@ -127,7 +121,7 @@ export class NavigationState {
           page: this.manifest.pages[i],
           manifest: this.manifest,
           progress: this.#progress,
-          config: this.#config,
+          config,
         })
       ) {
         locked.add(i);
