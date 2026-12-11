@@ -113,7 +113,7 @@ describe('QuizEngine', () => {
       ...tfQuestion('a', true, true),
       reset,
     });
-    engine.questions[0].setAnswer(true);
+    q.setAnswer(true);
 
     expect(q.mode).toBe('quiz');
     expect(q.canRetry).toBe(false);
@@ -448,7 +448,7 @@ describe('QuizEngine', () => {
       expect(a.correct).toBeNull();
 
       engine.retry();
-      engine.questions[0].setAnswer(true);
+      a.setAnswer(true);
       engine.revealFeedback(a);
       expect(a.feedbackVisible).toBe(true);
       expect(a.correct).toBe(true);
@@ -862,8 +862,8 @@ describe('QuizEngine', () => {
     const { engine, events, reports } = makeEngine();
     const a = engine.registerQuestion(tfQuestion('a', true, true));
     const b = engine.registerQuestion({ ...surveyQuestion('b'), weight: 3 });
-    engine.questions[0].setAnswer(true);
-    engine.questions[1].setAnswer('x');
+    a.setAnswer(true);
+    b.setAnswer('x');
     engine.submit();
 
     expect(completeScore(events)).toBe(100);
@@ -948,20 +948,20 @@ describe('QuizEngine', () => {
       ...surveyQuestion('a'),
       reset: keptReset,
     });
-    engine.registerQuestion({
+    const wrong = engine.registerQuestion({
       ...tfQuestion('b', false, true),
       reset: wrongReset,
     });
-    engine.questions[0].setAnswer('x');
-    engine.questions[1].setAnswer(false);
+    kept.setAnswer('x');
+    wrong.setAnswer(false);
     engine.submit();
 
     engine.retry();
-    expect(engine.questions[0].answer).toBe('x');
+    expect(kept.answer).toBe('x');
     expect(kept.locked).toBe(false);
     expect(kept.isLockedCorrect).toBe(false);
     expect(keptReset).not.toHaveBeenCalled();
-    expect(engine.questions[1].answer).toBeUndefined();
+    expect(wrong.answer).toBeUndefined();
     expect(wrongReset).toHaveBeenCalledTimes(1);
   });
 

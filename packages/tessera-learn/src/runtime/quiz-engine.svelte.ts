@@ -548,8 +548,7 @@ export class QuizEngine implements UseQuizHandle {
 
   #commit(index: number): void {
     const q = this.#internalQuestions[index];
-    if (!q || typeof q.interaction !== 'function') return;
-    const interaction = q.interaction();
+    const interaction = q.interaction?.();
     if (!interaction) return;
     const fingerprint = JSON.stringify(interaction);
     if (this.#reportedAnswers.get(index) === fingerprint) return;
