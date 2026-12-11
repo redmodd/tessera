@@ -406,7 +406,7 @@ export class QuizEngine implements UseQuizHandle {
     return handle;
   }
 
-  setAnswer(index: number, answer: unknown): void {
+  #setAnswer(index: number, answer: unknown): void {
     // The first answer fixes which questions the attempt draws from.
     if (import.meta.env?.DEV && !this.#poolsChecked) {
       this.#poolsChecked = true;
@@ -416,38 +416,17 @@ export class QuizEngine implements UseQuizHandle {
     if (this.#inAttempt(index)) this.#persistDraw();
   }
 
-  getAnswer(index: number): unknown {
-    return this.#answers.get(index);
-  }
-
-  setRender(index: number, render: unknown): void {
-    if (this.#internalQuestions[index])
-      this.#internalQuestions[index].render = render;
-  }
-
-  getRender(index: number): unknown {
-    return this.#internalQuestions[index]?.render;
-  }
-
-  feedbackVisible(index: number): boolean {
+  #feedbackVisible(index: number): boolean {
     const mode = this.feedbackMode;
     if (mode === 'never' || this.restored) return false;
     if (this.#reviewing) return true;
     return mode === 'immediate' && this.#feedbackShown.has(index);
   }
 
-  revealFeedbackByIndex(index: number): void {
-    if (this.feedbackMode === 'never') return;
-    this.#feedbackShown.add(index);
-  }
-
-  isLockedCorrect(index: number): boolean {
-    return this.#lockedCorrect.has(index);
-  }
-
   revealFeedback(q: Question): void {
     const index = (q as unknown as Record<symbol, unknown>)[this.#indexKey];
-    if (typeof index === 'number') this.revealFeedbackByIndex(index);
+    if (typeof index === 'number' && this.feedbackMode !== 'never')
+      this.#feedbackShown.add(index);
   }
 
   submit(): void {
@@ -569,8 +548,7 @@ export class QuizEngine implements UseQuizHandle {
 
   #commit(index: number): void {
     const q = this.#internalQuestions[index];
-    if (!q || typeof q.interaction !== 'function') return;
-    const interaction = q.interaction();
+    const interaction = q.interaction?.();
     if (!interaction) return;
     const fingerprint = JSON.stringify(interaction);
     if (this.#reportedAnswers.get(index) === fingerprint) return;
@@ -605,43 +583,43 @@ export class QuizEngine implements UseQuizHandle {
       },
       get correct() {
         if (engine.restored) return null;
-        if (!engine.#submitted && !engine.feedbackVisible(i)) return null;
+        if (!engine.#submitted && !engine.#feedbackVisible(i)) return null;
         return engine.#internalQuestions[i].checkAnswer();
       },
       get answer() {
-        return engine.getAnswer(i);
+        return engine.#answers.get(i);
       },
       get answerComplete() {
         return engine.#answerComplete(i);
       },
       get feedbackVisible() {
-        return engine.feedbackVisible(i);
+        return engine.#feedbackVisible(i);
       },
       get locked() {
         return (
           engine.#submitted ||
-          engine.feedbackVisible(i) ||
-          engine.isLockedCorrect(i)
+          engine.#feedbackVisible(i) ||
+          engine.#lockedCorrect.has(i)
         );
       },
       get isLockedCorrect() {
-        return engine.isLockedCorrect(i);
+        return engine.#lockedCorrect.has(i);
       },
       get render() {
-        return engine.getRender(i);
+        return engine.#internalQuestions[i].render;
       },
       get inAttempt() {
         return engine.#inAttempt(i);
       },
       setAnswer(a: unknown) {
-        engine.setAnswer(i, a);
+        engine.#setAnswer(i, a);
       },
       commit() {
         // A submitted answer is already reported, in this visit or an earlier one.
         if (!engine.#submitted && engine.#inAttempt(i)) engine.#commit(i);
       },
       setRender(r: unknown) {
-        engine.setRender(i, r);
+        engine.#internalQuestions[i].render = r;
       },
       submit() {},
       retry() {},
