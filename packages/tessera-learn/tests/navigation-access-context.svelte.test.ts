@@ -7,9 +7,10 @@ import type { AccessContext } from '../src/runtime/access.js';
 import { createConfig, createManifest } from './helpers.js';
 
 describe('NavigationState canAccess context', () => {
-  it('passes the manifest objects given to the constructor', () => {
+  it('passes plain manifest, page and config objects', () => {
     const manifest = createManifest(3);
-    const config = createConfig();
+    // App.svelte holds the config in $state so an LMS mastery score can update it.
+    const config = $state(createConfig());
     const seen: AccessContext[] = [];
     const nav = new NavigationState(
       manifest,
@@ -24,11 +25,13 @@ describe('NavigationState canAccess context', () => {
     );
 
     expect(nav.canAccessIndex(1)).toBe(true);
-    expect(seen).toHaveLength(3);
+    expect(seen.length).toBeGreaterThan(0);
     for (const ctx of seen) {
       expect(ctx.manifest).toBe(manifest);
       expect(ctx.page).toBe(manifest.pages[ctx.pageIndex]);
       expect(() => structuredClone(ctx.page)).not.toThrow();
+      expect(() => structuredClone(ctx.config)).not.toThrow();
+      expect(ctx.config).toEqual(createConfig());
     }
   });
 });

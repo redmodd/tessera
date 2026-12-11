@@ -110,7 +110,10 @@ export class NavigationState {
   #computeLockedSet(): Set<number> {
     const total = this.manifest.totalPages;
     const locked = new Set<number>();
-    const access = this.#canAccess ?? resolveAccess(this.#config);
+    // A plain copy for the predicate; reading it still tracks the LMS
+    // mastery-score override written to the $state config.
+    const config = $state.snapshot(this.#config);
+    const access = this.#canAccess ?? resolveAccess(config);
     for (let i = 0; i < total; i++) {
       if (
         !access({
@@ -118,7 +121,7 @@ export class NavigationState {
           page: this.manifest.pages[i],
           manifest: this.manifest,
           progress: this.#progress,
-          config: this.#config,
+          config,
         })
       ) {
         locked.add(i);

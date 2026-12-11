@@ -33,4 +33,19 @@ describe('NavigationState lock reactivity', () => {
 
     cleanup();
   });
+
+  it('re-locks when the passing score changes', () => {
+    const manifest = createManifest(2);
+    const config = $state(createConfig());
+    const nav = new NavigationState(
+      manifest,
+      new ProgressState(manifest, config),
+      config,
+      { canAccess: ({ config }) => config.scoring.passingScore < 80 },
+    );
+
+    expect(nav.canAccessIndex(1)).toBe(true);
+    config.scoring.passingScore = 90;
+    expect(nav.canAccessIndex(1)).toBe(false);
+  });
 });
