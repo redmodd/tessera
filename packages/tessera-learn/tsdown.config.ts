@@ -7,4 +7,5 @@ export default defineConfig({
   },
   sourcemap: true,
   fixedExtension: false,
+  treeshake: { moduleSideEffects: [{ external: true, sideEffects: false }] },
 });

@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import type { Browser } from 'playwright';
 import { describe, it, expect, vi } from 'vitest';
 import {
   auditFindings,
@@ -11,6 +12,28 @@ import {
   mapNodeDetail,
   mapViolation,
 } from '../src/plugin/a11y/audit.js';
+
+type AxeResult = Parameters<typeof mapViolation>[0];
+type AxeNode = Parameters<typeof mapNodeDetail>[0];
+
+const axeNode = (node: Partial<AxeNode>): AxeNode => ({
+  html: '',
+  target: [],
+  any: [],
+  all: [],
+  none: [],
+  ...node,
+});
+
+const axeRule = (rule: Partial<AxeResult>): AxeResult => ({
+  id: 'rule',
+  description: 'd',
+  help: 'h',
+  helpUrl: 'u',
+  tags: [],
+  nodes: [],
+  ...rule,
+});
 
 const spawn = vi.hoisted(() => vi.fn());
 vi.mock('node:child_process', async (importOriginal) => ({
@@ -46,12 +69,14 @@ describe('axeIgnoreRules', () => {
 describe('mapNodeDetail', () => {
   it('joins the target selector, keeps the html, and collapses the summary', () => {
     expect(
-      mapNodeDetail({
-        target: ['.how-to-play', '.hint'],
-        html: '<p class="hint">Tap a sign</p>',
-        failureSummary:
-          'Fix any of the following:\n  Element has insufficient color contrast of 3.1',
-      }),
+      mapNodeDetail(
+        axeNode({
+          target: ['.how-to-play', '.hint'],
+          html: '<p class="hint">Tap a sign</p>',
+          failureSummary:
+            'Fix any of the following:\n  Element has insufficient color contrast of 3.1',
+        }),
+      ),
     ).toEqual({
       target: '.how-to-play .hint',
       html: '<p class="hint">Tap a sign</p>',
@@ -60,9 +85,14 @@ describe('mapNodeDetail', () => {
     });
   });
 
-  it('truncates over-long html and tolerates missing fields', () => {
-    const result = mapNodeDetail({ html: 'x'.repeat(500) });
-    expect(result.target).toBe('');
+  it('joins a shadow DOM selector', () => {
+    expect(
+      mapNodeDetail(axeNode({ target: [['x-host', '.inner']] })).target,
+    ).toBe('x-host .inner');
+  });
+
+  it('truncates over-long html and tolerates a missing summary', () => {
+    const result = mapNodeDetail(axeNode({ html: 'x'.repeat(500) }));
     expect(result.summary).toBe('');
     expect(result.html).toHaveLength(200);
     expect(result.html.endsWith('…')).toBe(true);
@@ -71,19 +101,21 @@ describe('mapNodeDetail', () => {
 
 describe('mapViolation', () => {
   it('keeps the count and expands per-node detail', () => {
-    const result = mapViolation({
-      id: 'color-contrast',
-      impact: 'serious',
-      help: 'Elements must meet minimum color contrast ratio thresholds',
-      helpUrl: 'https://example.test/color-contrast',
-      nodes: [
-        {
-          target: ['.hint'],
-          html: '<p class="hint">x</p>',
-          failureSummary: 'Expected contrast ratio of 4.5:1',
-        },
-      ],
-    });
+    const result = mapViolation(
+      axeRule({
+        id: 'color-contrast',
+        impact: 'serious',
+        help: 'Elements must meet minimum color contrast ratio thresholds',
+        helpUrl: 'https://example.test/color-contrast',
+        nodes: [
+          axeNode({
+            target: ['.hint'],
+            html: '<p class="hint">x</p>',
+            failureSummary: 'Expected contrast ratio of 4.5:1',
+          }),
+        ],
+      }),
+    );
     expect(result.nodes).toBe(1);
     expect(result.elements).toEqual([
       {
@@ -95,12 +127,7 @@ describe('mapViolation', () => {
   });
 
   it('normalizes a missing impact to null', () => {
-    const result = mapViolation({
-      id: 'region',
-      help: 'h',
-      helpUrl: 'u',
-      nodes: [],
-    });
+    const result = mapViolation(axeRule({ id: 'region' }));
     expect(result.impact).toBeNull();
     expect(result.elements).toEqual([]);
   });
@@ -108,7 +135,7 @@ describe('mapViolation', () => {
 
 describe('auditFindings', () => {
   it('adds a prohibited label from incomplete, and nothing else from it', () => {
-    const rule = (id: string) => ({ id, help: 'h', helpUrl: 'u', nodes: [] });
+    const rule = (id: string) => axeRule({ id });
     const ids = auditFindings({
       violations: [rule('color-contrast')],
       incomplete: [rule('aria-prohibited-attr'), rule('color-contrast')],
@@ -156,9 +183,10 @@ describe('isMissingDepsError', () => {
 });
 
 describe('launchWithInstall', () => {
+  const browser = { id: 'b' } as unknown as Browser;
+
   it('returns the browser on first try without installing (common path)', async () => {
     const install = vi.fn(async () => true);
-    const browser = { id: 'b' };
     const result = await launchWithInstall({
       launch: vi.fn(async () => browser),
       install,
@@ -168,7 +196,6 @@ describe('launchWithInstall', () => {
   });
 
   it('installs then retries the launch when the browser is missing', async () => {
-    const browser = { id: 'b' };
     const launch = vi
       .fn()
       .mockRejectedValueOnce(new Error(MISSING_BROWSER))

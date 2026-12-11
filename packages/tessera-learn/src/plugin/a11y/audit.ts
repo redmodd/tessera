@@ -6,9 +6,11 @@ import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { styleText } from 'node:util';
 import { styleErr } from '../cli-args.js';
-import type { Frame, Page, Request } from 'playwright';
+import type AxeBuilder from '@axe-core/playwright';
+import type { Browser, Frame, Page, Request } from 'playwright';
 import type { Plugin, PreviewServer } from 'vite';
 import type { ContextPluginApi } from '../build-context.js';
+import type { Manifest } from '../manifest.js';
 import { a11ySettingsFrom, type A11ySettings } from '../validation/a11y.js';
 import { errorMessage } from '../../runtime/errors.js';
 
@@ -29,6 +31,10 @@ export type ImpactLevel = (typeof IMPACT_LEVELS)[number];
 // Set by runAudit during its build/preview; the plugin forces the WebAdapter,
 // skips export packaging, and stubs xAPI while it's set. See plugin/index.ts.
 export const AUDIT_ENV_FLAG = 'TESSERA_A11Y_AUDIT';
+
+type AxeResults = Awaited<ReturnType<AxeBuilder['analyze']>>;
+type AxeResult = AxeResults['violations'][number];
+type AxeNode = AxeResult['nodes'][number];
 
 interface AxeNodeDetail {
   target: string;
@@ -87,26 +93,19 @@ export function axeIgnoreRules(ignore: string[]): string[] {
 const MAX_HTML_LENGTH = 200;
 const MAX_ELEMENTS_SHOWN = 5;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function mapNodeDetail(node: any): AxeNodeDetail {
-  const target = Array.isArray(node?.target)
-    ? node.target.flat(Infinity).join(' ')
-    : String(node?.target ?? '');
-  const html = String(node?.html ?? '');
+export function mapNodeDetail(node: AxeNode): AxeNodeDetail {
+  const { html } = node;
   return {
-    target,
+    target: node.target.flat().join(' '),
     html:
       html.length > MAX_HTML_LENGTH
         ? `${html.slice(0, MAX_HTML_LENGTH - 1)}…`
         : html,
-    summary: String(node?.failureSummary ?? '')
-      .replace(/\s*\n\s*/g, ' ')
-      .trim(),
+    summary: (node.failureSummary ?? '').replace(/\s*\n\s*/g, ' ').trim(),
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function mapViolation(v: any): AxeViolation {
+export function mapViolation(v: AxeResult): AxeViolation {
   return {
     id: v.id,
     impact: v.impact ?? null,
@@ -119,8 +118,9 @@ export function mapViolation(v: any): AxeViolation {
 
 // axe files a label on a role-less element under `incomplete` when the element
 // has text, but screen readers still drop the label.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function auditFindings(out: { violations: any[]; incomplete: any[] }) {
+export function auditFindings(
+  out: Pick<AxeResults, 'violations' | 'incomplete'>,
+): AxeResult[] {
   return [
     ...out.violations,
     ...out.incomplete.filter((r) => r.id === 'aria-prohibited-attr'),
@@ -131,11 +131,9 @@ export function auditFindings(out: { violations: any[]; incomplete: any[] }) {
 // YouTube or Vimeo player) that the author can't fix. The <iframe> stays checked.
 async function dropCrossOriginNodes(
   page: Page,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  results: any[],
+  results: AxeResult[],
   courseOrigin: string,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-): Promise<any[]> {
+): Promise<AxeResult[]> {
   const verdicts = new Map<string, Promise<boolean>>();
   const inCrossOriginFrame = (
     frames: (string | string[])[],
@@ -154,12 +152,11 @@ async function dropCrossOriginNodes(
   const kept = await Promise.all(
     results.map(async (r) => {
       const cross = await Promise.all(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        r.nodes.map((n: any) => inCrossOriginFrame(n.target.slice(0, -1))),
+        r.nodes.map((n) => inCrossOriginFrame(n.target.slice(0, -1))),
       );
       return {
         ...r,
-        nodes: r.nodes.filter((_: unknown, i: number) => !cross[i]),
+        nodes: r.nodes.filter((_, i) => !cross[i]),
       };
     }),
   );
@@ -173,7 +170,7 @@ async function crossesOrigin(
 ): Promise<boolean> {
   for (const selector of selectors) {
     // A selector array walks into shadow roots.
-    const iframe = await frame.evaluateHandle((s: string | string[]) => {
+    const iframe = await frame.evaluateHandle((s) => {
       const [host, ...shadow] = [s].flat();
       let el = document.querySelector(host);
       for (const inner of shadow) {
@@ -295,8 +292,8 @@ export async function installChromium(workspaceRoot: string): Promise<boolean> {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type LaunchResult = { ok: true; browser: any } | { ok: false; code: number };
+type LaunchResult =
+  { ok: true; browser: Browser } | { ok: false; code: number };
 
 function reportLaunchFailure(message: string, isLinux: boolean): void {
   console.error(
@@ -316,8 +313,7 @@ export async function launchWithInstall({
   install,
   isLinux = process.platform === 'linux',
 }: {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  launch: () => Promise<any>;
+  launch: () => Promise<Browser>;
   install: () => Promise<boolean>;
   isLinux?: boolean;
 }): Promise<LaunchResult> {
@@ -361,55 +357,31 @@ export async function launchWithInstall({
 
 // A violation with no impact is treated as failing rather than slipping the
 // gate at every threshold.
-function isFailing(v: AxeViolation, thresholdRank: number): boolean {
-  return !v.impact || IMPACT_LEVELS.indexOf(v.impact) >= thresholdRank;
+function isFailing(v: AxeViolation, threshold: ImpactLevel): boolean {
+  return (
+    !v.impact ||
+    IMPACT_LEVELS.indexOf(v.impact) >= IMPACT_LEVELS.indexOf(threshold)
+  );
 }
 
-// Optional deps loaded by variable specifier so tsc doesn't require them to be
-// installed; Tier 2 is opt-in and the absence is handled with a clear message.
-async function tryImport(specifier: string): Promise<unknown> {
-  return import(specifier);
-}
+type Playwright = typeof import('playwright');
 
-interface LoadedDeps {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  chromium: any;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  AxeBuilder: any;
-}
-
-async function loadDeps(): Promise<
-  { ok: true; deps: LoadedDeps } | { ok: false; missing: string }
-> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let chromium: any;
-  for (const spec of PLAYWRIGHT_SPECS) {
-    try {
-      const mod = (await tryImport(spec)) as { chromium?: unknown };
-      if (mod.chromium) {
-        chromium = mod.chromium;
-        break;
-      }
-    } catch {
-      // try the next specifier
-    }
-  }
-  if (!chromium) return { ok: false, missing: 'playwright' };
-
-  try {
-    const mod = (await tryImport('@axe-core/playwright')) as {
-      default?: unknown;
-    };
-    if (!mod.default) return { ok: false, missing: '@axe-core/playwright' };
-    return { ok: true, deps: { chromium, AxeBuilder: mod.default } };
-  } catch {
-    return { ok: false, missing: '@axe-core/playwright' };
-  }
+async function loadDeps() {
+  // Under pnpm, a workspace with only @playwright/test doesn't satisfy the
+  // optional playwright peer. It isn't a tessera-learn dependency, so tsc
+  // could only type a literal import through the monorepo's hoisted copy.
+  const fallback: string = '@playwright/test';
+  const playwright = await import('playwright')
+    .catch(() => import(fallback) as Promise<Playwright>)
+    .catch(() => undefined);
+  const axe = await import('@axe-core/playwright').catch(() => undefined);
+  if (!playwright || !axe) return undefined;
+  return { chromium: playwright.chromium, AxeBuilder: axe.default };
 }
 
 /**
- * Run the Tier-2 runtime accessibility audit against a built course. Builds (or
- * reuses) dist/, serves it, drives Playwright + axe-core over each page, writes
+ * Run the Tier-2 runtime accessibility audit against a built course. Builds a
+ * web copy, serves it, drives Playwright + axe-core over each page, writes
  * a11y-report.json, and returns a process exit code (0 pass, 1 fail/error).
  */
 export async function runAudit(
@@ -420,7 +392,7 @@ export async function runAudit(
   const threshold: ImpactLevel = options.threshold ?? 'serious';
 
   const deps = await loadDeps();
-  if (!deps.ok) {
+  if (!deps) {
     console.error(
       `${stderrTag()} Tier 2 needs Playwright + axe-core, which aren't installed.\n` +
         `  Install them to run the runtime audit:\n` +
@@ -429,21 +401,8 @@ export async function runAudit(
     );
     return 1;
   }
-  const { chromium, AxeBuilder } = deps.deps;
 
   const vite = await import('vite');
-  const { resolveTesseraConfig } = await import('../inline-config.js');
-  // Carries tesseraPlugin() + the Svelte compiler; without it the plugin-less
-  // build would silently produce a broken bundle (there is no vite.config.js).
-  const auditBaseConfig = await resolveTesseraConfig(
-    projectRoot,
-    workspaceRoot,
-    {
-      command: 'build',
-      mode: 'production',
-    },
-  );
-
   // A throwaway web build, kept out of dist/ so a real LMS export is untouched.
   const auditDist = resolve(projectRoot, 'node_modules', '.tessera-a11y');
 
@@ -451,33 +410,16 @@ export async function runAudit(
   process.env[AUDIT_ENV_FLAG] = '1';
 
   let server: PreviewServer | undefined;
-  let contextApi: ContextPluginApi | undefined;
   try {
-    console.log('[tessera a11y] Building course…');
-    await vite.build(
-      vite.mergeConfig(auditBaseConfig, {
-        build: { outDir: auditDist, emptyOutDir: true },
-        logLevel: 'warn',
-        plugins: [
-          {
-            name: 'tessera:a11y-context',
-            configResolved({ plugins }) {
-              contextApi = plugins.find(
-                (plugin) => plugin.name === 'tessera:context',
-              )?.api;
-            },
-          } satisfies Plugin,
-        ],
-      }),
+    const { settings, manifest, base } = await buildCourse(
+      projectRoot,
+      workspaceRoot,
+      auditDist,
     );
-    const settings = a11ySettingsFrom(contextApi!.validatedConfig());
-    const manifest = contextApi!.manifest();
-    const tags = axeTags(settings.standard);
-    const disableRules = axeIgnoreRules(settings.ignore);
 
     server = await vite.preview({
       root: projectRoot,
-      base: auditBaseConfig.base,
+      base,
       build: { outDir: auditDist },
       preview: { port: 0, host: '127.0.0.1' },
       logLevel: 'warn',
@@ -489,240 +431,24 @@ export async function runAudit(
     }
 
     const launched = await launchWithInstall({
-      launch: () => chromium.launch(),
+      launch: () => deps.chromium.launch(),
       install: () => installChromium(workspaceRoot),
     });
     if (!launched.ok) return launched.code;
-    const browser = launched.browser;
-    const pages: PageAuditResult[] = [];
-    try {
-      // axe-core/playwright requires a page from an explicit context.
-      const context = await browser.newContext();
-      const page = await context.newPage();
-      // ?__tessera_audit unlocks navigation so quiz-gated pages can be scanned.
-      const auditUrl = new URL(baseUrl);
-      auditUrl.searchParams.set('__tessera_audit', '1');
+    const pages = await auditPages(
+      launched.browser,
+      deps.AxeBuilder,
+      baseUrl,
+      manifest,
+      settings,
+    ).finally(() => launched.browser.close());
 
-      const courseOrigin = auditUrl.origin;
-
-      // networkidle can't be awaited again after in-app navigation (#442).
-      // Only main-frame requests start the 500ms quiet window, so a polling
-      // frame can't hold the audit.
-      const pending = new Set<Request>();
-      let lastRequestAt = 0;
-      let lastRequestUrl = '';
-      page.on('request', (request: Request) => {
-        // An EventSource never finishes, and Chromium holds a preload="auto"
-        // media request open while it buffers.
-        if (['eventsource', 'media'].includes(request.resourceType())) return;
-        const frame = request.frame();
-        if (frame === page.mainFrame()) {
-          lastRequestAt = Date.now();
-          lastRequestUrl = request.url();
-        } else if (
-          // A navigating frame still has its old URL, so judge the new one.
-          request.isNavigationRequest()
-            ? isCrossOrigin(request.url(), courseOrigin) ||
-              underCrossOrigin(frame.parentFrame(), courseOrigin)
-            : underCrossOrigin(frame, courseOrigin)
-        ) {
-          return;
-        }
-        pending.add(request);
-      });
-      const settled = (request: Request) => {
-        if (pending.delete(request) && request.frame() === page.mainFrame()) {
-          lastRequestAt = Date.now();
-        }
-      };
-      page.on('requestfinished', settled);
-      page.on('requestfailed', settled);
-
-      await page.goto(auditUrl.href);
-      await page.waitForSelector('#tessera-app', { timeout: 20_000 });
-
-      const scan = async (): Promise<AxeViolation[]> => {
-        const builder = new AxeBuilder({ page }).withTags(tags);
-        if (disableRules.length > 0) builder.disableRules(disableRules);
-        const found = auditFindings(await builder.analyze());
-        return (await dropCrossOriginNodes(page, found, courseOrigin)).map(
-          mapViolation,
-        );
-      };
-
-      // A lazy frame loads only near the viewport, so it is made eager.
-      const frameLoaded = async (
-        frame: Frame,
-        title: string,
-        deadline: number,
-      ) => {
-        const el = await frame.frameElement().catch(() => null);
-        if (!el) return;
-        // A lazy frame is still about:blank, so judge it by what it will load.
-        const target = await el
-          .evaluate((frameEl: HTMLIFrameElement | HTMLObjectElement) => ({
-            src: frameEl.hasAttribute('srcdoc')
-              ? 'about:srcdoc'
-              : (frameEl instanceof HTMLObjectElement
-                  ? frameEl.data
-                  : frameEl.src) || 'about:blank',
-            lazy:
-              frameEl instanceof HTMLIFrameElement &&
-              frameEl.loading === 'lazy',
-          }))
-          .catch(() => undefined);
-        const src = target?.src;
-        const local = src !== undefined && !isCrossOrigin(src, courseOrigin);
-        if (local && target?.lazy) {
-          await el
-            .evaluate((iframe: HTMLIFrameElement) => {
-              iframe.loading = 'eager';
-            })
-            .catch(() => {});
-        }
-        await el.dispose();
-        if (!local) return;
-        // The load wait follows the frame across navigations, so end it when
-        // the frame moves to another origin.
-        if (underCrossOrigin(frame, courseOrigin)) return;
-        const left = new Promise<void>((done) => leftOrigin.set(frame, done));
-        // An abandoned load wait still times out later, during another page.
-        let abandoned = false;
-        // A 0 timeout would wait forever, so a frame past the deadline gets 1ms.
-        const loaded = frame
-          .waitForLoadState('load', {
-            timeout: Math.max(1, deadline - Date.now()),
-          })
-          .catch((err: Error) => {
-            if (abandoned || err.name !== 'TimeoutError') return;
-            console.warn(
-              `${stderrTag('yellow')} ${title}: a frame (${src}) didn't load within the page's ${SETTLE_TIMEOUT_MS / 1000}s wait; scanned it as it was.`,
-            );
-          });
-        await Promise.race([loaded, left]);
-        abandoned = true;
-        leftOrigin.delete(frame);
-      };
-
-      const networkQuiet = async (deadline: number) => {
-        while (pending.size > 0 || Date.now() - lastRequestAt < 500) {
-          if (Date.now() >= deadline) return false;
-          await delay(100);
-        }
-        return true;
-      };
-
-      // A frame that navigates gets its new document waited on too.
-      const seen = new Set<Frame>();
-      const leftOrigin = new Map<Frame, () => void>();
-      page.on('framenavigated', (frame: Frame) => {
-        seen.delete(frame);
-        if (underCrossOrigin(frame, courseOrigin)) leftOrigin.get(frame)?.();
-      });
-
-      // Cross-origin frames go unscanned, so they get no wait.
-      const unseen = () =>
-        page
-          .frames()
-          .filter(
-            (f: Frame) =>
-              !seen.has(f) &&
-              f !== page.mainFrame() &&
-              !underCrossOrigin(f, courseOrigin),
-          );
-
-      // Each frame pass reaches one level deeper, and a fetch can add frames.
-      const settle = async (title: string) => {
-        const deadline = Date.now() + SETTLE_TIMEOUT_MS;
-        seen.clear();
-        const framesLoaded = async () => {
-          for (let fresh = unseen(); fresh.length > 0; fresh = unseen()) {
-            for (const frame of fresh) seen.add(frame);
-            await Promise.all(
-              fresh.map((frame: Frame) => frameLoaded(frame, title, deadline)),
-            );
-            if (Date.now() >= deadline) return;
-          }
-        };
-        let quiet: boolean;
-        do {
-          await framesLoaded();
-          quiet = await networkQuiet(deadline);
-        } while (quiet && Date.now() < deadline && unseen().length > 0);
-        const [frame] = unseen();
-        if (!quiet) {
-          const [request] = pending;
-          console.warn(
-            `${stderrTag('yellow')} ${title}: the network was still busy after ${SETTLE_TIMEOUT_MS / 1000}s (${request?.url() ?? lastRequestUrl}); scanned the page as it was.`,
-          );
-        } else if (frame) {
-          console.warn(
-            `${stderrTag('yellow')} ${title}: frames were still being added after ${SETTLE_TIMEOUT_MS / 1000}s (${frame.url()}); scanned the page as it was.`,
-          );
-        }
-      };
-
-      const recordPage = async (
-        index: number,
-        title: string,
-      ): Promise<PageAuditResult> => {
-        const loadFailed = await page.evaluate(
-          () =>
-            document.getElementById('tessera-app')?.dataset.tesseraPageError ===
-            'true',
-        );
-        if (loadFailed) return { index, title, violations: [], loadFailed };
-        return { index, title, violations: await scan() };
-      };
-
-      const totalPages = manifest.pages.length;
-      for (let i = 0; i < totalPages; i++) {
-        const title = manifest.pages[i]?.title ?? `Page ${i + 1}`;
-        lastRequestAt = Date.now();
-        await page.evaluate(
-          (idx: number) => window.__tesseraAudit!.goToIndex(idx),
-          i,
-        );
-        await page.waitForFunction(
-          (idx: number) =>
-            document.getElementById('tessera-app')?.dataset.tesseraPageIndex ===
-            String(idx),
-          i,
-          { timeout: 20_000 },
-        );
-        await settle(title);
-        // The next page waits for a request the scan overlaps, not for one
-        // this page already gave up on.
-        pending.clear();
-        pages.push(await recordPage(i, title));
-      }
-    } finally {
-      await browser.close();
-    }
-
-    const thresholdRank = IMPACT_LEVELS.indexOf(threshold);
-    let totalViolations = 0;
-    let failingViolations = 0;
-    let pagesFailedToLoad = 0;
-    for (const p of pages) {
-      if (p.loadFailed) pagesFailedToLoad++;
-      for (const v of p.violations) {
-        totalViolations++;
-        if (isFailing(v, thresholdRank)) failingViolations++;
-      }
-    }
-
-    const report: AuditReport = {
-      standard: settings.standard,
-      threshold,
+    const report = summarize(
       pages,
-      pagesAudited: pages.length,
-      totalPages: manifest.pages.length,
-      pagesFailedToLoad,
-      totalViolations,
-      failingViolations,
-      passed: failingViolations === 0 && pagesFailedToLoad === 0,
-    };
+      settings.standard,
+      threshold,
+      manifest.pages.length,
+    );
     const reportPath = resolve(projectRoot, 'a11y-report.json');
     writeFileSync(reportPath, JSON.stringify(report, null, 2), 'utf-8');
 
@@ -744,8 +470,279 @@ export async function runAudit(
   }
 }
 
+async function buildCourse(
+  projectRoot: string,
+  workspaceRoot: string,
+  outDir: string,
+): Promise<{ settings: A11ySettings; manifest: Manifest; base?: string }> {
+  const vite = await import('vite');
+  const { resolveTesseraConfig } = await import('../inline-config.js');
+  // Carries tesseraPlugin() + the Svelte compiler; without it the plugin-less
+  // build would silently produce a broken bundle (there is no vite.config.js).
+  const baseConfig = await resolveTesseraConfig(projectRoot, workspaceRoot, {
+    command: 'build',
+    mode: 'production',
+  });
+
+  let contextApi: ContextPluginApi | undefined;
+  console.log('[tessera a11y] Building course…');
+  await vite.build(
+    vite.mergeConfig(baseConfig, {
+      build: { outDir, emptyOutDir: true },
+      logLevel: 'warn',
+      plugins: [
+        {
+          name: 'tessera:a11y-context',
+          configResolved({ plugins }) {
+            contextApi = plugins.find(
+              (plugin) => plugin.name === 'tessera:context',
+            )?.api;
+          },
+        } satisfies Plugin,
+      ],
+    }),
+  );
+  return {
+    settings: a11ySettingsFrom(contextApi!.validatedConfig()),
+    manifest: contextApi!.manifest(),
+    base: baseConfig.base,
+  };
+}
+
+async function auditPages(
+  browser: Browser,
+  Axe: typeof AxeBuilder,
+  baseUrl: string,
+  manifest: Manifest,
+  settings: A11ySettings,
+): Promise<PageAuditResult[]> {
+  const tags = axeTags(settings.standard);
+  const disableRules = axeIgnoreRules(settings.ignore);
+  // axe-core/playwright requires a page from an explicit context.
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  // ?__tessera_audit unlocks navigation so quiz-gated pages can be scanned.
+  const auditUrl = new URL(baseUrl);
+  auditUrl.searchParams.set('__tessera_audit', '1');
+
+  const courseOrigin = auditUrl.origin;
+
+  // networkidle can't be awaited again after in-app navigation (#442).
+  // Only main-frame requests start the 500ms quiet window, so a polling
+  // frame can't hold the audit.
+  const pending = new Set<Request>();
+  let lastRequestAt = 0;
+  let lastRequestUrl = '';
+  page.on('request', (request) => {
+    // An EventSource never finishes, and Chromium holds a preload="auto"
+    // media request open while it buffers.
+    if (['eventsource', 'media'].includes(request.resourceType())) return;
+    const frame = request.frame();
+    if (frame === page.mainFrame()) {
+      lastRequestAt = Date.now();
+      lastRequestUrl = request.url();
+    } else if (
+      // A navigating frame still has its old URL, so judge the new one.
+      request.isNavigationRequest()
+        ? isCrossOrigin(request.url(), courseOrigin) ||
+          underCrossOrigin(frame.parentFrame(), courseOrigin)
+        : underCrossOrigin(frame, courseOrigin)
+    ) {
+      return;
+    }
+    pending.add(request);
+  });
+  const settled = (request: Request) => {
+    if (pending.delete(request) && request.frame() === page.mainFrame()) {
+      lastRequestAt = Date.now();
+    }
+  };
+  page.on('requestfinished', settled);
+  page.on('requestfailed', settled);
+
+  await page.goto(auditUrl.href);
+  await page.waitForSelector('#tessera-app', { timeout: 20_000 });
+
+  const scan = async (): Promise<AxeViolation[]> => {
+    const builder = new Axe({ page }).withTags(tags);
+    if (disableRules.length > 0) builder.disableRules(disableRules);
+    const found = auditFindings(await builder.analyze());
+    return (await dropCrossOriginNodes(page, found, courseOrigin)).map(
+      mapViolation,
+    );
+  };
+
+  // A frame that navigates gets its new document waited on too.
+  const seen = new Set<Frame>();
+  const leftOrigin = new Map<Frame, () => void>();
+  page.on('framenavigated', (frame) => {
+    seen.delete(frame);
+    if (underCrossOrigin(frame, courseOrigin)) leftOrigin.get(frame)?.();
+  });
+
+  // A lazy frame loads only near the viewport, so it is made eager.
+  const frameLoaded = async (frame: Frame, title: string, deadline: number) => {
+    const el = await frame.frameElement().catch(() => null);
+    if (!el) return;
+    // A lazy frame is still about:blank, so judge it by what it will load.
+    const target = await el
+      .evaluate((frameEl: HTMLIFrameElement | HTMLObjectElement) => ({
+        src: frameEl.hasAttribute('srcdoc')
+          ? 'about:srcdoc'
+          : (frameEl instanceof HTMLObjectElement
+              ? frameEl.data
+              : frameEl.src) || 'about:blank',
+        lazy:
+          frameEl instanceof HTMLIFrameElement && frameEl.loading === 'lazy',
+      }))
+      .catch(() => undefined);
+    const src = target?.src;
+    const local = src !== undefined && !isCrossOrigin(src, courseOrigin);
+    if (local && target?.lazy) {
+      await el
+        .evaluate((iframe: HTMLIFrameElement) => {
+          iframe.loading = 'eager';
+        })
+        .catch(() => {});
+    }
+    await el.dispose();
+    if (!local) return;
+    // The load wait follows the frame across navigations, so end it when
+    // the frame moves to another origin.
+    if (underCrossOrigin(frame, courseOrigin)) return;
+    const left = new Promise<void>((done) => leftOrigin.set(frame, done));
+    // An abandoned load wait still times out later, during another page.
+    let abandoned = false;
+    // A 0 timeout would wait forever, so a frame past the deadline gets 1ms.
+    const loaded = frame
+      .waitForLoadState('load', {
+        timeout: Math.max(1, deadline - Date.now()),
+      })
+      .catch((err: Error) => {
+        if (abandoned || err.name !== 'TimeoutError') return;
+        console.warn(
+          `${stderrTag('yellow')} ${title}: a frame (${src}) didn't load within the page's ${SETTLE_TIMEOUT_MS / 1000}s wait; scanned it as it was.`,
+        );
+      });
+    await Promise.race([loaded, left]);
+    abandoned = true;
+    leftOrigin.delete(frame);
+  };
+
+  const networkQuiet = async (deadline: number) => {
+    while (pending.size > 0 || Date.now() - lastRequestAt < 500) {
+      if (Date.now() >= deadline) return false;
+      await delay(100);
+    }
+    return true;
+  };
+
+  // Cross-origin frames go unscanned, so they get no wait.
+  const unseen = () =>
+    page
+      .frames()
+      .filter(
+        (f) =>
+          !seen.has(f) &&
+          f !== page.mainFrame() &&
+          !underCrossOrigin(f, courseOrigin),
+      );
+
+  // Each frame pass reaches one level deeper, and a fetch can add frames.
+  const settle = async (title: string) => {
+    const deadline = Date.now() + SETTLE_TIMEOUT_MS;
+    seen.clear();
+    const framesLoaded = async () => {
+      for (let fresh = unseen(); fresh.length > 0; fresh = unseen()) {
+        for (const frame of fresh) seen.add(frame);
+        await Promise.all(
+          fresh.map((frame) => frameLoaded(frame, title, deadline)),
+        );
+        if (Date.now() >= deadline) return;
+      }
+    };
+    let quiet: boolean;
+    do {
+      await framesLoaded();
+      quiet = await networkQuiet(deadline);
+    } while (quiet && Date.now() < deadline && unseen().length > 0);
+    const [frame] = unseen();
+    if (!quiet) {
+      const [request] = pending;
+      console.warn(
+        `${stderrTag('yellow')} ${title}: the network was still busy after ${SETTLE_TIMEOUT_MS / 1000}s (${request?.url() ?? lastRequestUrl}); scanned the page as it was.`,
+      );
+    } else if (frame) {
+      console.warn(
+        `${stderrTag('yellow')} ${title}: frames were still being added after ${SETTLE_TIMEOUT_MS / 1000}s (${frame.url()}); scanned the page as it was.`,
+      );
+    }
+  };
+
+  const recordPage = async (
+    index: number,
+    title: string,
+  ): Promise<PageAuditResult> => {
+    const loadFailed = await page.evaluate(
+      () =>
+        document.getElementById('tessera-app')?.dataset.tesseraPageError ===
+        'true',
+    );
+    if (loadFailed) return { index, title, violations: [], loadFailed };
+    return { index, title, violations: await scan() };
+  };
+
+  const pages: PageAuditResult[] = [];
+  for (let i = 0; i < manifest.pages.length; i++) {
+    const title = manifest.pages[i]?.title ?? `Page ${i + 1}`;
+    lastRequestAt = Date.now();
+    await page.evaluate((idx) => window.__tesseraAudit!.goToIndex(idx), i);
+    await page.waitForFunction(
+      (idx) =>
+        document.getElementById('tessera-app')?.dataset.tesseraPageIndex ===
+        String(idx),
+      i,
+      { timeout: 20_000 },
+    );
+    await settle(title);
+    // The next page waits for a request the scan overlaps, not for one
+    // this page already gave up on.
+    pending.clear();
+    pages.push(await recordPage(i, title));
+  }
+  return pages;
+}
+
+function summarize(
+  pages: PageAuditResult[],
+  standard: A11ySettings['standard'],
+  threshold: ImpactLevel,
+  totalPages: number,
+): AuditReport {
+  let totalViolations = 0;
+  let failingViolations = 0;
+  let pagesFailedToLoad = 0;
+  for (const p of pages) {
+    if (p.loadFailed) pagesFailedToLoad++;
+    for (const v of p.violations) {
+      totalViolations++;
+      if (isFailing(v, threshold)) failingViolations++;
+    }
+  }
+  return {
+    standard,
+    threshold,
+    pages,
+    pagesAudited: pages.length,
+    totalPages,
+    pagesFailedToLoad,
+    totalViolations,
+    failingViolations,
+    passed: failingViolations === 0 && pagesFailedToLoad === 0,
+  };
+}
+
 function printSummary(report: AuditReport, reportPath: string): void {
-  const thresholdRank = IMPACT_LEVELS.indexOf(report.threshold);
   for (const p of report.pages) {
     if (p.loadFailed) {
       console.log(`${styleText('red', '  ✗')} ${p.title}: failed to load`);
@@ -755,7 +752,7 @@ function printSummary(report: AuditReport, reportPath: string): void {
       console.log(`${styleText('green', '  ✓')} ${p.title}`);
       continue;
     }
-    const failing = p.violations.some((v) => isFailing(v, thresholdRank));
+    const failing = p.violations.some((v) => isFailing(v, report.threshold));
     const mark = failing ? styleText('red', '  ✗') : styleText('yellow', '  ⚠');
     console.log(`${mark} ${p.title}`);
     for (const v of p.violations) {
