@@ -77,7 +77,7 @@
     "tessera": "./dist/plugin/cli.js"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=24.2"
   },
   "scripts": {
     "build": "tsdown",
