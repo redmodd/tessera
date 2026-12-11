@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { flushSync } from 'svelte';
+import { flushSync, tick } from 'svelte';
 import CarouselSlides from './fixtures/carousel-slides.svelte';
 import { mountInBody } from './helpers/mount.js';
 
@@ -12,9 +12,10 @@ function mountCarousel(items: string[]) {
   const slides = () => [
     ...target.querySelectorAll<HTMLElement>('[role="tabpanel"]'),
   ];
-  const setItems = (next: string[]) => {
+  const setItems = async (next: string[]) => {
     props.items = next;
     flushSync();
+    await tick();
   };
   const select = (item: string) => {
     dots()[props.items.indexOf(item)].click();
@@ -29,23 +30,33 @@ function mountCarousel(items: string[]) {
     expect(
       target.querySelector<HTMLElement>('.tessera-carousel-track')!.style
         .transform,
-    ).toBe(`translateX(-${index * 100}%)`);
+    ).toBe(`translateX(${-index * 100}%)`);
     return slides()[index].textContent;
   };
   return { dots, slides, setItems, select, shown };
 }
 
-it('indexes slides by DOM position when a slide unmounts and mounts again', () => {
-  const { dots, slides, setItems } = mountCarousel(['A', 'B', 'C']);
-  setItems(['A', 'C']);
-  setItems(['A', 'B', 'C']);
+it.each([
+  {
+    name: 'a slide unmounts and mounts again',
+    steps: [
+      ['A', 'C'],
+      ['A', 'B', 'C'],
+    ],
+  },
+  { name: 'keyed slides reorder', steps: [['C', 'A', 'B']] },
+])('indexes slides by DOM position when $name', async ({ steps }) => {
+  const { dots, slides, setItems, shown } = mountCarousel(['A', 'B', 'C']);
+  for (const items of steps) await setItems(items);
 
-  expect(dots()).toHaveLength(3);
-  expect(slides().map((slide) => slide.textContent)).toEqual(['A', 'B', 'C']);
+  const items = steps.at(-1)!;
+  expect(dots()).toHaveLength(items.length);
+  expect(slides().map((slide) => slide.textContent)).toEqual(items);
   slides().forEach((slide, i) => {
     expect(slide.id).toBe(dots()[i].getAttribute('aria-controls'));
     expect(slide.getAttribute('aria-labelledby')).toBe(dots()[i].id);
   });
+  expect(shown()).toBe('A');
 });
 
 describe('the selected slide', () => {
@@ -57,15 +68,45 @@ describe('the selected slide', () => {
     { before: ['A', 'B', 'C'], pick: 'B', after: ['A', 'C'], shows: 'C' },
     { before: ['A', 'B', 'C'], pick: 'C', after: ['A', 'B'], shows: 'B' },
     { before: ['A', 'B', 'C'], pick: 'B', after: ['A', 'X', 'C'], shows: 'X' },
+    { before: ['A', 'B', 'C'], pick: 'B', after: ['X', 'Y', 'Z'], shows: 'Y' },
+    {
+      before: ['A', 'B', 'C', 'D'],
+      pick: 'C',
+      after: ['X', 'A', 'B', 'D'],
+      shows: 'D',
+    },
   ])(
     'with $pick selected, $before → $after shows $shows',
-    ({ before, pick, after, shows }) => {
+    async ({ before, pick, after, shows }) => {
       const { dots, setItems, select, shown } = mountCarousel(before);
       if (pick) select(pick);
-      setItems(after);
+      await setItems(after);
 
       expect(dots()).toHaveLength(after.length);
       expect(shown()).toBe(shows);
+    },
+  );
+
+  it.each([
+    { name: 'inside it', pick: 'B', after: ['A', 'C'], shows: 'C' },
+    { name: 'on its dot', pick: 'C', after: ['A', 'B'], shows: 'B' },
+  ])(
+    'moves focus to the new dot when it unmounts with focus $name',
+    async ({ name, pick, after, shows }) => {
+      const { dots, slides, setItems, select, shown } = mountCarousel([
+        'A',
+        'B',
+        'C',
+      ]);
+      select(pick);
+      const index = ['A', 'B', 'C'].indexOf(pick);
+      if (name === 'on its dot') dots()[index].focus();
+      else
+        slides()[index].appendChild(document.createElement('button')).focus();
+      await setItems(after);
+
+      expect(shown()).toBe(shows);
+      expect(document.activeElement).toBe(dots()[after.indexOf(shows)]);
     },
   );
 });

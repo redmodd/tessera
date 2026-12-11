@@ -12,8 +12,6 @@
   /** @type {HTMLElement} */
   let slide;
   const index = $derived(carousel.indexOf(slide));
-
-  $effect(() => carousel.register(slide));
 </script>
 
 <div

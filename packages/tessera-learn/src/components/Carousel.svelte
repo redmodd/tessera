@@ -1,7 +1,7 @@
 <script module>
-  import { createContext, untrack } from 'svelte';
+  import { createContext, flushSync, untrack } from 'svelte';
 
-  /** @type {ReturnType<typeof createContext<{ readonly currentSlide: number; indexOf(slide: HTMLElement): number; register(slide: HTMLElement): () => void; slideId(index: number): string; tabId(index: number): string }>>} */
+  /** @type {ReturnType<typeof createContext<{ readonly currentSlide: number; indexOf(slide: HTMLElement): number; slideId(index: number): string; tabId(index: number): string }>>} */
   const [getCarouselContext, setCarouselContext] = createContext();
   export { getCarouselContext };
 </script>
@@ -18,52 +18,61 @@
   let { children } = $props();
   const id = $props.id();
   /** @type {HTMLElement[]} */
-  const slides = $state([]);
+  let slides = $state.raw([]);
   // Hold the selected slide, not its index, so it stays selected as slides
-  // before it come and go. When it goes, select whichever slide takes its place.
+  // around it come, go or move.
   /** @type {HTMLElement | undefined} */
   let selected = $state.raw();
-  let position = $state(0);
   const totalSlides = $derived(slides.length);
-  const currentSlide = $derived(
-    selected
-      ? slides.indexOf(selected)
-      : Math.max(0, Math.min(position, totalSlides - 1)),
-  );
-
-  $effect(() => {
-    selected ??= slides[currentSlide];
-  });
+  const currentSlide = $derived(Math.max(0, slides.indexOf(selected)));
 
   let status = $state('');
   let touchStartX = 0;
   let viewport;
+  let track;
+  /** @type {Element | undefined} */
+  let lastFocus;
+
+  // The slide that takes the removed selected slide's place: the one after
+  // its nearest surviving predecessor, or the one at its old index.
+  function successor(next) {
+    const old = Math.max(0, slides.indexOf(selected));
+    const kept = slides.slice(0, old).findLast((slide) => next.includes(slide));
+    const index = kept ? next.indexOf(kept) + 1 : old;
+    return next[Math.min(index, next.length - 1)];
+  }
+
+  // Slides can mount, unmount or move inside {#if} and {#each}, so read
+  // them from the DOM after every change rather than tracking each one.
+  function sync() {
+    const next = [...track.querySelectorAll('.tessera-carousel-slide')].filter(
+      (slide) => slide.closest('.tessera-carousel-track') === track,
+    );
+    if (next.length === slides.length && next.every((s, i) => s === slides[i]))
+      return;
+    if (!next.includes(selected)) selected = successor(next);
+    slides = next;
+    // Removing the focused slide or dot drops focus to the page, where arrow
+    // keys change pages. Render the new dots, then focus the selected one.
+    if (!lastFocus) return;
+    flushSync();
+    const active = document.activeElement;
+    if (!lastFocus.isConnected && (!active || active === document.body))
+      focusDot(currentSlide);
+  }
+
+  $effect(() => {
+    untrack(sync);
+    const observer = new MutationObserver(sync);
+    observer.observe(track, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  });
 
   const ctx = {
     get currentSlide() {
       return currentSlide;
     },
     indexOf: (slide) => slides.indexOf(slide),
-    // A slide can mount after its later siblings (inside {#if} or {#each}),
-    // so order by DOM position, not mount order.
-    register(slide) {
-      untrack(() => {
-        const after = slides.findIndex(
-          (other) =>
-            other.compareDocumentPosition(slide) &
-            Node.DOCUMENT_POSITION_PRECEDING,
-        );
-        slides.splice(after < 0 ? slides.length : after, 0, slide);
-      });
-      return () => {
-        const index = slides.indexOf(slide);
-        slides.splice(index, 1);
-        if (selected === slide) {
-          selected = undefined;
-          position = index;
-        }
-      };
-    },
     slideId: (index) => `${id}-slide-${index}`,
     tabId: (index) => `${id}-tab-${index}`,
   };
@@ -121,6 +130,7 @@
   aria-label="Slide carousel"
   ontouchstart={handleTouchStart}
   ontouchend={handleTouchEnd}
+  onfocusin={(e) => (lastFocus = e.target)}
 >
   <button
     class="tessera-carousel-arrow tessera-carousel-prev"
@@ -142,6 +152,7 @@
   <div class="tessera-carousel-viewport" bind:this={viewport}>
     <div
       class="tessera-carousel-track"
+      bind:this={track}
       style="transform: translateX(-{currentSlide * 100}%)"
     >
       {@render children?.()}
