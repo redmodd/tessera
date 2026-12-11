@@ -41,7 +41,18 @@ export class NavigationState {
 
   canGoNext = $derived(this.canAccessIndex(this.currentPageIndex + 1));
 
-  #lockedSet = $derived.by(() => this.#computeLockedSet());
+  // Keeps the Set's identity while membership is unchanged, so readers of
+  // canAccessIndex (author effects via useNavigation) don't re-run on every
+  // progress change. Plain field: writing $state inside a derived is an error.
+  #prevLockedSet: Set<number> | null = null;
+  #lockedSet = $derived.by(() => {
+    const next = this.#computeLockedSet();
+    const prev = this.#prevLockedSet;
+    if (prev && prev.size === next.size && [...next].every((i) => prev.has(i)))
+      return prev;
+    this.#prevLockedSet = next;
+    return next;
+  });
 
   constructor(
     manifest: Manifest,
