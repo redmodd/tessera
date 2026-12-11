@@ -33,17 +33,21 @@ test.describe('Component — Accordion', () => {
 
   test('accordion items toggle with click', async ({ page }) => {
     const firstTrigger = page.locator('.tessera-accordion-trigger').first();
+    const firstPanel = page.locator('.tessera-accordion-panel').first();
 
     // Initially closed
     await expect(firstTrigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(firstPanel).toHaveAttribute('inert');
 
     // Click to open
     await firstTrigger.click();
     await expect(firstTrigger).toHaveAttribute('aria-expanded', 'true');
+    await expect(firstPanel).not.toHaveAttribute('inert');
 
     // Click again to close
     await firstTrigger.click();
     await expect(firstTrigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(firstPanel).toHaveAttribute('inert');
   });
 
   test('only one accordion item open at a time', async ({ page }) => {

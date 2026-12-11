@@ -46,6 +46,7 @@
     id={panelId}
     role="region"
     aria-labelledby={headerId}
+    inert={!isOpen}
   >
     <div class="tessera-accordion-panel-content">
       {@render children?.()}
