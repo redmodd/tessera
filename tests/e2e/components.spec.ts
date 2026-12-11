@@ -246,6 +246,16 @@ test.describe('Component — RevealModal', () => {
     await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
   });
 
+  test('a text trigger opens the modal from the keyboard', async ({ page }) => {
+    const trigger = page.getByRole('button', { name: 'Click to reveal' });
+    await trigger.focus();
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(
+      page.getByRole('dialog', { name: 'More Details' }),
+    ).toBeVisible();
+  });
+
   test('Escape closes modal and unlocks page scroll', async ({ page }) => {
     await page.locator('.tessera-reveal-trigger').click();
     await expect(page.getByRole('dialog')).toBeVisible();

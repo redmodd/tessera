@@ -105,9 +105,9 @@ describe('Sorting accessible names', () => {
     const control = ':is(button, [role="button"])';
     expect(target.querySelector(`${control} ${control}`)).toBe(null);
     // The target button already names the item; a label is read twice.
-    const items = target.querySelectorAll('[role="list"] > [role="listitem"]');
+    const items = target.querySelectorAll('ul > li');
     expect(items).toHaveLength(2);
-    expect(target.querySelector('[role="listitem"][aria-label]')).toBe(null);
+    expect(target.querySelector('li[aria-label]')).toBe(null);
   });
 
   it('moves focus to the returned card', async () => {

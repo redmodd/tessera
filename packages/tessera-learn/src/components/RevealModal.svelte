@@ -3,11 +3,14 @@
    * @component RevealModal
    * Modal overlay triggered by user-defined trigger snippet.
    *
-   * @prop {string} [title] - Modal label for accessibility
-   * @prop {import('svelte').Snippet} trigger - Trigger content snippet
+   * @prop {string} [title] - Modal heading; names the dialog
+   * @prop {import('svelte').Snippet} trigger - Content of the trigger button;
+   *   no links or buttons inside
    * @prop {import('svelte').Snippet} content - Modal body snippet
    */
   let { trigger, content, title = '' } = $props();
+  const id = $props.id();
+  const titleId = `tessera-modal-title-${id}`;
   let dialogRef = $state(null);
 
   function openModal() {
@@ -25,21 +28,24 @@
   }
 </script>
 
-<!-- svelte-ignore a11y_click_events_have_key_events -->
-<!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="tessera-reveal-trigger" onclick={openModal}>
+<button
+  type="button"
+  class="tessera-reveal-trigger tessera-btn-primary"
+  onclick={openModal}
+>
   {@render trigger()}
-</div>
+</button>
 
 <dialog
   class="tessera-modal"
   bind:this={dialogRef}
-  aria-label={title || 'Modal'}
+  aria-labelledby={title ? titleId : undefined}
+  aria-label={title ? undefined : 'Modal'}
   onclick={handleClick}
 >
   <div class="tessera-modal-content">
     {#if title}
-      <h2 class="tessera-modal-title">{title}</h2>
+      <h2 id={titleId} class="tessera-modal-title">{title}</h2>
     {/if}
     <div class="tessera-modal-body">
       {@render content()}
@@ -61,8 +67,8 @@
     }
 
     .tessera-reveal-trigger {
-      display: inline-block;
-      cursor: pointer;
+      padding: 0.5rem 1rem;
+      font-weight: 600;
     }
 
     .tessera-modal {

@@ -7,7 +7,7 @@
    * @prop {string} alt - Alt text. Required unless `decorative` is set; the
    *   linter (rule 1.3) enforces exactly one of {non-empty alt, decorative}.
    * @prop {boolean} [decorative] - Mark a purely ornamental image: renders an
-   *   empty alt and aria-hidden so assistive tech skips it.
+   *   empty alt so assistive tech skips it.
    * @prop {string} [caption] - Optional caption below image
    */
   import { resolveAsset } from './util.js';
@@ -21,7 +21,6 @@
   <img
     src={resolvedSrc}
     alt={decorative ? '' : alt}
-    aria-hidden={decorative ? 'true' : undefined}
     loading="lazy"
     class="tessera-image-img"
   />
