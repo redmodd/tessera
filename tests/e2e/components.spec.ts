@@ -138,7 +138,7 @@ test.describe('Component — Carousel', () => {
     await expectTabStops([
       'Previous slide',
       'Next slide',
-      'Slide 2 action',
+      'Hide slide 2',
       'Slide 2',
     ]);
   });
@@ -201,13 +201,27 @@ test.describe('Component — Carousel', () => {
   }) => {
     const nextArrow = page.getByRole('button', { name: 'Next slide' });
     await nextArrow.click();
-    await page.getByRole('button', { name: 'Slide 2 action' }).focus();
+    await page.getByRole('button', { name: 'Hide slide 2' }).focus();
     // Clicking without moving focus, as Safari does.
     await nextArrow.dispatchEvent('click');
     await expect(page.locator('.tessera-carousel-dot').nth(2)).toBeFocused();
     await expect(
       page.locator('.tessera-carousel [aria-live="polite"]'),
     ).toHaveText('');
+  });
+
+  test('carousel moves focus to the new dot when the focused slide unmounts', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'Next slide' }).click();
+    await page.getByRole('button', { name: 'Hide slide 2' }).focus();
+    await page.keyboard.press('Enter');
+    const dots = page.locator('.tessera-carousel-dot');
+    await expect(dots).toHaveCount(2);
+    await expect(dots.nth(1)).toBeFocused();
+    await expect(
+      page.locator('.tessera-carousel-slide:not([inert])'),
+    ).toContainText('Slide 3');
   });
 });
 
