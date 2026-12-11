@@ -1,5 +1,4 @@
-import type { Manifest } from '../plugin/manifest.js';
-import { isPageIndex, type CourseConfig } from './types.js';
+import { isPageIndex, type CourseConfig, type Manifest } from './types.js';
 import { ProgressState } from './progress.svelte.js';
 import { resolveAccess, type AccessFn } from './access.js';
 
@@ -87,7 +86,7 @@ export class NavigationState {
 
   canAccessIndex(index: number): boolean {
     return (
-      isPageIndex(index, this.manifest.totalPages) &&
+      isPageIndex(index, this.manifest.pages.length) &&
       (this.#auditMode || !this.#lockedSet.has(index))
     );
   }
@@ -108,7 +107,7 @@ export class NavigationState {
   // free / sequential preset) and evaluate it per page. Runs once per state
   // change; the presets are the single source of truth for the gating rules.
   #computeLockedSet(): Set<number> {
-    const total = this.manifest.totalPages;
+    const total = this.manifest.pages.length;
     const locked = new Set<number>();
     // A plain copy for the predicate; reading it still tracks the LMS
     // mastery-score override written to the $state config.

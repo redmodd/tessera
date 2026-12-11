@@ -1,10 +1,9 @@
 import { untrack } from 'svelte';
 import { DurationTracker } from './duration.js';
 import { structureFingerprint, shouldRestore } from './fingerprint.js';
-import { isRecord, type CourseConfig } from './types.js';
+import { isRecord, type CourseConfig, type Manifest } from './types.js';
 import { registerXAPIClient } from './xapi/registry.js';
 import type { BaseAdapter } from './adapters/base.js';
-import type { Manifest } from '../plugin/manifest.js';
 import type { NavigationState } from './navigation.svelte.js';
 import type { ProgressState } from './progress.svelte.js';
 import type { UserStateStore } from './contexts.js';

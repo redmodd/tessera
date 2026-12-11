@@ -8,8 +8,11 @@ import {
   type MockInstance,
   type Mocked,
 } from 'vitest';
-import type { Manifest, ManifestPage } from '../src/plugin/manifest.js';
-import type { CourseConfig } from '../src/runtime/types.js';
+import type {
+  CourseConfig,
+  Manifest,
+  ManifestPage,
+} from '../src/runtime/types.js';
 import type { NavContext } from '../src/runtime/contexts.js';
 import { BaseAdapter } from '../src/runtime/adapters/base.js';
 import type { SCORM12API } from '../src/runtime/adapters/scorm12.js';
@@ -291,7 +294,6 @@ export function createManifest(
       },
     ],
     pages,
-    totalPages: pageCount,
   };
 }
 

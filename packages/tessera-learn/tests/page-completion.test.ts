@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { isPageComplete } from '../src/runtime/navigation.svelte.js';
 import { ProgressState } from '../src/runtime/progress.svelte.js';
-import type { ManifestPage } from '../src/plugin/manifest.js';
+import type { ManifestPage } from '../src/runtime/types.js';
 import { createConfig } from './helpers.js';
 
 function createPage(
@@ -29,7 +29,6 @@ function createManifestFromPages(pages: ManifestPage[]) {
       },
     ],
     pages,
-    totalPages: pages.length,
   };
 }
 

@@ -4,7 +4,7 @@ import {
   shouldRestore,
 } from '../src/runtime/fingerprint.js';
 import type { SavedState } from '../src/runtime/persistence.js';
-import type { Manifest, ManifestPage } from '../src/plugin/manifest.js';
+import type { Manifest, ManifestPage } from '../src/runtime/types.js';
 
 const page = (slug: string, index: number): ManifestPage => ({
   index,
@@ -17,7 +17,6 @@ const page = (slug: string, index: number): ManifestPage => ({
 const manifestOf = (...slugs: string[]): Manifest => ({
   sections: [],
   pages: slugs.map(page),
-  totalPages: slugs.length,
 });
 
 const savedWith = (f?: string): SavedState => ({

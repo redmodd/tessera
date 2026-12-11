@@ -1,7 +1,6 @@
 import type { SavedState } from '../persistence.js';
-import type { CourseConfig } from '../types.js';
+import type { CourseConfig, Manifest } from '../types.js';
 import { courseIdentity } from '../types.js';
-import type { Manifest } from '../../plugin/manifest.js';
 import { structureFingerprint } from '../fingerprint.js';
 import { BaseAdapter } from './base.js';
 

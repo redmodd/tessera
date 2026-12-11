@@ -4,10 +4,10 @@ import { isAbsolute, relative, resolve, sep } from 'node:path';
 import {
   readCourseConfig,
   resolveConfigRead,
-  type Manifest,
   type ResolvedConfigRead,
 } from './manifest.js';
 import type { StandardId, StandardProfile } from '../runtime/standards.js';
+import type { Manifest } from '../runtime/types.js';
 import {
   readValidatedSources,
   reportValidationIssues,

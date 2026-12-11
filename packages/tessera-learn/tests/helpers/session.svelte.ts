@@ -3,8 +3,7 @@ import { CourseSession } from '../../src/runtime/course-session.svelte.js';
 import { NavigationState } from '../../src/runtime/navigation.svelte.js';
 import { ProgressState } from '../../src/runtime/progress.svelte.js';
 import type { BaseAdapter } from '../../src/runtime/adapters/base.js';
-import type { Manifest } from '../../src/plugin/manifest.js';
-import type { CourseConfig } from '../../src/runtime/types.js';
+import type { CourseConfig, Manifest } from '../../src/runtime/types.js';
 import type { XAPIClient } from '../../src/runtime/xapi/client.js';
 import {
   createConfig,

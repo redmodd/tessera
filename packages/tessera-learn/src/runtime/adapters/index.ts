@@ -1,5 +1,4 @@
-import type { CourseConfig } from '../types.js';
-import type { Manifest } from '../../plugin/manifest.js';
+import type { CourseConfig, Manifest } from '../types.js';
 import type { BaseAdapter } from './base.js';
 import { WebAdapter } from './web.js';
 import { SCORM12Adapter } from './scorm12.js';

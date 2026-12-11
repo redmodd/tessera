@@ -39,8 +39,7 @@ import type { Interaction } from '../src/runtime/interaction.js';
 import type { UseQuizQuestionApi } from '../src/runtime/hooks.svelte.js';
 import { ProgressState } from '../src/runtime/progress.svelte.js';
 import * as runtimeContexts from '../src/runtime/contexts.js';
-import type { Manifest } from '../src/plugin/manifest.js';
-import type { CourseConfig } from '../src/runtime/types.js';
+import type { CourseConfig, Manifest } from '../src/runtime/types.js';
 import {
   createManifest,
   createConfig,

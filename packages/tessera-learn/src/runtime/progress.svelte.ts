@@ -1,6 +1,5 @@
 import { untrack } from 'svelte';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-import type { Manifest } from '../plugin/manifest.js';
 import {
   isGradedPage,
   isPageIndex,
@@ -9,6 +8,7 @@ import {
   isStringArray,
   resolveSuccess,
   type CourseConfig,
+  type Manifest,
   type SuccessConfig,
 } from './types.js';
 import {
@@ -242,7 +242,7 @@ export class ProgressState {
       ),
     );
     this.#expected = new SvelteMap(this.#listedQuestions);
-    this.#totalPages = manifest.totalPages;
+    this.#totalPages = manifest.pages.length;
     this.#config = config;
     this.#success = resolveSuccess(config);
   }
