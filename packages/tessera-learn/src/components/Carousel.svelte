@@ -17,10 +17,24 @@
 
   let { children } = $props();
   const id = $props.id();
-  let currentSlide = $state(0);
   /** @type {HTMLElement[]} */
   const slides = $state([]);
+  // Hold the selected slide, not its index, so it stays selected as slides
+  // before it come and go. When it goes, select whichever slide takes its place.
+  /** @type {HTMLElement | undefined} */
+  let selected = $state.raw();
+  let position = $state(0);
   const totalSlides = $derived(slides.length);
+  const currentSlide = $derived(
+    selected
+      ? slides.indexOf(selected)
+      : Math.max(0, Math.min(position, totalSlides - 1)),
+  );
+
+  $effect(() => {
+    selected ??= slides[currentSlide];
+  });
+
   let status = $state('');
   let touchStartX = 0;
   let viewport;
@@ -41,7 +55,14 @@
         );
         slides.splice(after < 0 ? slides.length : after, 0, slide);
       });
-      return () => slides.splice(slides.indexOf(slide), 1);
+      return () => {
+        const index = slides.indexOf(slide);
+        slides.splice(index, 1);
+        if (selected === slide) {
+          selected = undefined;
+          position = index;
+        }
+      };
     },
     slideId: (index) => `${id}-slide-${index}`,
     tabId: (index) => `${id}-tab-${index}`,
@@ -55,7 +76,7 @@
     // An inert slide drops focus to the page, where arrow keys change pages.
     const moveFocus = viewport.contains(document.activeElement);
     if (moveFocus) focusDot(index);
-    currentSlide = index;
+    selected = slides[index];
     // A focused dot already announces the selected slide.
     status =
       announce && !moveFocus ? `Slide ${index + 1} of ${totalSlides}` : '';

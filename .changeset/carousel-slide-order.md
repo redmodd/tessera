@@ -2,4 +2,4 @@
 'tessera-learn': patch
 ---
 
-`Carousel` numbers its slides by position, so a `CarouselSlide` inside `{#if}` or `{#each}` keeps the right dot when it hides and shows again.
+`Carousel` numbers its slides by position and keeps the selected slide when a `CarouselSlide` inside `{#if}` or `{#each}` hides or shows.
