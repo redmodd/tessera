@@ -88,7 +88,7 @@
   },
   "dependencies": {
     "@sveltejs/acorn-typescript": "^1.0.13",
-    "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "acorn": "^8.19.0",
     "fflate": "^0.8.4",
     "json5": "^2.0.0",
