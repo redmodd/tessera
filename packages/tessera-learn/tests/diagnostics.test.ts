@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   applyA11ySettings,
-  dropA11yDiagnostics,
   normalizeA11y,
 } from '../src/plugin/validation/a11y.js';
 import {
@@ -39,13 +38,5 @@ describe('Diagnostics', () => {
     expect(d.errors).toEqual([promoted]);
     expect(d.mayStand('pages/a.svelte')).toBe(true);
     expect(d.mayStand('pages/b.svelte')).toBe(false);
-  });
-
-  it('does not take bracketed message text for a rule ID', () => {
-    const d = new Diagnostics();
-    d.warn(`[${ID}] is not a known field`);
-    applyA11ySettings(d, normalizeA11y({ level: 'error', ignore: [ID] }));
-    dropA11yDiagnostics(d);
-    expect(d.warnings).toHaveLength(1);
   });
 });

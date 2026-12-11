@@ -26,12 +26,12 @@ const PROMOTABLE_A11Y_IDS = new Set<string>([
   A11Y_IDS.headingOrder,
 ]);
 
-/** True when a diagnostic's rule ID is in the ignore set. */
+/** True when `a11y.ignore` names the diagnostic's rule. */
 export function isIgnored(
   { id }: Diagnostic,
-  ignore: ReadonlySet<string>,
+  { ignore }: A11ySettings,
 ): boolean {
-  return id !== undefined && ignore.has(id);
+  return id !== undefined && ignore.includes(id);
 }
 
 export type A11ySettings = Required<A11yConfig>;
@@ -69,21 +69,13 @@ export function applyA11ySettings(
   d: Diagnostics,
   settings: A11ySettings,
 ): void {
-  if (settings.ignore.length > 0) {
-    const ignored = new Set(settings.ignore);
-    const keep = (diagnostic: Diagnostic) => !isIgnored(diagnostic, ignored);
-    d.errors = d.errors.filter(keep);
-    d.warnings = d.warnings.filter(keep);
-  }
+  const keep = (diagnostic: Diagnostic) => !isIgnored(diagnostic, settings);
+  d.errors = d.errors.filter(keep);
+  d.warnings = d.warnings.filter(keep);
   if (settings.level === 'error') {
-    const remaining: Diagnostic[] = [];
-    for (const warning of d.warnings) {
-      if (warning.id !== undefined && PROMOTABLE_A11Y_IDS.has(warning.id)) {
-        d.errors.push(warning);
-      } else {
-        remaining.push(warning);
-      }
-    }
-    d.warnings = remaining;
+    const promotable = ({ id }: Diagnostic) =>
+      id !== undefined && PROMOTABLE_A11Y_IDS.has(id);
+    d.errors.push(...d.warnings.filter(promotable));
+    d.warnings = d.warnings.filter((warning) => !promotable(warning));
   }
 }

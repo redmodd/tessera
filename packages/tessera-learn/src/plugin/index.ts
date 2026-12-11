@@ -108,13 +108,10 @@ export function tesseraPlugin(options: { standardOverride?: string } = {}) {
               source: rel,
               message: warning.message,
             };
-            if (ctx.isBuild) {
-              ctx.a11yWarnings.push(diagnostic);
-            } else if (
-              !a11ySettingsFrom(ctx.readConfig()).ignore.includes(warning.code)
-            ) {
-              reportValidationIssues({ errors: [], warnings: [diagnostic] });
-            }
+            if (isIgnored(diagnostic, a11ySettingsFrom(ctx.readConfig())))
+              return;
+            if (ctx.isBuild) ctx.a11yWarnings.push(diagnostic);
+            else reportValidationIssues({ errors: [], warnings: [diagnostic] });
           }
           return; // suppress the raw Vite print; we re-emit via the reporter
         }
@@ -527,15 +524,10 @@ function tesseraA11yCompilerPlugin(ctx: BuildContext): Plugin {
     apply: 'build',
 
     buildEnd() {
-      if (ctx.a11yWarnings.length === 0) return;
-      const settings = a11ySettingsFrom(ctx.validatedConfig());
-      const ignored = new Set(settings.ignore);
-      const warnings = ctx.a11yWarnings.filter(
-        (warning) => !isIgnored(warning, ignored),
-      );
-      ctx.a11yWarnings = [];
+      const warnings = ctx.a11yWarnings;
       if (warnings.length === 0) return;
-      if (settings.level === 'error') {
+      ctx.a11yWarnings = [];
+      if (a11ySettingsFrom(ctx.validatedConfig()).level === 'error') {
         reportValidationIssues({ errors: warnings, warnings: [] });
         throw new Error(
           `Tessera: ${warnings.length} a11y issue(s) with a11y.level: 'error'. Fix the errors above to continue.`,

@@ -448,6 +448,19 @@ describe('export packaging gate', () => {
     );
   });
 
+  it('leaves the compiler a11y warnings a11y.ignore names out of the gate', () => {
+    writeConfigSource(
+      'export default { title: "Course", language: "en", a11y: { level: "error", ignore: ["a11y_missing_attribute"] } };',
+    );
+    const { get } = buildPlugins();
+    svelteOptions.onwarn({
+      code: 'a11y_missing_attribute',
+      filename: resolve(projectRoot, 'pages', 'welcome.svelte'),
+      message: '`<img>` element should have an alt attribute',
+    });
+    expect(() => buildEnd(get('tessera:a11y-compiler'))).not.toThrow();
+  });
+
   it('leaves the gate closed when a rebuild fails before buildStart', async () => {
     writeConfig('scorm12');
     seedStaleDist();
