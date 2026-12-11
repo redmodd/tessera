@@ -1,7 +1,7 @@
 <script module>
-  import { createContext } from 'svelte';
+  import { createContext, untrack } from 'svelte';
 
-  /** @type {ReturnType<typeof createContext<{ readonly currentSlide: number; register(): number; slideId(index: number): string; tabId(index: number): string }>>} */
+  /** @type {ReturnType<typeof createContext<{ readonly currentSlide: number; indexOf(slide: HTMLElement): number; register(slide: HTMLElement): () => void; slideId(index: number): string; tabId(index: number): string }>>} */
   const [getCarouselContext, setCarouselContext] = createContext();
   export { getCarouselContext };
 </script>
@@ -18,7 +18,9 @@
   let { children } = $props();
   const id = $props.id();
   let currentSlide = $state(0);
-  let totalSlides = $state(0);
+  /** @type {HTMLElement[]} */
+  const slides = $state([]);
+  const totalSlides = $derived(slides.length);
   let status = $state('');
   let touchStartX = 0;
   let viewport;
@@ -27,10 +29,19 @@
     get currentSlide() {
       return currentSlide;
     },
-    register() {
-      const index = totalSlides;
-      totalSlides++;
-      return index;
+    indexOf: (slide) => slides.indexOf(slide),
+    // A slide can mount after its later siblings (inside {#if} or {#each}),
+    // so order by DOM position, not mount order.
+    register(slide) {
+      untrack(() => {
+        const after = slides.findIndex(
+          (other) =>
+            other.compareDocumentPosition(slide) &
+            Node.DOCUMENT_POSITION_PRECEDING,
+        );
+        slides.splice(after < 0 ? slides.length : after, 0, slide);
+      });
+      return () => slides.splice(slides.indexOf(slide), 1);
     },
     slideId: (index) => `${id}-slide-${index}`,
     tabId: (index) => `${id}-tab-${index}`,

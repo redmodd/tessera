@@ -9,10 +9,15 @@
 
   let { children } = $props();
   const carousel = getCarouselContext();
-  const index = carousel.register();
+  /** @type {HTMLElement} */
+  let slide;
+  const index = $derived(carousel.indexOf(slide));
+
+  $effect(() => carousel.register(slide));
 </script>
 
 <div
+  bind:this={slide}
   class="tessera-carousel-slide"
   id={carousel.slideId(index)}
   role="tabpanel"
