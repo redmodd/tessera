@@ -37,7 +37,7 @@ import {
   poolProblem,
   type QuizConfig,
 } from '../../runtime/types.js';
-import { A11Y_IDS, tag } from './a11y.js';
+import { A11Y_IDS } from './a11y.js';
 import {
   checkOneOf,
   checkTitle,
@@ -577,10 +577,8 @@ function validateHeadingOrder(content: string, d: Diagnostics): void {
   for (const level of headingLevels(content)) {
     if (prevSeen !== null && level - prevSeen > 1) {
       d.warn(
-        tag(
-          A11Y_IDS.headingOrder,
-          `heading level jumps from h${prevSeen} to h${level}. Don't skip levels (WCAG 1.3.1)`,
-        ),
+        `heading level jumps from h${prevSeen} to h${level}. Don't skip levels (WCAG 1.3.1)`,
+        A11Y_IDS.headingOrder,
       );
     }
     prevSeen = level;

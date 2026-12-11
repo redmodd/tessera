@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { findComponents, isLiteralTrue } from '../ast.js';
 import { isVideoEmbed } from '../../components/video-embed.js';
-import { A11Y_IDS, tag } from './a11y.js';
+import { A11Y_IDS } from './a11y.js';
 import { formatValue, type Diagnostics } from './diagnostics.js';
 
 const MEDIA_COMPONENT_NAMES: ReadonlySet<string> = new Set([
@@ -27,10 +27,8 @@ export function validateMediaComponents(content: string, d: Diagnostics): void {
       // image), but the parser sees a string, not a boolean, so flag the misuse.
       if (decorative?.kind === 'string') {
         d.error(
-          tag(
-            A11Y_IDS.imageAlt,
-            `<Image> "decorative" must be a boolean. Use decorative or decorative={true}, not the string ${formatValue(decorative.value)}`,
-          ),
+          `<Image> "decorative" must be a boolean. Use decorative or decorative={true}, not the string ${formatValue(decorative.value)}`,
+          A11Y_IDS.imageAlt,
         );
         continue;
       }
@@ -38,18 +36,14 @@ export function validateMediaComponents(content: string, d: Diagnostics): void {
       const altIsEmpty = alt?.kind === 'string' && alt.value.trim() === '';
       if (!hasDecorative && !hasSpread && (alt === undefined || altIsEmpty)) {
         d.error(
-          tag(
-            A11Y_IDS.imageAlt,
-            '<Image> needs alt text, or mark it decorative={true} if purely ornamental',
-          ),
+          '<Image> needs alt text, or mark it decorative={true} if purely ornamental',
+          A11Y_IDS.imageAlt,
         );
       }
       if (hasDecorative && alt?.kind === 'string' && alt.value.trim() !== '') {
         d.warn(
-          tag(
-            A11Y_IDS.imageAlt,
-            '<Image> is decorative but also has alt text, so the alt will be dropped',
-          ),
+          '<Image> is decorative but also has alt text, so the alt will be dropped',
+          A11Y_IDS.imageAlt,
         );
       }
       continue;
@@ -60,10 +54,8 @@ export function validateMediaComponents(content: string, d: Diagnostics): void {
     const titleIsEmpty = title?.kind === 'string' && title.value.trim() === '';
     if (title === undefined || titleIsEmpty) {
       d.error(
-        tag(
-          A11Y_IDS.mediaTitle,
-          `<${name}> needs a title, which is the accessible name for the player`,
-        ),
+        `<${name}> needs a title, which is the accessible name for the player`,
+        A11Y_IDS.mediaTitle,
       );
     }
     const src = props.get('src');
@@ -77,10 +69,8 @@ export function validateMediaComponents(content: string, d: Diagnostics): void {
     const hasTranscript = props.has('transcript');
     if (name === 'Video' && isEmbed && !hasTranscript) {
       d.warn(
-        tag(
-          A11Y_IDS.mediaTranscript,
-          "<Video> embeds can't carry caption tracks, so provide a transcript for WCAG 1.2",
-        ),
+        "<Video> embeds can't carry caption tracks, so provide a transcript for WCAG 1.2",
+        A11Y_IDS.mediaTranscript,
       );
     }
     if (
@@ -91,18 +81,14 @@ export function validateMediaComponents(content: string, d: Diagnostics): void {
       !hasTranscript
     ) {
       d.warn(
-        tag(
-          A11Y_IDS.mediaCaptions,
-          'native <Video> has no caption tracks or transcript. Add tracks={[…]} or a transcript for WCAG 1.2.2',
-        ),
+        'native <Video> has no caption tracks or transcript. Add tracks={[…]} or a transcript for WCAG 1.2.2',
+        A11Y_IDS.mediaCaptions,
       );
     }
     if (name === 'Audio' && !hasTranscript) {
       d.warn(
-        tag(
-          A11Y_IDS.mediaTranscript,
-          '<Audio> has no transcript, which WCAG 1.2.1 requires',
-        ),
+        '<Audio> has no transcript, which WCAG 1.2.1 requires',
+        A11Y_IDS.mediaTranscript,
       );
     }
   }

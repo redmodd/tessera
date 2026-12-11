@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { validateProject } from '../src/plugin/validation.js';
+import { validateProject } from './validation-text.js';
 import { tempDir, titledPage } from './helpers.js';
 
 function makeCourse(): string {

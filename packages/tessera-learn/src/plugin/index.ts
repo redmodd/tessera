@@ -41,8 +41,10 @@ import {
 import { a11ySettingsFrom, isIgnored } from './validation/a11y.js';
 import {
   Diagnostics,
+  formatDiagnostic,
   formatValue,
   quoteList,
+  type Diagnostic,
 } from './validation/diagnostics.js';
 import { ChangeBurst } from './change-burst.js';
 import { buildCsp } from './csp.js';
@@ -101,14 +103,15 @@ export function tesseraPlugin(options: { standardOverride?: string } = {}) {
         if (warning.code?.startsWith('a11y')) {
           const rel = projectFileRel(warning.filename, ctx.root);
           if (rel !== null) {
-            const msg = `[${warning.code}] ${rel}: ${warning.message}`;
-            if (ctx.isBuild) {
-              ctx.a11yWarnings.push(msg);
-            } else if (
-              !a11ySettingsFrom(ctx.readConfig()).ignore.includes(warning.code)
-            ) {
-              reportValidationIssues({ errors: [], warnings: [msg] });
-            }
+            const diagnostic: Diagnostic = {
+              id: warning.code,
+              source: rel,
+              message: warning.message,
+            };
+            if (isIgnored(diagnostic, a11ySettingsFrom(ctx.readConfig())))
+              return;
+            if (ctx.isBuild) ctx.a11yWarnings.push(diagnostic);
+            else reportValidationIssues({ errors: [], warnings: [diagnostic] });
           }
           return; // suppress the raw Vite print; we re-emit via the reporter
         }
@@ -373,7 +376,7 @@ interface DevSession {
   /** Servers open on the root. A restart opens the new one before it closes the old. */
   servers: number;
   failing: boolean;
-  /** The warnings and notes already printed, each with the source file it is about. */
+  /** The warnings and notes already printed, by their text, each with the source file it is about. */
   reported: Map<string, string | undefined>;
   changes: ChangeBurst;
 }
@@ -385,7 +388,7 @@ const devSessions = new Map<string, DevSession>();
 
 function remember(session: DevSession, result: Diagnostics): void {
   for (const notice of [...result.warnings, ...result.infos]) {
-    session.reported.set(notice, result.sourceOf(notice));
+    session.reported.set(formatDiagnostic(notice), notice.source);
   }
 }
 
@@ -417,10 +420,11 @@ function tesseraValidationPlugin(ctx: BuildContext): Plugin {
       result.partial = true;
       result.error(`validation could not run: ${errorMessage(error)}`);
     }
-    const unreported = (notice: string) => !reported.has(notice);
+    const unreported = (notice: Diagnostic) =>
+      !reported.has(formatDiagnostic(notice));
     const infos = result.infos.filter(unreported);
     if (session.failing && result.errors.length === 0) {
-      infos.push('validation errors resolved');
+      infos.push({ message: 'validation errors resolved' });
     }
     session.failing = result.errors.length > 0;
     reportValidationIssues({
@@ -520,15 +524,10 @@ function tesseraA11yCompilerPlugin(ctx: BuildContext): Plugin {
     apply: 'build',
 
     buildEnd() {
-      if (ctx.a11yWarnings.length === 0) return;
-      const settings = a11ySettingsFrom(ctx.validatedConfig());
-      const ignored = new Set(settings.ignore);
-      const warnings = ctx.a11yWarnings.filter(
-        (msg) => !isIgnored(msg, ignored),
-      );
-      ctx.a11yWarnings = [];
+      const warnings = ctx.a11yWarnings;
       if (warnings.length === 0) return;
-      if (settings.level === 'error') {
+      ctx.a11yWarnings = [];
+      if (a11ySettingsFrom(ctx.validatedConfig()).level === 'error') {
         reportValidationIssues({ errors: warnings, warnings: [] });
         throw new Error(
           `Tessera: ${warnings.length} a11y issue(s) with a11y.level: 'error'. Fix the errors above to continue.`,

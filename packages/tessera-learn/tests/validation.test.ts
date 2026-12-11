@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
-import { validateProject } from '../src/plugin/validation.js';
+import { validateProject } from './validation-text.js';
 import { readCourseConfig } from '../src/plugin/manifest.js';
 import { tempDir, titledPage } from './helpers.js';
 

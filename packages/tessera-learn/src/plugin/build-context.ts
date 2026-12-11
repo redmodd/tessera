@@ -13,7 +13,7 @@ import {
   reportValidationIssues,
   validateProject,
 } from './validation.js';
-import type { Diagnostics } from './validation/diagnostics.js';
+import type { Diagnostic, Diagnostics } from './validation/diagnostics.js';
 
 export type ValidatedConfig = ResolvedConfigRead & {
   ok: true;
@@ -55,7 +55,7 @@ export class BuildContext {
   // Tier-1a state shared between the svelte() onwarn handler and the sibling
   // gate plugin. onwarn fires during transform (after the Tier-1b buildStart
   // gate), so a11y warnings are collected here and flushed/gated at buildEnd.
-  a11yWarnings: string[] = [];
+  a11yWarnings: Diagnostic[] = [];
   #validatedConfig: ValidatedConfig | null = null;
   #validatedSources: Map<string, string> | null = null;
 

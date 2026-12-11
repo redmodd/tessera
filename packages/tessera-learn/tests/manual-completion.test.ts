@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { validateProject } from '../src/plugin/validation.js';
+import { validateProject } from './validation-text.js';
 import { ProgressState } from '../src/runtime/progress.svelte.js';
 import {
   createManifest,
