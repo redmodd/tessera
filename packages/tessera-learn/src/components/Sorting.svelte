@@ -206,19 +206,19 @@
     </span>
   {/if}
 
-  <!-- Drop targets -->
-  <div
+  <!-- Drop targets. WebKit drops list semantics under list-style: none, so
+       the role stays explicit. -->
+  <ul
     class="tessera-sorting-targets"
     class:targets-active={cardSelected && !q.locked}
     role="list"
   >
     {#each targets as targetLabel, targetIdx (targetIdx)}
       {@const targetItems = getItemsForTarget(targetIdx)}
-      <div
+      <li
         class="tessera-sorting-target"
         class:drag-over={dragOver === targetIdx}
         class:clickable={cardSelected && !q.locked}
-        role="listitem"
         ondragover={(e) => onDragOver(e, targetIdx)}
         ondragleave={onDragLeave}
         ondrop={(e) => onDrop(e, targetIdx)}
@@ -268,9 +268,9 @@
             {/each}
           </div>
         {/if}
-      </div>
+      </li>
     {/each}
-  </div>
+  </ul>
 
   <QuestionReview
     {q}
@@ -402,9 +402,13 @@
       gap: var(--tessera-spacing-md);
       flex-wrap: wrap;
       align-items: flex-start;
+      list-style: none;
+      margin: 0;
+      padding: 0;
     }
 
     .tessera-sorting-target {
+      margin: 0;
       flex: 1;
       min-width: 140px;
       min-height: 120px;

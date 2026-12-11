@@ -7,9 +7,7 @@
 </script>
 
 <RevealModal title="Hidden modal heading">
-  {#snippet trigger()}
-    <button type="button">Open details</button>
-  {/snippet}
+  {#snippet trigger()}Open details{/snippet}
   {#snippet content()}
     <p>Details</p>
   {/snippet}

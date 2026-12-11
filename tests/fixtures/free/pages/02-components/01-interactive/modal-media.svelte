@@ -11,13 +11,7 @@
 <h2>RevealModal</h2>
 
 <RevealModal title="More Details">
-  {#snippet trigger()}
-    <button
-      style="padding: 0.5rem 1rem; background: var(--tessera-primary); color: var(--tessera-on-primary); border: none; border-radius: 6px; cursor: pointer;"
-    >
-      Click to reveal
-    </button>
-  {/snippet}
+  {#snippet trigger()}Click to reveal{/snippet}
   {#snippet content()}
     <p>This content appears in a modal overlay.</p>
     <p>Focus should be trapped inside this modal.</p>

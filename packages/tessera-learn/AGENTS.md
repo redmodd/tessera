@@ -243,12 +243,12 @@ Styled box; children become the body. Prop `type`: `"info"` (default) | `"warnin
 
 Lazy-loaded, renders as `<figure>`/`<figcaption>`.
 
-| Prop         | Type      | Description                                                           |
-| ------------ | --------- | --------------------------------------------------------------------- |
-| `src`        | `string`  | Image URL. `$assets/` prefix supported                                |
-| `alt`        | `string`  | **Required unless `decorative`.** Alt text                            |
-| `decorative` | `boolean` | Ornamental image: empty `alt` + `aria-hidden`. Use _instead of_ `alt` |
-| `caption`    | `string`  | Optional caption                                                      |
+| Prop         | Type      | Description                                           |
+| ------------ | --------- | ----------------------------------------------------- |
+| `src`        | `string`  | Image URL. `$assets/` prefix supported                |
+| `alt`        | `string`  | **Required unless `decorative`.** Alt text            |
+| `decorative` | `boolean` | Ornamental image: empty `alt`. Use _instead of_ `alt` |
+| `caption`    | `string`  | Optional caption                                      |
 
 Rules:
 
@@ -298,17 +298,20 @@ Slide viewer; wrap each slide's content in `<CarouselSlide>`.
 
 ### RevealModal
 
-Modal triggered by interaction. Uses Svelte 5 snippets.
+Modal opened by a button. Uses Svelte 5 snippets.
 
-| Prop      | Type      | Description                       |
-| --------- | --------- | --------------------------------- |
-| `title`   | `string`  | Modal label for screen readers    |
-| `trigger` | `snippet` | Click target that opens the modal |
-| `content` | `snippet` | Modal body                        |
+| Prop      | Type      | Description                                                         |
+| --------- | --------- | ------------------------------------------------------------------- |
+| `title`   | `string`  | Modal heading; names the dialog                                     |
+| `trigger` | `snippet` | Content of the button that opens the modal: text, an image, an icon |
+| `content` | `snippet` | Modal body                                                          |
+
+- The trigger snippet is the button's _content_. Never put a `<button>`, link or input in it: that nests one control inside another.
+- Restyle the button with CSS on `.tessera-reveal-trigger`.
 
 ```svelte
 <RevealModal title="Details">
-  {#snippet trigger()}<button>More info</button>{/snippet}
+  {#snippet trigger()}More info{/snippet}
   {#snippet content()}
     <h3>Additional Information</h3>
     <p>Press Escape or click outside to close.</p>

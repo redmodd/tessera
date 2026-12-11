@@ -33,17 +33,21 @@ test.describe('Component — Accordion', () => {
 
   test('accordion items toggle with click', async ({ page }) => {
     const firstTrigger = page.locator('.tessera-accordion-trigger').first();
+    const firstPanel = page.locator('.tessera-accordion-panel').first();
 
     // Initially closed
     await expect(firstTrigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(firstPanel).toHaveAttribute('inert');
 
     // Click to open
     await firstTrigger.click();
     await expect(firstTrigger).toHaveAttribute('aria-expanded', 'true');
+    await expect(firstPanel).not.toHaveAttribute('inert');
 
     // Click again to close
     await firstTrigger.click();
     await expect(firstTrigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(firstPanel).toHaveAttribute('inert');
   });
 
   test('only one accordion item open at a time', async ({ page }) => {
@@ -244,6 +248,16 @@ test.describe('Component — RevealModal', () => {
     await page.locator('.tessera-reveal-trigger').click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
+  });
+
+  test('a text trigger opens the modal from the keyboard', async ({ page }) => {
+    const trigger = page.getByRole('button', { name: 'Click to reveal' });
+    await trigger.focus();
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(
+      page.getByRole('dialog', { name: 'More Details' }),
+    ).toBeVisible();
   });
 
   test('Escape closes modal and unlocks page scroll', async ({ page }) => {
