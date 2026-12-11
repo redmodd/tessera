@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { readCourseConfig, resolveConfigRead } from '../src/plugin/manifest.js';
-import { validateProject } from '../src/plugin/validation.js';
+import { validateProject } from './validation-text.js';
 import { tesseraPlugin } from '../src/plugin/index.js';
 import { tempDir } from './helpers.js';
 

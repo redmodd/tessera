@@ -19,6 +19,7 @@ import {
 } from './validation/a11y.js';
 import {
   Diagnostics,
+  formatDiagnostic,
   type ValidationResult,
 } from './validation/diagnostics.js';
 import { parseConfig } from './validation/config.js';
@@ -41,13 +42,17 @@ export function reportValidationIssues({
   infos = [],
 }: ValidationResult): void {
   for (const info of infos) {
-    console.log(`${styleText('cyan', '[tessera]')} ${info}`);
+    console.log(`${styleText('cyan', '[tessera]')} ${formatDiagnostic(info)}`);
   }
   for (const warning of warnings) {
-    console.warn(`${styleErr('yellow', '[tessera warning]')} ${warning}`);
+    console.warn(
+      `${styleErr('yellow', '[tessera warning]')} ${formatDiagnostic(warning)}`,
+    );
   }
   for (const error of errors) {
-    console.error(`${styleErr('red', '[tessera error]')} ${error}`);
+    console.error(
+      `${styleErr('red', '[tessera error]')} ${formatDiagnostic(error)}`,
+    );
   }
 }
 

@@ -1,48 +1,51 @@
 import JSON5 from 'json5';
 import { isNonBlankString, oneOf } from '../../runtime/types.js';
-import { TAG_RE } from './a11y.js';
+
+export interface Diagnostic {
+  /** The a11y rule `a11y.ignore` and `a11y.level` match. Other diagnostics have none. */
+  id?: string;
+  /** The source file or folder it was raised for. One about the course as a whole has none. */
+  source?: string;
+  message: string;
+}
 
 export interface ValidationResult {
-  errors: string[];
-  warnings: string[];
-  infos?: string[];
+  errors: Diagnostic[];
+  warnings: Diagnostic[];
+  infos?: Diagnostic[];
+}
+
+/** The text a diagnostic prints as: `[id] source: message`. */
+export function formatDiagnostic({ id, source, message }: Diagnostic): string {
+  const tag = id === undefined ? '' : `[${id}] `;
+  const subject = source === undefined ? '' : `${source}: `;
+  return `${tag}${subject}${message}`;
 }
 
 /** Collects diagnostics so checkers thread one argument, not three. */
 export class Diagnostics implements ValidationResult {
-  errors: string[] = [];
-  warnings: string[] = [];
-  infos: string[] = [];
+  errors: Diagnostic[] = [];
+  warnings: Diagnostic[] = [];
+  infos: Diagnostic[] = [];
   /** Set when the config, the runtime file or the export standard could not be read, so a check on any source may have been skipped. */
   partial = false;
   /** Set when a page could not be parsed, so the checks on the course as a whole skipped what needs every page. */
   courseChecksSkipped = false;
   #source: string | undefined;
-  #sources = new Map<string, string>();
 
-  error(message: string): void {
-    this.#add(this.errors, message);
+  error(message: string, id?: string): void {
+    this.errors.push({ id, source: this.#source, message });
   }
-  warn(message: string): void {
-    this.#add(this.warnings, message);
+  warn(message: string, id?: string): void {
+    this.warnings.push({ id, source: this.#source, message });
   }
   info(message: string): void {
-    this.#add(this.infos, message);
-  }
-
-  #add(list: string[], message: string): void {
-    if (this.#source !== undefined) {
-      // After a leading a11y rule tag, which `a11y.ignore` matches at the start.
-      const tag = TAG_RE.exec(message)?.[0] ?? '';
-      message = `${tag}${this.#source}: ${message.slice(tag.length)}`;
-      this.#sources.set(message, this.#source);
-    }
-    list.push(message);
+    this.infos.push({ source: this.#source, message });
   }
 
   /**
    * Run the checks of one source file or folder, so what they raise is known
-   * to be about it. Each message they raise starts with `source: `.
+   * to be about it.
    */
   within<T>(source: string, check: () => T): T {
     const outer = this.#source;
@@ -54,11 +57,6 @@ export class Diagnostics implements ValidationResult {
     }
   }
 
-  /** The source file or folder a diagnostic was raised for, or undefined for one about the course as a whole. */
-  sourceOf(message: string): string | undefined {
-    return this.#sources.get(message);
-  }
-
   /**
    * Whether a warning or note an earlier run raised for `source` may still
    * stand though this run did not repeat it. An error on a source can end
@@ -68,7 +66,7 @@ export class Diagnostics implements ValidationResult {
     if (this.partial) return true;
     return source === undefined
       ? this.courseChecksSkipped
-      : this.errors.some((error) => this.sourceOf(error) === source);
+      : this.errors.some((error) => error.source === source);
   }
 }
 

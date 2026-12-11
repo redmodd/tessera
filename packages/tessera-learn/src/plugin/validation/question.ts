@@ -11,7 +11,7 @@ import {
 } from '../../runtime/interaction-format.js';
 import { isRecord, isStringArray } from '../../runtime/types.js';
 import { fillInAnswers } from '../../components/util.js';
-import { A11Y_IDS, tag } from './a11y.js';
+import { A11Y_IDS } from './a11y.js';
 import { formatValue, type Diagnostics } from './diagnostics.js';
 
 /** False only when the prop is statically falsy, or absent with no spread to set it. */
@@ -106,10 +106,8 @@ const QUESTION_COMPONENTS: Record<
           d.error('<FillInTheBlank> answers must not be empty');
         } else if (answers.some((a) => a.trim() === '')) {
           d.warn(
-            tag(
-              A11Y_IDS.questionLabel,
-              '<FillInTheBlank> has an empty answer label',
-            ),
+            '<FillInTheBlank> has an empty answer label',
+            A11Y_IDS.questionLabel,
           );
         }
       }
@@ -201,9 +199,7 @@ export function validateQuestionComponents(
     // Rule 1.5: empty option labels are both an a11y and a scoring bug.
     const options = staticArray(props.get('options'));
     if (options?.some((e) => typeof e === 'string' && e.trim() === '')) {
-      d.warn(
-        tag(A11Y_IDS.questionLabel, `<${name}> has an empty option label`),
-      );
+      d.warn(`<${name}> has an empty option label`, A11Y_IDS.questionLabel);
     }
 
     const resolvedId = staticQuestionId(match);
