@@ -6,7 +6,7 @@ Tessera is a JavaScript framework for building interactive eLearning courses tha
 
 ## Usage
 
-Requires **Node.js 24 or later** and **pnpm** (`npm install -g pnpm`). If you have neither, [Getting started](https://tesseralearn.dev/docs/getting-started/) walks through installing both on macOS, Windows, and Linux.
+Requires **Node.js 24.15 or later** and **pnpm** (`npm install -g pnpm`). If you have neither, [Getting started](https://tesseralearn.dev/docs/getting-started/) walks through installing both on macOS, Windows, and Linux.
 
 ```bash
 pnpm create tessera@latest my-courses

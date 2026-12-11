@@ -237,7 +237,7 @@ export async function main(
 }
 
 // import.meta.main is true only when this module is the program entry point,
-// and resolves symlinks itself (pnpm/npm bin shims). Requires Node >= 24.
+// and resolves symlinks itself (pnpm/npm bin shims). Requires Node >= 24.2.
 if (import.meta.main) {
   void main(process.argv.slice(2)).then((code) => process.exit(code));
 }

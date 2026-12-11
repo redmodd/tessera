@@ -28,7 +28,7 @@ When you're done, one command packages the course for your LMS. Completion, scor
 
 ## Quick start
 
-You need **Node.js 24 or later** and **pnpm**. [Getting started](https://tesseralearn.dev/docs/getting-started/) walks through installing both on macOS, Windows, and Linux.
+You need **Node.js 24.15 or later** and **pnpm**. [Getting started](https://tesseralearn.dev/docs/getting-started/) walks through installing both on macOS, Windows, and Linux.
 
 ```bash
 pnpm create tessera@latest my-courses
