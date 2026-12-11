@@ -1,5 +1,5 @@
 ---
-'tessera-learn': patch
+'tessera-learn': minor
 ---
 
-Remove `totalPages` from the course manifest. A `canAccess` that reads `ctx.manifest.totalPages` should use `ctx.manifest.pages.length`.
+**Breaking:** the `ctx.manifest` a custom `canAccess` receives no longer has `totalPages`. To upgrade, use `ctx.manifest.pages.length`.
