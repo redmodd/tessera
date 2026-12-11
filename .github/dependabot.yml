@@ -22,6 +22,9 @@ updates:
     ignore:
       - dependency-name: typescript
         update-types: [version-update:semver-major]
+      # Rejects a fill-in pattern starting with an unclosed {lang= (jcputney/scorm-again#1846).
+      - dependency-name: scorm-again
+        versions: ['3.6.0', '3.7.0']
   - package-ecosystem: github-actions
     directory: /
     schedule:
