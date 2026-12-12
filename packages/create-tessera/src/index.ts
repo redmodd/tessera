@@ -1,31 +1,16 @@
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { resolve, dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { resolve, join } from 'node:path';
 import { parseCliArgs, wantsHelp } from 'tessera-learn/cli-args';
 import { validateProjectName, toTitleCase } from 'tessera-learn/project-name';
 import { copyTemplate } from 'tessera-learn/template-copy';
+// Releases in lockstep with tessera-learn, so this is also the version to pin.
+import { version } from '../package.json';
+// Outside this package, so they exist only in the repo: the build inlines them.
+import { packageManager } from '../../../package.json';
+import { peerDependencies } from '../../tessera-learn/package.json';
 
-const PKG_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-
-const ownPkg = JSON.parse(
-  readFileSync(resolve(PKG_ROOT, 'package.json'), 'utf-8'),
-) as { version: string };
-// create-tessera and tessera-learn release in lockstep via the changesets
-// `fixed` group (not `linked`, which would not co-publish tessera-learn), so the
-// version this CLI ships at always has a matching published tessera-learn to pin
-// into scaffolded workspaces.
-const TESSERA_VERSION = ownPkg.version;
-
-// Injected at build time from tessera-learn's svelte pin (see tsdown.config.ts).
-declare const __SVELTE_VERSION__: string | undefined;
-const SVELTE_VERSION =
-  typeof __SVELTE_VERSION__ !== 'undefined' ? __SVELTE_VERSION__ : '';
-
-// Injected at build time from the root package.json pnpm pin (see tsdown.config.ts).
-declare const __PACKAGE_MANAGER__: string | undefined;
-const PACKAGE_MANAGER =
-  typeof __PACKAGE_MANAGER__ !== 'undefined' ? __PACKAGE_MANAGER__ : '';
+const PKG_ROOT = resolve(import.meta.dirname, '..');
 
 // The first course every workspace ships with. `tessera new <name>` adds more.
 const SEED_COURSE = 'starter-course';
@@ -71,7 +56,7 @@ function scaffold(dir: string, tokens: Tokens) {
   copyTemplate(resolve(PKG_ROOT, 'templates/workspace'), dir, tokens);
 
   copyTemplate(
-    resolve(PKG_ROOT, 'templates', 'course'),
+    resolve(PKG_ROOT, 'dist/course'),
     join(dir, 'courses', SEED_COURSE),
     tokens,
   );
@@ -102,22 +87,20 @@ function main() {
   const nameError = validateProjectName(name);
   if (nameError) fail(nameError);
 
-  const projectDir = resolve(process.cwd(), name);
+  const projectDir = resolve(name);
 
   if (existsSync(projectDir)) {
     process.stderr.write(`Error: directory "${name}" already exists\n`);
     process.exit(1);
   }
 
-  mkdirSync(projectDir, { recursive: true });
-
   scaffold(projectDir, {
     PROJECT_NAME: name,
     PROJECT_TITLE: toTitleCase(SEED_COURSE),
     COURSE_ID: `urn:uuid:${randomUUID()}`,
-    TESSERA_VERSION,
-    SVELTE_VERSION,
-    PACKAGE_MANAGER,
+    TESSERA_VERSION: version,
+    SVELTE_VERSION: peerDependencies.svelte,
+    PACKAGE_MANAGER: packageManager,
   });
 
   process.stdout.write(

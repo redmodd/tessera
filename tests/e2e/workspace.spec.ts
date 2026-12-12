@@ -11,6 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { STANDARDS } from '../../packages/tessera-learn/src/runtime/standards.js';
 import { VARIANTS_ROOT, fixtureSource, tesseraCli } from './global-setup.js';
 
 const execFileAsync = promisify(execFile);
@@ -23,8 +24,6 @@ test.describe.configure({ mode: 'serial' });
 // A marker baked into the shared component. If $shared fails to resolve, the
 // build errors (non-zero exit); if it resolves, this string lands in the bundle.
 const SHARED_MARKER = 'SHARED_COMPONENT_MARKER';
-
-const STANDARDS = ['web', 'scorm12', 'scorm2004', 'cmi5'] as const;
 
 // Build the workspace tree under VARIANTS_ROOT (inside the repo so the symlinked
 // node_modules resolves svelte/tessera-learn the way a real course would).
@@ -70,24 +69,13 @@ function writeCourse(name: string, title: string, standard: string): void {
   );
 }
 
-function rewriteStandard(name: string, standard: string): void {
-  const cfg = join(wsRoot, 'courses', name, 'course.config.js');
-  writeFileSync(
-    cfg,
-    readFileSync(cfg, 'utf-8').replace(
-      /export:\s*\{\s*standard:\s*['"][^'"]*['"]\s*\}/,
-      `export: { standard: '${standard}' }`,
-    ),
-  );
-}
-
 async function runExport(course: string): Promise<string> {
-  const { stdout, stderr } = await execFileAsync(
+  const { stdout } = await execFileAsync(
     process.execPath,
     [tesseraCli('free'), 'export', course],
     { cwd: wsRoot, timeout: 60_000 },
   );
-  return stdout + stderr;
+  return stdout;
 }
 
 function bundleContains(courseRoot: string, needle: string): boolean {
@@ -167,18 +155,15 @@ test.describe('Workspace — many courses, shared design system', () => {
     ).resolves.toBeDefined();
   });
 
-  for (const standard of STANDARDS) {
+  for (const { id: standard, name } of Object.values(STANDARDS)) {
     test(`exports a $shared-importing course to ${standard}`, async () => {
-      rewriteStandard('alpha', standard);
+      writeCourse('alpha', 'Alpha Course', standard);
       const out = await runExport('alpha');
 
       const alpha = join(wsRoot, 'courses', 'alpha');
       expect(existsSync(join(alpha, 'dist', 'index.html'))).toBe(true);
       expect(bundleContains(alpha, SHARED_MARKER)).toBe(true);
-      if (standard !== 'web') {
-        expect(out.toLowerCase()).toContain('export');
-        expect(readdirSync(alpha).some((f) => f.endsWith('.zip'))).toBe(true);
-      }
+      expect(out).toContain(`✓ ${name} export:`);
     });
   }
 });

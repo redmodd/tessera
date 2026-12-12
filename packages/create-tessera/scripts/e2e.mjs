@@ -4,52 +4,33 @@
 // installable, validatable, buildable project — not just text.
 //
 // tessera-learn is packed from this repo and installed over the scaffolded
-// `^0.0.x` pin, so the e2e validates the in-repo framework regardless of what is
+// version pin, so the e2e validates the in-repo framework regardless of what is
 // published (and works on an unpublished version bump). pnpm 10 no longer links
 // workspace packages across a semver range by default, which is why we pack.
 import { execSync } from 'node:child_process';
-import {
-  mkdtempSync,
-  existsSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdtempSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, resolve } from 'node:path';
 
-const PKG_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const PKG_ROOT = resolve(import.meta.dirname, '..');
 const REPO_ROOT = resolve(PKG_ROOT, '..', '..');
 const CLI = join(PKG_ROOT, 'dist', 'index.js');
 // The scaffolded seed course. Its content (course.config.js, dist/, the zip)
 // lives under courses/<seed>/; the npm scripts run from the workspace root.
 const SEED_COURSE = 'starter-course';
-// Every export target. Packaged standards (all but web) write a manifest into
-// dist/ and a zip into the project root; web just emits the static dist/.
-const STANDARDS = ['web', 'scorm12', 'scorm2004', 'cmi5', 'xapi'];
+// Packaged standards write a manifest into dist/ and a zip into the project
+// root; web just emits the static dist/.
 const MANIFEST = {
   scorm12: 'imsmanifest.xml',
   scorm2004: 'imsmanifest.xml',
   cmi5: 'cmi5.xml',
   xapi: 'tincan.xml',
 };
+const STANDARDS = ['web', ...Object.keys(MANIFEST)];
 
 function run(cmd, cwd) {
   console.log(`\n$ ${cmd}\n  (cwd: ${cwd})`);
   execSync(cmd, { cwd, stdio: 'inherit' });
-}
-
-// Rewrite export.standard in the scaffolded course.config.js — the only place
-// the build reads it from (there is no env/flag override).
-function setStandard(projectDir, standard) {
-  const cfg = join(projectDir, 'course.config.js');
-  const src = readFileSync(cfg, 'utf-8');
-  const re = /standard:\s*["'][^"']*["']/;
-  if (!re.test(src)) {
-    throw new Error(`could not find export.standard in ${cfg}`);
-  }
-  writeFileSync(cfg, src.replace(re, `standard: '${standard}'`));
 }
 
 function assertExport(projectDir, standard) {
@@ -61,11 +42,15 @@ function assertExport(projectDir, standard) {
   if (!existsSync(join(dist, MANIFEST[standard]))) {
     throw new Error(`[${standard}] expected ${MANIFEST[standard]} in dist/`);
   }
-  if (!readdirSync(projectDir).some((f) => f.endsWith('.zip'))) {
+  const zip = readdirSync(projectDir).find((f) => f.endsWith('.zip'));
+  if (!zip) {
     throw new Error(
       `[${standard}] expected a packaged .zip in the project root`,
     );
   }
+  // Every standard writes the same zip name, so a leftover would satisfy the
+  // next standard's check.
+  rmSync(join(projectDir, zip));
 }
 
 // Build the CLI and the framework, then pack the framework to a temp dir.
@@ -95,10 +80,8 @@ run(`node "${CLI}" ${name}`, work);
 run(`npm install "${tarball}"`, projectDir);
 
 for (const standard of STANDARDS) {
-  // Standard lives in the course config; scripts build from the workspace root.
-  setStandard(courseDir, standard);
-  run(`npm run validate -- ${SEED_COURSE}`, projectDir);
-  run(`npm run export -- ${SEED_COURSE}`, projectDir);
+  run(`npm run validate -- ${SEED_COURSE} --standard ${standard}`, projectDir);
+  run(`npm run export -- ${SEED_COURSE} --standard ${standard}`, projectDir);
   assertExport(courseDir, standard);
   console.log(`\n✓ ${standard}: validated and built`);
 }

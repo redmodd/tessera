@@ -307,15 +307,13 @@ export async function createZip(
 
 /** Remove any previously built zips for this package to prevent accumulation. */
 function cleanOldZips(projectRoot: string, slug: string, keep: string): void {
-  try {
-    for (const f of readdirSync(projectRoot)) {
-      if (f !== keep && f.startsWith(`${slug}-`) && f.endsWith('.zip')) {
-        try {
-          unlinkSync(resolve(projectRoot, f));
-        } catch {}
-      }
+  for (const f of readdirSync(projectRoot)) {
+    if (f !== keep && f.startsWith(`${slug}-`) && f.endsWith('.zip')) {
+      try {
+        unlinkSync(resolve(projectRoot, f));
+      } catch {}
     }
-  } catch {}
+  }
 }
 
 /** Manifest file and generator for each packaged standard. */

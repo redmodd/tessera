@@ -40,8 +40,7 @@
     "node": ">=24.2"
   },
   "scripts": {
-    "sync-templates": "node scripts/sync-templates.mjs",
-    "build": "pnpm sync-templates && tsdown",
+    "build": "tsdown",
     "check": "tsc --noEmit && tsc --noEmit -p tests",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",

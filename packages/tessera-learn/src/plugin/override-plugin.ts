@@ -1,9 +1,8 @@
-import type { Plugin } from 'vite';
-import { normalizePath } from 'vite';
+import { normalizePath, type Plugin } from 'vite';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { virtualModule } from './virtual-module.js';
-import { resolvePackageRoot } from './package-root.js';
+import { PACKAGE_ROOT } from './package-root.js';
 import type { BuildContext } from './build-context.js';
 
 interface OverridePluginOptions {
@@ -51,7 +50,7 @@ export function createOverridePlugin(
   }: OverridePluginOptions,
 ): Plugin {
   const fallback = builtinFile
-    ? `export { default } from '${normalizePath(resolve(resolvePackageRoot(), builtinFile))}';`
+    ? `export { default } from '${normalizePath(resolve(PACKAGE_ROOT, builtinFile))}';`
     : 'export default null;';
 
   return virtualModule(
