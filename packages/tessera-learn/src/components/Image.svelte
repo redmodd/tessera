@@ -36,7 +36,6 @@
     }
 
     .tessera-image-img {
-      height: auto;
       border-radius: 8px;
     }
 

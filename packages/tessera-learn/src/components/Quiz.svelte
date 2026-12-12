@@ -371,7 +371,6 @@
       padding: 0.625rem 1.25rem;
       font-size: 0.9375rem;
       font-weight: 500;
-      min-width: 44px;
     }
 
     .tessera-quiz-results {
@@ -470,7 +469,6 @@
         background: var(--tessera-bg);
         padding: var(--tessera-spacing-md);
         margin: 0 calc(-1 * var(--tessera-spacing-md));
-        border-top: 1px solid var(--tessera-border);
       }
 
       .tessera-quiz-btn {

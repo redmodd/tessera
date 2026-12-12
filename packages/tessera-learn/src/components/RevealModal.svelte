@@ -85,16 +85,10 @@
     .tessera-modal-content {
       position: relative;
       padding: var(--tessera-spacing-xl);
-      max-height: inherit;
-      overflow-y: auto;
     }
 
     .tessera-modal-title {
       font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--tessera-text);
-      margin-bottom: var(--tessera-spacing-md);
-      margin-top: 0;
       padding-right: var(--tessera-spacing-xl);
     }
 
@@ -131,19 +125,12 @@
       from {
         opacity: 0;
       }
-      to {
-        opacity: 1;
-      }
     }
 
     @keyframes tessera-modal-slide-in {
       from {
         transform: translateY(10px);
         opacity: 0;
-      }
-      to {
-        transform: translateY(0);
-        opacity: 1;
       }
     }
 

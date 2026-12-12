@@ -53,7 +53,6 @@
 
   .tessera-exit-btn {
     width: 100%;
-    justify-content: center;
   }
 
   .tessera-exit-dialog {
@@ -63,7 +62,6 @@
   }
 
   .tessera-exit-dialog h2 {
-    margin-top: 0;
     font-size: 1.25rem;
   }
 
@@ -232,9 +230,6 @@
   }
 
   .tessera-page-nav-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--tessera-spacing-sm);
     padding: var(--tessera-spacing-sm) var(--tessera-spacing-md);
     font-size: 0.875rem;
     font-weight: 600;
@@ -487,9 +482,6 @@
   }
 
   .tessera-error-retry {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--tessera-spacing-sm);
     padding: var(--tessera-spacing-sm) var(--tessera-spacing-lg);
     font-size: 0.875rem;
     font-weight: 600;
@@ -556,7 +548,6 @@
     .tessera-page-nav-btn,
     .tessera-exit-dialog-actions button {
       flex: 1;
-      justify-content: center;
       padding: var(--tessera-spacing-md);
       font-size: 1rem;
     }
