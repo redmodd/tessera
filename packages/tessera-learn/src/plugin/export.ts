@@ -324,13 +324,12 @@ const scormManifest =
   (config, outDir) =>
     generateScormManifest(dialect, config, outDir);
 
-/** Build-side half of each packaged standard: manifest generation and adapter codegen. */
+/** Manifest file and generator for each packaged standard. */
 export const LMS_BUILD: Record<
   LMSStandard,
   {
     manifestFile: string;
     generate: ManifestGenerator;
-    adapter: string;
   }
 > = {
   scorm12: {
@@ -349,7 +348,6 @@ export const LMS_BUILD: Record<
           ? ''
           : `<adlcp:masteryscore>${formatReal107(score)}</adlcp:masteryscore>`,
     }),
-    adapter: 'SCORM12Adapter',
   },
   scorm2004: {
     manifestFile: 'imsmanifest.xml',
@@ -382,18 +380,15 @@ export const LMS_BUILD: Record<
         </imsss:sequencing>`;
       },
     }),
-    adapter: 'SCORM2004Adapter',
   },
   cmi5: {
     manifestFile: 'cmi5.xml',
     generate: (config, _outDir, hasRequiredGradedPage) =>
       generateCMI5Xml(config, hasRequiredGradedPage),
-    adapter: 'CMI5Adapter',
   },
   xapi: {
     manifestFile: 'tincan.xml',
     generate: (config) => generateTincanXml(config),
-    adapter: 'XAPIAdapter',
   },
 };
 

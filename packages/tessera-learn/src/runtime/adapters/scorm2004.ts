@@ -145,3 +145,5 @@ export class SCORM2004Adapter extends BaseScormAdapter<SCORM2004API> {
     return super.exit(deadline);
   }
 }
+
+export { SCORM2004Adapter as Adapter };

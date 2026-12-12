@@ -48,7 +48,7 @@ import {
 } from './validation/diagnostics.js';
 import { ChangeBurst } from './change-burst.js';
 import { buildCsp } from './csp.js';
-import { LMS_BUILD, runExport } from './export.js';
+import { runExport } from './export.js';
 import { errorMessage } from '../runtime/errors.js';
 import { resolvePackageRoot } from './package-root.js';
 import { virtualModule } from './virtual-module.js';
@@ -626,12 +626,11 @@ function tesseraManifestPlugin(ctx: BuildContext): Plugin {
 }
 
 function generateLmsAdapterModule(standard: LMSStandard): string {
-  const { adapter: adapterClass } = LMS_BUILD[standard];
   return `
-import { ${adapterClass} } from 'tessera-learn/runtime/adapters/${standard}.js';
+import { Adapter } from 'tessera-learn/runtime/adapters/${standard}.js';
 import { missingApiError } from 'tessera-learn/runtime/adapters/lms-error.js';
 export function createAdapter(config) {
-  const adapter = ${adapterClass}.connect(config);
+  const adapter = Adapter.connect(config);
   if (!adapter) throw missingApiError('${standard}');
   return adapter;
 }

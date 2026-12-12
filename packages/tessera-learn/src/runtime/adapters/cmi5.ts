@@ -350,3 +350,5 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
     }
   }
 }
+
+export { CMI5Adapter as Adapter };

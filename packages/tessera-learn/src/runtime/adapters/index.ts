@@ -1,10 +1,10 @@
 import type { CourseConfig, Manifest } from '../types.js';
 import type { BaseAdapter } from './base.js';
 import { WebAdapter } from './web.js';
-import { SCORM12Adapter } from './scorm12.js';
-import { SCORM2004Adapter } from './scorm2004.js';
-import { CMI5Adapter } from './cmi5.js';
-import { XAPIAdapter } from './xapi.js';
+import * as scorm12 from './scorm12.js';
+import * as scorm2004 from './scorm2004.js';
+import * as cmi5 from './cmi5.js';
+import * as xapi from './xapi.js';
 import { LMSAdapterError, missingApiError } from './lms-error.js';
 import { standardProfile, type LMSStandard } from '../standards.js';
 
@@ -23,12 +23,12 @@ export interface CreateAdapterOptions {
 
 const LMS_ADAPTERS: Record<
   LMSStandard,
-  { connect(config: CourseConfig): BaseAdapter | null }
+  { Adapter: { connect(config: CourseConfig): BaseAdapter | null } }
 > = {
-  scorm12: SCORM12Adapter,
-  scorm2004: SCORM2004Adapter,
-  cmi5: CMI5Adapter,
-  xapi: XAPIAdapter,
+  scorm12,
+  scorm2004,
+  cmi5,
+  xapi,
 };
 
 /**
@@ -49,7 +49,7 @@ export function createAdapter(
   const allowFallback = options.allowFallback ?? import.meta.env?.DEV === true;
   const profile = standardProfile(config.export?.standard);
   if (profile?.packaged) {
-    const adapter = LMS_ADAPTERS[profile.id].connect(config);
+    const adapter = LMS_ADAPTERS[profile.id].Adapter.connect(config);
     if (adapter) return adapter;
     if (!allowFallback) throw missingApiError(profile.id);
     console.warn(

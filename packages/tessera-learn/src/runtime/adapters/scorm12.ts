@@ -127,3 +127,5 @@ export class SCORM12Adapter extends BaseScormAdapter<SCORM12API> {
     this.set('cmi.core.exit', mode === 'suspend' ? 'suspend' : '');
   }
 }
+
+export { SCORM12Adapter as Adapter };
