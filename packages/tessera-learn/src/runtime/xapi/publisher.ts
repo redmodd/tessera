@@ -301,38 +301,29 @@ export class XAPIPublisher {
   }
 
   async #runInit(): Promise<void> {
-    if (this.#cachedActor === null && typeof this.#actorValue === 'function') {
-      let resolved: unknown;
+    let actor: unknown = this.#actorValue;
+    if (typeof this.#actorValue === 'function') {
       try {
-        resolved = await this.#actorValue();
+        actor = await this.#actorValue();
       } catch (err) {
         throw new XAPIConfigError(
           `xapi.actor resolver threw: ${errorMessage(err)}`,
         );
       }
-      const err = validateAgent(resolved);
-      if (err) throw this.#rejectActor(joinFieldError('xapi.actor', err));
-      this.#cachedActor = resolved as XAPIAgent;
-    } else if (this.#cachedActor) {
-      const err = validateAgent(this.#cachedActor);
-      if (err) {
-        this.#cachedActor = null;
-        throw this.#rejectActor(joinFieldError('xapi.actor', err));
-      }
-    } else {
-      throw new XAPIConfigError('xapi.actor is required');
     }
+    const invalid = validateAgent(actor);
+    if (invalid) {
+      this.#cachedActor = null;
+      this.#actorError = joinFieldError('xapi.actor', invalid);
+      throw new XAPIConfigError(this.#actorError);
+    }
+    this.#cachedActor = actor as XAPIAgent;
     // Validate static auth eagerly. An empty string means unauthenticated, so
     // only non-empty values are run through the Basic/Bearer prefix checks.
     if (typeof this.#authValue === 'string' && this.#authValue.length > 0) {
       const aErr = validateAuthCredential(this.#authValue);
       if (aErr) throw new XAPIConfigError(`xapi.auth: ${aErr}`);
     }
-  }
-
-  #rejectActor(message: string): XAPIConfigError {
-    this.#actorError = message;
-    return new XAPIConfigError(message);
   }
 
   /** Returns the cached actor. Must be called after `init()` resolves. */
@@ -725,17 +716,12 @@ export class XAPIPublisher {
 
   /** Only reached with function-form auth; the constructor caches static auth. */
   async #resolveAuth(): Promise<string> {
-    let resolved: unknown;
+    let resolved: string;
     try {
       resolved = await (this.#authValue as () => string | Promise<string>)();
     } catch (err) {
       throw new XAPIConfigError(
         `xapi.auth resolver threw: ${errorMessage(err)}`,
-      );
-    }
-    if (typeof resolved !== 'string' || !resolved) {
-      throw new XAPIConfigError(
-        'xapi.auth resolver must return a non-empty string',
       );
     }
     const err = validateAuthCredential(resolved);

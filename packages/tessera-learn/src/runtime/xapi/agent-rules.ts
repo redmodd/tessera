@@ -1,11 +1,5 @@
-/**
- * xAPI Identified Agent and Basic-auth credential validation rules.
- *
- * Pure logic — no Svelte/runtime imports. Imported by both `publisher.ts`
- * (runtime validation of resolved actor / auth) and `plugin/validation.ts`
- * (build-time validation of static `course.config.js` actor / auth).
- * Keeping the rules in one place prevents the two callsites from drifting.
- */
+/** xAPI agent and Basic credential rules, shared by the runtime and the build-time validator. */
+import { isRecord } from '../types.js';
 
 /** Join a field label with a validator suffix: `.foo` chains, others get `: `. */
 export function joinFieldError(label: string, suffix: string): string {
@@ -14,17 +8,12 @@ export function joinFieldError(label: string, suffix: string): string {
 
 /**
  * Validate that a candidate is an Identified Agent per xAPI 1.0.3.
- * Returns null on success or a human-readable error suffix on failure.
- *
- * Suffixes are prefix-friendly: callers concatenate their own label
- * (`xapi.actor`, `xapi[0].actor`, etc.) with a single space — no "actor"
- * appears in the suffix to avoid doubling.
+ * Returns null on success or an error suffix for `joinFieldError` on failure.
  */
-export function validateAgent(actor: unknown): string | null {
-  if (!actor || typeof actor !== 'object') {
+export function validateAgent(a: unknown): string | null {
+  if (!isRecord(a)) {
     return 'must be an object';
   }
-  const a = actor as Record<string, unknown>;
   if (Array.isArray(a.member) && a.member.length > 0) {
     return 'is a Group (has `member`); v1 supports Identified Agents only';
   }
@@ -64,8 +53,8 @@ export function validateAgent(actor: unknown): string | null {
     }
   }
   if (a.account !== undefined) {
-    const acc = a.account as Record<string, unknown>;
-    if (!acc || typeof acc !== 'object') {
+    const acc = a.account;
+    if (!isRecord(acc)) {
       return '.account must be an object with homePage and name';
     }
     if (typeof acc.homePage !== 'string' || !acc.homePage) {

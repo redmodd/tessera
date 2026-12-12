@@ -476,6 +476,21 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
     expect(r.destinations[0].error?.message).toMatch(/auth resolver/);
   });
 
+  it.each([undefined, ''])(
+    'rejects without a request if the auth resolver returns %j',
+    async (credential) => {
+      const pub = await initPublisher({ auth: async () => credential as any });
+      const r = await pub.sendStatement(
+        { verb: { id: 'http://verb/a' } },
+        { retry: false },
+      );
+      expect(r.destinations[0].error?.message).toBe(
+        'xapi.auth: must be a non-empty string',
+      );
+      expect(mockFetch).not.toHaveBeenCalled();
+    },
+  );
+
   it('rejects if the auth resolver returns the "Basic " prefix', async () => {
     mockFetch.mockResolvedValue(respond(204));
     const resolver = vi.fn().mockResolvedValue('Basic tok');
