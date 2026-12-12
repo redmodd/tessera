@@ -84,11 +84,7 @@
   const inQuiz = q.mode === 'quiz';
   initQueue();
 
-  let currentItemIdx = $derived(queue.length > 0 ? queue[0] : null);
-
-  function isCorrectPlacement(itemIdx) {
-    return placements.get(itemIdx) === correct[itemIdx];
-  }
+  let currentItemIdx = $derived(queue[0] ?? null);
 
   function placeCard(targetIdx) {
     if (q.locked || currentItemIdx === null) return;
@@ -234,7 +230,7 @@
         {#if targetItems.length > 0}
           <div class="tessera-sorting-target-items">
             {#each targetItems as itemIdx (itemIdx)}
-              {@const ok = isCorrectPlacement(itemIdx)}
+              {@const ok = correct[itemIdx] === targetIdx}
               <div
                 class="tessera-sorting-placed-item"
                 class:correct={q.feedbackVisible && ok}

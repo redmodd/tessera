@@ -28,7 +28,7 @@
     onclick={() => accordion.toggle(id)}
   >
     <span class="tessera-accordion-trigger-text">{title}</span>
-    <Chevron class={['tessera-accordion-chevron', { open: isOpen }]} />
+    <Chevron />
   </button>
 
   <div
@@ -97,14 +97,7 @@
       min-width: 0;
     }
 
-    .tessera-accordion-trigger :global(.tessera-accordion-chevron) {
-      width: 16px;
-      height: 16px;
-      flex-shrink: 0;
-      transition: transform var(--tessera-transition-fast);
-    }
-
-    .tessera-accordion-trigger :global(.tessera-accordion-chevron.open) {
+    .tessera-accordion-trigger[aria-expanded='true'] :global(svg) {
       transform: rotate(180deg);
     }
 

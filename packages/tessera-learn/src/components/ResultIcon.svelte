@@ -1,12 +1,12 @@
 <script>
-  let { kind, size = 16 } = $props();
+  let { kind } = $props();
 </script>
 
 <svg
   viewBox="0 0 16 16"
   fill="currentColor"
-  width={size}
-  height={size}
+  width="16"
+  height="16"
   aria-hidden="true"
 >
   <path

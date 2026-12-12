@@ -119,13 +119,7 @@
     color: var(--tessera-text);
   }
 
-  .tessera-nav-section-chevron {
-    width: 16px;
-    height: 16px;
-    transition: transform var(--tessera-transition-fast);
-  }
-
-  .tessera-nav-section-chevron.collapsed {
+  .tessera-nav-section-title[aria-expanded='false'] svg {
     transform: rotate(-90deg);
   }
 

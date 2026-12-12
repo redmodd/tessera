@@ -21,7 +21,7 @@
   function handlePageClick(index) {
     if (!nav.canAccessIndex(index)) return;
     nav.goToIndex(index);
-    if (onclose) onclose();
+    onclose?.();
   }
 </script>
 
@@ -41,12 +41,7 @@
         aria-expanded={!collapsedSections.has(section.slug)}
       >
         <span>{section.title}</span>
-        <Chevron
-          class={[
-            'tessera-nav-section-chevron',
-            { collapsed: collapsedSections.has(section.slug) },
-          ]}
-        />
+        <Chevron />
       </button>
 
       {#if !collapsedSections.has(section.slug)}
