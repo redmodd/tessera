@@ -37,7 +37,7 @@
 </button>
 
 <dialog
-  class="tessera-modal"
+  class="tessera-dialog tessera-modal"
   bind:this={dialogRef}
   aria-labelledby={title ? titleId : undefined}
   aria-label={title ? undefined : 'Modal'}
@@ -72,29 +72,21 @@
     }
 
     .tessera-modal {
-      border: none;
-      padding: 0;
-      background: transparent;
       max-width: 600px;
       width: 100%;
       max-height: 80vh;
-      margin: auto;
+      animation: tessera-modal-slide-in 200ms ease;
     }
 
     .tessera-modal::backdrop {
-      background-color: rgba(0, 0, 0, 0.5);
       animation: tessera-modal-fade-in 200ms ease;
     }
 
     .tessera-modal-content {
       position: relative;
-      background: var(--tessera-bg);
-      border-radius: 12px;
       padding: var(--tessera-spacing-xl);
-      max-height: 80vh;
+      max-height: inherit;
       overflow-y: auto;
-      box-shadow: var(--tessera-shadow-lg);
-      animation: tessera-modal-slide-in 200ms ease;
     }
 
     .tessera-modal-title {
@@ -158,12 +150,7 @@
     @media (max-width: 640px) {
       .tessera-modal {
         max-height: 90vh;
-        margin-top: auto;
         margin-bottom: 0;
-      }
-
-      .tessera-modal-content {
-        max-height: 90vh;
         border-radius: 12px 12px 0 0;
       }
     }

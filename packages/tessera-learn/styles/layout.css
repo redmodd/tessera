@@ -4,7 +4,6 @@
     display: grid;
     grid-template-columns: var(--tessera-sidebar-width) 1fr;
     grid-template-rows: 1fr auto;
-    min-height: 100vh;
     min-height: 100dvh;
   }
 
@@ -16,7 +15,6 @@
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    height: 100vh;
     height: 100dvh;
     position: sticky;
     top: 0;
@@ -61,17 +59,7 @@
   .tessera-exit-dialog {
     max-width: 400px;
     width: calc(100% - 2 * var(--tessera-spacing-md));
-    margin: auto;
     padding: var(--tessera-spacing-xl);
-    color: var(--tessera-text);
-    background: var(--tessera-bg);
-    border: none;
-    border-radius: 12px;
-    box-shadow: var(--tessera-shadow-lg);
-  }
-
-  .tessera-exit-dialog::backdrop {
-    background-color: rgba(0, 0, 0, 0.5);
   }
 
   .tessera-exit-dialog h2 {
@@ -84,6 +72,12 @@
     justify-content: flex-end;
     gap: var(--tessera-spacing-sm);
     margin-top: var(--tessera-spacing-lg);
+  }
+
+  .tessera-exit-dialog-actions button {
+    padding: var(--tessera-spacing-sm) var(--tessera-spacing-md);
+    font-size: 0.875rem;
+    font-weight: 600;
   }
 
   /* Sidebar section */
@@ -259,11 +253,6 @@
     color: var(--tessera-on-primary);
   }
 
-  .tessera-page-nav-btn:disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
-  }
-
   /* ---- Progress Bar ---- */
   .tessera-progress {
     position: sticky;
@@ -407,26 +396,57 @@
   }
 
   /* ---- Buttons ---- */
+  .tessera-btn-primary,
+  .tessera-btn-secondary {
+    border-radius: 6px;
+    cursor: pointer;
+    min-height: 44px;
+    transition:
+      background-color var(--tessera-transition-fast),
+      opacity var(--tessera-transition-fast);
+  }
+
   .tessera-btn-primary {
     background-color: var(--tessera-primary);
     color: var(--tessera-on-primary);
     border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    min-height: 44px;
-    font-family: var(--tessera-font-family);
-    transition:
-      background-color var(--tessera-transition-fast),
-      opacity var(--tessera-transition-fast);
   }
 
   .tessera-btn-primary:hover:not(:disabled) {
     background-color: var(--tessera-primary-hover);
   }
 
-  .tessera-btn-primary:disabled {
+  .tessera-btn-secondary {
+    background-color: var(--tessera-bg-secondary);
+    color: var(--tessera-text);
+    border: 1px solid var(--tessera-border);
+  }
+
+  .tessera-btn-secondary:hover:not(:disabled) {
+    background-color: var(--tessera-border);
+  }
+
+  :is(
+    .tessera-btn-primary,
+    .tessera-btn-secondary,
+    .tessera-page-nav-btn
+  ):disabled {
     opacity: 0.4;
     cursor: not-allowed;
+  }
+
+  /* ---- Dialogs ---- */
+  .tessera-dialog {
+    margin: auto;
+    color: var(--tessera-text);
+    background-color: var(--tessera-bg);
+    border: none;
+    border-radius: 12px;
+    box-shadow: var(--tessera-shadow-lg);
+  }
+
+  .tessera-dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.5);
   }
 
   .tessera-question-review {
@@ -533,7 +553,8 @@
       padding: var(--tessera-spacing-md);
     }
 
-    .tessera-page-nav-btn {
+    .tessera-page-nav-btn,
+    .tessera-exit-dialog-actions button {
       flex: 1;
       justify-content: center;
       padding: var(--tessera-spacing-md);

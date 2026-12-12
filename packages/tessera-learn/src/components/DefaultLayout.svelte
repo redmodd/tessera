@@ -163,7 +163,7 @@
         </button>
       </div>
       <dialog
-        class="tessera-exit-dialog"
+        class="tessera-dialog tessera-exit-dialog"
         aria-labelledby="tessera-exit-title"
         bind:this={exitDialog}
       >
@@ -171,13 +171,13 @@
         <p>Your progress will be saved.</p>
         <div class="tessera-exit-dialog-actions">
           <button
-            class="tessera-page-nav-btn"
+            class="tessera-btn-secondary"
             onclick={() => exitDialog.close()}
           >
             Cancel
           </button>
           <button
-            class="tessera-page-nav-btn tessera-btn-primary"
+            class="tessera-btn-primary"
             onclick={() => {
               exitDialog.close();
               course.exit();
