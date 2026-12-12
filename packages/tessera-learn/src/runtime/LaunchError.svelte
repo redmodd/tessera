@@ -12,6 +12,6 @@
   </div>
   <details>
     <summary>Technical details</summary>
-    <p><small>{String(error)}</small></p>
+    <p><small>{error}</small></p>
   </details>
 </div>

@@ -453,7 +453,6 @@
 
   .tessera-error :is(h1, h2) {
     color: var(--tessera-error);
-    margin-bottom: var(--tessera-spacing-md);
   }
 
   .tessera-error p,
