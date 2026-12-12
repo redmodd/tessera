@@ -1,12 +1,11 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { resolve, dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { resolve, join } from 'node:path';
 import { parseCliArgs, wantsHelp } from 'tessera-learn/cli-args';
 import { validateProjectName, toTitleCase } from 'tessera-learn/project-name';
 import { copyTemplate } from 'tessera-learn/template-copy';
 
-const PKG_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const PKG_ROOT = resolve(import.meta.dirname, '..');
 
 const ownPkg = JSON.parse(
   readFileSync(resolve(PKG_ROOT, 'package.json'), 'utf-8'),

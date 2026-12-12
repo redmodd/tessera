@@ -16,7 +16,7 @@ import { execFileSync, execSync } from 'node:child_process';
 let testDir: string;
 
 // Path to the built CLI
-const CLI_PATH = resolve(__dirname, '..', 'dist', 'index.js');
+const CLI_PATH = resolve(import.meta.dirname, '..', 'dist', 'index.js');
 
 function runCLI(
   args: string,
@@ -53,7 +53,7 @@ beforeEach(() => {
 
 // Build CLI (and sync templates) before tests run.
 execSync('pnpm build', {
-  cwd: resolve(__dirname, '..'),
+  cwd: resolve(import.meta.dirname, '..'),
   stdio: 'ignore',
 });
 
@@ -138,7 +138,13 @@ describe('create-tessera workspace scaffold', () => {
     );
     const framework = JSON.parse(
       readFileSync(
-        resolve(__dirname, '..', '..', 'tessera-learn', 'package.json'),
+        resolve(
+          import.meta.dirname,
+          '..',
+          '..',
+          'tessera-learn',
+          'package.json',
+        ),
         'utf-8',
       ),
     );
@@ -154,7 +160,7 @@ describe('create-tessera workspace scaffold', () => {
     );
     const root = JSON.parse(
       readFileSync(
-        resolve(__dirname, '..', '..', '..', 'package.json'),
+        resolve(import.meta.dirname, '..', '..', '..', 'package.json'),
         'utf-8',
       ),
     );
@@ -163,7 +169,7 @@ describe('create-tessera workspace scaffold', () => {
   });
 
   it('scaffolds standalone when tessera-learn is not resolvable (published install)', () => {
-    const pkgRoot = resolve(__dirname, '..');
+    const pkgRoot = resolve(import.meta.dirname, '..');
     const cli = join(testDir, 'cli');
     mkdirSync(join(cli, 'dist'), { recursive: true });
     copyFileSync(
@@ -272,9 +278,9 @@ describe('create-tessera workspace scaffold', () => {
 // The build syncs tessera-learn's course templates into create-tessera; drift
 // would ship a stale course. (The `pnpm build` above runs the sync first.)
 describe('course template build-sync', () => {
-  const copyRoot = resolve(__dirname, '..', 'templates');
+  const copyRoot = resolve(import.meta.dirname, '..', 'templates');
   const sourceRoot = resolve(
-    __dirname,
+    import.meta.dirname,
     '..',
     '..',
     'tessera-learn',

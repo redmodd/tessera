@@ -7,8 +7,7 @@ import { dirname, resolve } from 'node:path';
 // shared chunk at dist/, and those differ by one level. The package ships src/
 // and styles/, so its package.json is the stable anchor for both.
 export function resolvePackageRoot(): string {
-  const dir = import.meta.dirname;
-  for (let up = dir; up !== dirname(up); up = dirname(up)) {
+  for (let up = import.meta.dirname; up !== dirname(up); up = dirname(up)) {
     const pkgPath = resolve(up, 'package.json');
     if (existsSync(pkgPath)) {
       try {
@@ -19,6 +18,5 @@ export function resolvePackageRoot(): string {
       }
     }
   }
-  // Fallback to the historical depth assumption (dist/plugin → package root).
-  return resolve(dir, '..', '..');
+  throw new Error('Could not find the tessera-learn package root.');
 }

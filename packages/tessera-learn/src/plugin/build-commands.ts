@@ -1,3 +1,4 @@
+import { build, createServer } from 'vite';
 import { resolveTesseraConfig } from './inline-config.js';
 import type { StandardId } from '../runtime/standards.js';
 
@@ -5,12 +6,11 @@ export async function runDev(
   projectRoot: string,
   workspaceRoot: string,
 ): Promise<number> {
-  const vite = await import('vite');
   const config = await resolveTesseraConfig(projectRoot, workspaceRoot, {
     command: 'serve',
     mode: 'development',
   });
-  const server = await vite.createServer(config);
+  const server = await createServer(config);
   await server.listen();
   server.printUrls();
   server.bindCLIShortcuts({
@@ -28,13 +28,12 @@ export async function runBuild(
   workspaceRoot: string,
   standardOverride?: StandardId,
 ): Promise<number> {
-  const vite = await import('vite');
   const config = await resolveTesseraConfig(
     projectRoot,
     workspaceRoot,
     { command: 'build', mode: 'production' },
     standardOverride,
   );
-  await vite.build(config);
+  await build(config);
   return 0;
 }

@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { defineConfig } from 'tsdown';
 
-const here = dirname(fileURLToPath(import.meta.url));
-
 const frameworkPkg = JSON.parse(
-  readFileSync(resolve(here, '../tessera-learn/package.json'), 'utf-8'),
+  readFileSync(
+    resolve(import.meta.dirname, '../tessera-learn/package.json'),
+    'utf-8',
+  ),
 ) as { peerDependencies?: { svelte?: string } };
 
 const sveltePin = frameworkPkg.peerDependencies?.svelte;
@@ -17,7 +17,7 @@ if (typeof sveltePin !== 'string' || sveltePin.length === 0) {
 }
 
 const rootPkg = JSON.parse(
-  readFileSync(resolve(here, '../../package.json'), 'utf-8'),
+  readFileSync(resolve(import.meta.dirname, '../../package.json'), 'utf-8'),
 ) as { packageManager?: string };
 
 const packageManager = rootPkg.packageManager;

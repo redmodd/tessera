@@ -768,11 +768,7 @@ function callGradedState(call: Node): 'graded' | 'none' | 'unknown' {
   if (!options || options.type !== 'ObjectExpression') return 'unknown';
   let unknown = false;
   for (const property of (options.properties as Node[]) ?? []) {
-    if (property.type === 'SpreadElement') {
-      unknown = true;
-      continue;
-    }
-    if (property.computed) {
+    if (property.type === 'SpreadElement' || property.computed) {
       unknown = true;
       continue;
     }

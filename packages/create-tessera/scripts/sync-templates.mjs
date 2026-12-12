@@ -4,10 +4,8 @@
 // gitignored — tessera-learn is the single source of record; this is the sync.
 import { cpSync, rmSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const here = dirname(fileURLToPath(import.meta.url));
-const createTesseraRoot = resolve(here, '..');
+const createTesseraRoot = resolve(import.meta.dirname, '..');
 const tesseraLearnRoot = resolve(createTesseraRoot, '..', 'tessera-learn');
 
 const src = resolve(tesseraLearnRoot, 'templates', 'course');

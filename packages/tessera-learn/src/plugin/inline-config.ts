@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { ConfigEnv, InlineConfig } from 'vite';
+import { mergeConfig, type ConfigEnv, type InlineConfig } from 'vite';
 import { tesseraPlugin } from './index.js';
 import type { StandardId } from '../runtime/standards.js';
 
@@ -50,8 +50,7 @@ export async function resolveTesseraConfig(
   env: ConfigEnv,
   standardOverride?: StandardId,
 ): Promise<InlineConfig> {
-  const vite = await import('vite');
   const base = buildInlineConfig(projectRoot, workspaceRoot, standardOverride);
   const user = await loadUserConfig(projectRoot, env);
-  return user ? vite.mergeConfig(base, user) : base;
+  return user ? mergeConfig(base, user) : base;
 }
