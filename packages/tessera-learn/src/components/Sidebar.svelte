@@ -11,11 +11,7 @@
   const collapsedSections = new SvelteSet();
 
   function toggleSection(slug) {
-    if (collapsedSections.has(slug)) {
-      collapsedSections.delete(slug);
-    } else {
-      collapsedSections.add(slug);
-    }
+    if (!collapsedSections.delete(slug)) collapsedSections.add(slug);
   }
 
   function handlePageClick(index) {

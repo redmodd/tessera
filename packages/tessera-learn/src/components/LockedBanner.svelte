@@ -22,9 +22,5 @@
       font-size: 0.9375rem;
       font-weight: 500;
     }
-
-    .tessera-quiz-locked-banner :global(svg) {
-      flex-shrink: 0;
-    }
   }
 </style>

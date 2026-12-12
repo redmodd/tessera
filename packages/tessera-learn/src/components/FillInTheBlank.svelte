@@ -47,10 +47,7 @@
     }),
   );
 
-  const inQuiz = q.mode === 'quiz';
-
   function handleKeydown(e) {
-    if (inQuiz || q.submitted) return;
     if (e.key === 'Enter' && q.answerComplete) q.submit();
   }
 </script>

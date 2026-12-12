@@ -105,6 +105,7 @@
     background: none;
     border: none;
     cursor: pointer;
+    text-align: left;
     transition: color var(--tessera-transition-fast);
   }
 

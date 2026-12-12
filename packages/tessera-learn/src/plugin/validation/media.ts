@@ -65,26 +65,19 @@ export function validateMediaComponents(content: string, d: Diagnostics): void {
         : src?.kind === 'template'
           ? src.raw
           : undefined;
-    const isEmbed =
-      srcText !== undefined && resolveVideoEmbedUrl(srcText) !== null;
     const hasTranscript = props.has('transcript');
-    if (name === 'Video' && isEmbed && !hasTranscript) {
-      d.warn(
-        "<Video> embeds can't carry caption tracks, so provide a transcript for WCAG 1.2",
-        A11Y_IDS.mediaTranscript,
-      );
-    }
-    if (
-      name === 'Video' &&
-      srcText !== undefined &&
-      !isEmbed &&
-      !props.has('tracks') &&
-      !hasTranscript
-    ) {
-      d.warn(
-        'native <Video> has no caption tracks or transcript. Add tracks={[…]} or a transcript for WCAG 1.2.2',
-        A11Y_IDS.mediaCaptions,
-      );
+    if (name === 'Video' && srcText !== undefined && !hasTranscript) {
+      if (resolveVideoEmbedUrl(srcText)) {
+        d.warn(
+          "<Video> embeds can't carry caption tracks, so provide a transcript for WCAG 1.2",
+          A11Y_IDS.mediaTranscript,
+        );
+      } else if (!props.has('tracks')) {
+        d.warn(
+          'native <Video> has no caption tracks or transcript. Add tracks={[…]} or a transcript for WCAG 1.2.2',
+          A11Y_IDS.mediaCaptions,
+        );
+      }
     }
     if (name === 'Audio' && !hasTranscript) {
       d.warn(

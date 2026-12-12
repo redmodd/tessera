@@ -49,18 +49,16 @@
   );
 
   function handleSelect(optIndex) {
-    // A focused radio can still get keydown after it is disabled.
-    if (q.locked) return;
     selectedOption = optIndex;
     q.setAnswer(optIndex);
   }
 
   // Enter picks the focused option as Space does, matching screen reader
   // browse modes that activate a radio on Enter.
-  function selectOnEnter(e, optIndex) {
+  function selectOnEnter(e) {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    handleSelect(optIndex);
+    e.currentTarget.click();
   }
 
   function getOptionClass(optIndex) {
@@ -96,7 +94,7 @@
           checked={isSelected}
           disabled={q.locked}
           onchange={() => handleSelect(i)}
-          onkeydown={(e) => selectOnEnter(e, i)}
+          onkeydown={selectOnEnter}
         />
         <span class="tessera-mc-radio-custom"></span>
         <span class="tessera-mc-option-text">{option}</span>

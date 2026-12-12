@@ -88,8 +88,7 @@
 
   function placeCard(targetIdx) {
     if (q.locked || currentItemIdx === null) return;
-    const itemIdx = queue[0];
-    placements.set(itemIdx, targetIdx);
+    placements.set(currentItemIdx, targetIdx);
     queue = queue.slice(1);
     cardSelected = false;
     q.setAnswer(new Map(placements));
@@ -202,9 +201,7 @@
     role="list"
   >
     {#each targets as targetLabel, targetIdx (targetIdx)}
-      {@const targetItems = [...placements.keys()].filter(
-        (itemIdx) => placements.get(itemIdx) === targetIdx,
-      )}
+      {@const targetItems = [...placements].filter(([, t]) => t === targetIdx)}
       <li
         class="tessera-sorting-target"
         class:drag-over={dragOver === targetIdx}
@@ -229,7 +226,7 @@
         </button>
         {#if targetItems.length > 0}
           <div class="tessera-sorting-target-items">
-            {#each targetItems as itemIdx (itemIdx)}
+            {#each targetItems as [itemIdx] (itemIdx)}
               {@const ok = correct[itemIdx] === targetIdx}
               <div
                 class="tessera-sorting-placed-item"
