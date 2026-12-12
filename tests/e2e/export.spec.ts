@@ -2,21 +2,27 @@ import { test, expect } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { variantDir } from './global-setup.js';
-import { startPreview, waitForServer } from './helpers.js';
+import {
+  startPreview,
+  waitForServer,
+  waitForTesseraContent,
+} from './helpers.js';
 
 test.describe('Export — Serve Built Output', () => {
   test('built dist/ serves and course loads with navigation', async ({
     page,
   }) => {
-    const url = 'http://localhost:5190';
-    const preview = startPreview('free', 'web', 5190);
+    const port = 5190;
+    const url = `http://localhost:${port}`;
+    const preview = startPreview('free', 'web', port);
     try {
       await waitForServer(page, url);
       await page.goto(url);
-      await page.waitForSelector('.tessera-content', { timeout: 10000 });
+      await waitForTesseraContent(page);
 
       // Course content loads
-      await expect(page.locator('.tessera-content h1')).toBeVisible();
+      const heading = page.locator('.tessera-content h1');
+      await expect(heading).toContainText('Welcome');
 
       // Sidebar present
       await expect(page.locator('.tessera-sidebar')).toBeVisible();
@@ -30,8 +36,7 @@ test.describe('Export — Serve Built Output', () => {
       });
       await expect(nextBtn).toBeEnabled();
       await nextBtn.click();
-      // `expect` polls — no need to sleep before asserting visibility.
-      await expect(page.locator('.tessera-content')).toBeVisible();
+      await expect(heading).toHaveText('Course Objectives');
     } finally {
       preview.kill('SIGTERM');
     }
