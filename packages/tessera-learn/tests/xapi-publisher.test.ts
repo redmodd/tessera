@@ -198,10 +198,11 @@ describe('XAPIPublisher — buildStatement', () => {
       ],
     ).toBeDefined();
   });
-  it('throws when called before init resolves a function-form actor', () => {
-    const pub = new XAPIPublisher(
-      basicOpts({ actor: async () => ({ mbox: 'mailto:a@b.c' }) }),
-    );
+  it.each([
+    ['static', { mbox: 'mailto:a@b.c' }],
+    ['function-form', async () => ({ mbox: 'mailto:a@b.c' })],
+  ])('throws when called before init with a %s actor', (_form, actor) => {
+    const pub = new XAPIPublisher(basicOpts({ actor }));
     expect(() => pub.buildStatement({ verb: { id: 'http://verb/a' } })).toThrow(
       /init/,
     );
@@ -476,28 +477,22 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
     expect(r.destinations[0].error?.message).toMatch(/auth resolver/);
   });
 
-  it.each([undefined, ''])(
+  it.each([
+    [undefined, 'xapi.auth: must be a non-empty string'],
+    ['', 'xapi.auth: must be a non-empty string'],
+    ['Basic tok', 'xapi.auth: must be the Basic credential value only'],
+  ])(
     'rejects without a request if the auth resolver returns %j',
-    async (credential) => {
+    async (credential, message) => {
       const pub = await initPublisher({ auth: async () => credential as any });
       const r = await pub.sendStatement(
         { verb: { id: 'http://verb/a' } },
         { retry: false },
       );
-      expect(r.destinations[0].error?.message).toBe(
-        'xapi.auth: must be a non-empty string',
-      );
+      expect(r.destinations[0].error?.message).toContain(message);
       expect(mockFetch).not.toHaveBeenCalled();
     },
   );
-
-  it('rejects if the auth resolver returns the "Basic " prefix', async () => {
-    mockFetch.mockResolvedValue(respond(204));
-    const resolver = vi.fn().mockResolvedValue('Basic tok');
-    const pub = await initPublisher({ auth: resolver });
-    const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
-    expect(r.destinations[0].ok).toBe(false);
-  });
 });
 
 describe('XAPIPublisher — function-form actor', () => {

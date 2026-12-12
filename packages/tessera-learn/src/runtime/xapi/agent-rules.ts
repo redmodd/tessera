@@ -81,7 +81,7 @@ export function isBearerCredential(auth: string): boolean {
  * v1 supports Basic only. Bearer is a hard error so OAuth users see the
  * non-goal explicitly.
  */
-export function validateAuthCredential(auth: string): string | null {
+export function validateAuthCredential(auth: unknown): string | null {
   if (typeof auth !== 'string' || !auth) {
     return 'must be a non-empty string';
   }

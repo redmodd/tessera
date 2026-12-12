@@ -237,11 +237,9 @@ export class XAPIPublisher {
   // need recovery should reload the runtime.
   #authDead = false;
 
-  // Actor — object or resolver. Resolved during init and cached.
+  // Actor: object or resolver. Resolved and validated during init, then cached.
   readonly #actorValue: XAPIAgent | (() => XAPIAgent | Promise<XAPIAgent>);
   #cachedActor: XAPIAgent | null = null;
-  /** Why the actor is unusable, so post-init reads report the real cause. */
-  #actorError: string | null = null;
   #initPromise: Promise<void> | null = null;
 
   // Sequential send chain — chains promises so statements arrive at the
@@ -277,9 +275,6 @@ export class XAPIPublisher {
     this.#sessionId = opts.sessionId ?? uuidv4();
     this.#unavailableReason = opts.unavailableReason ?? null;
 
-    if (typeof this.#actorValue !== 'function') {
-      this.#cachedActor = this.#actorValue;
-    }
     // Eagerly cache static auth (including the empty-string sentinel for
     // unauthenticated requests) so the hot send path stays synchronous up
     // to fetch().
@@ -301,10 +296,10 @@ export class XAPIPublisher {
   }
 
   async #runInit(): Promise<void> {
-    let actor: unknown = this.#actorValue;
-    if (typeof this.#actorValue === 'function') {
+    let actor = this.#actorValue;
+    if (typeof actor === 'function') {
       try {
-        actor = await this.#actorValue();
+        actor = await actor();
       } catch (err) {
         throw new XAPIConfigError(
           `xapi.actor resolver threw: ${errorMessage(err)}`,
@@ -313,11 +308,9 @@ export class XAPIPublisher {
     }
     const invalid = validateAgent(actor);
     if (invalid) {
-      this.#cachedActor = null;
-      this.#actorError = joinFieldError('xapi.actor', invalid);
-      throw new XAPIConfigError(this.#actorError);
+      throw new XAPIConfigError(joinFieldError('xapi.actor', invalid));
     }
-    this.#cachedActor = actor as XAPIAgent;
+    this.#cachedActor = actor;
     // Validate static auth eagerly. An empty string means unauthenticated, so
     // only non-empty values are run through the Basic/Bearer prefix checks.
     if (typeof this.#authValue === 'string' && this.#authValue.length > 0) {
@@ -330,8 +323,7 @@ export class XAPIPublisher {
   getActor(): XAPIAgent {
     if (!this.#cachedActor) {
       throw new XAPIConfigError(
-        this.#actorError ??
-          'XAPIPublisher.getActor() called before init() resolved. Await publisher.init() before reading the actor.',
+        'XAPIPublisher.getActor() called before init() resolved. Await publisher.init() before reading the actor.',
       );
     }
     return this.#cachedActor;
