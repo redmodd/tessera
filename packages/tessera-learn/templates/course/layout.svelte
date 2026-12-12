@@ -21,7 +21,7 @@
 
   <footer>
     <button
-      class="nav-btn"
+      class="tessera-btn-secondary"
       disabled={!nav.canGoPrev}
       onclick={() => nav.prev()}
     >
@@ -41,7 +41,7 @@
   .course {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
+    min-height: 100dvh;
   }
 
   header {
@@ -81,30 +81,5 @@
     gap: var(--tessera-spacing-md);
     padding: var(--tessera-spacing-md) var(--tessera-spacing-xl);
     border-top: 1px solid var(--tessera-border);
-  }
-
-  footer button {
-    min-height: 44px;
-    padding: 0.5rem 1rem;
-  }
-
-  .nav-btn {
-    border: 1px solid var(--tessera-border);
-    border-radius: 6px;
-    background: var(--tessera-bg);
-    color: var(--tessera-text);
-    cursor: pointer;
-    transition:
-      background var(--tessera-transition-fast),
-      border-color var(--tessera-transition-fast);
-  }
-
-  .nav-btn:hover:not(:disabled) {
-    background: var(--tessera-bg-secondary);
-  }
-
-  .nav-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
   }
 </style>

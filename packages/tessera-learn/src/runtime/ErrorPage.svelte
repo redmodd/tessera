@@ -8,7 +8,5 @@
   {#if error?.message}
     <p><small>{error.message}</small></p>
   {/if}
-  <button class="tessera-btn-primary tessera-error-retry" onclick={onretry}>
-    Retry
-  </button>
+  <button class="tessera-btn-primary" onclick={onretry}> Retry </button>
 </div>

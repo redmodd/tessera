@@ -433,6 +433,15 @@ test.describe.serial('LMS round-trip — SCORM 1.2', () => {
     expect(log.some((entry) => entry[0] === 'LMSFinish')).toBe(true);
   });
 
+  test('the exit dialog locks page scroll while open', async ({ page }) => {
+    await page.goto(BASE);
+    await page.locator('.tessera-exit-btn').click();
+    await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
+
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.locator('html')).toHaveCSS('overflow', 'visible');
+  });
+
   test('Exit course button suspends, finishes once, and ends the session', async ({
     page,
   }) => {

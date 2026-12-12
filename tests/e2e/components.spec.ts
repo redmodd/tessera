@@ -264,6 +264,17 @@ test.describe('Component — RevealModal', () => {
     await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
   });
 
+  test('modal text follows the theme text color', async ({ page }) => {
+    await page.addStyleTag({
+      content: ':root { --tessera-text: rgb(1, 2, 3) }',
+    });
+    await page.locator('.tessera-reveal-trigger').click();
+    await expect(page.locator('.tessera-modal-body p').first()).toHaveCSS(
+      'color',
+      'rgb(1, 2, 3)',
+    );
+  });
+
   test('a text trigger opens the modal from the keyboard', async ({ page }) => {
     const trigger = page.getByRole('button', { name: 'Click to reveal' });
     await trigger.focus();
@@ -491,11 +502,10 @@ test.describe('Component Accessibility', () => {
 
     await page.locator('.tessera-reveal-trigger').click();
     const dialog = page.getByRole('dialog');
-    const content = page.locator('.tessera-modal-content');
     await expect(dialog).toBeVisible();
     // The fade-in animation interpolates opacity from 0→1 over 200ms; wait for
     // it to settle so axe doesn't read mid-animation colors as low-contrast.
-    await expect(content).toHaveCSS('opacity', '1');
+    await expect(dialog).toHaveCSS('opacity', '1');
 
     await expectAxeClean(
       new AxeBuilder({ page }).include('.tessera-modal-content'),

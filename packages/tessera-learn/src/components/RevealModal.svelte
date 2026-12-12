@@ -37,7 +37,7 @@
 </button>
 
 <dialog
-  class="tessera-modal"
+  class="tessera-dialog tessera-modal"
   bind:this={dialogRef}
   aria-labelledby={title ? titleId : undefined}
   aria-label={title ? undefined : 'Modal'}
@@ -62,47 +62,23 @@
 
 <style>
   @layer tessera {
-    :global(html:has(dialog.tessera-modal[open])) {
-      overflow: hidden;
-    }
-
-    .tessera-reveal-trigger {
-      padding: 0.5rem 1rem;
-      font-weight: 600;
-    }
-
     .tessera-modal {
-      border: none;
-      padding: 0;
-      background: transparent;
       max-width: 600px;
       width: 100%;
-      max-height: 80vh;
-      margin: auto;
+      max-height: 80dvh;
+      animation: tessera-modal-slide-in 200ms ease;
     }
 
     .tessera-modal::backdrop {
-      background-color: rgba(0, 0, 0, 0.5);
       animation: tessera-modal-fade-in 200ms ease;
     }
 
     .tessera-modal-content {
-      position: relative;
-      background: var(--tessera-bg);
-      border-radius: 12px;
       padding: var(--tessera-spacing-xl);
-      max-height: 80vh;
-      overflow-y: auto;
-      box-shadow: var(--tessera-shadow-lg);
-      animation: tessera-modal-slide-in 200ms ease;
     }
 
     .tessera-modal-title {
       font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--tessera-text);
-      margin-bottom: var(--tessera-spacing-md);
-      margin-top: 0;
       padding-right: var(--tessera-spacing-xl);
     }
 
@@ -116,9 +92,6 @@
       right: var(--tessera-spacing-md);
       width: 32px;
       height: 32px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       background: none;
       border: none;
       font-size: 1.125rem;
@@ -139,9 +112,6 @@
       from {
         opacity: 0;
       }
-      to {
-        opacity: 1;
-      }
     }
 
     @keyframes tessera-modal-slide-in {
@@ -149,21 +119,12 @@
         transform: translateY(10px);
         opacity: 0;
       }
-      to {
-        transform: translateY(0);
-        opacity: 1;
-      }
     }
 
     @media (max-width: 640px) {
       .tessera-modal {
-        max-height: 90vh;
-        margin-top: auto;
+        max-height: 90dvh;
         margin-bottom: 0;
-      }
-
-      .tessera-modal-content {
-        max-height: 90vh;
         border-radius: 12px 12px 0 0;
       }
     }

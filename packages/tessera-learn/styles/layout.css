@@ -4,7 +4,6 @@
     display: grid;
     grid-template-columns: var(--tessera-sidebar-width) 1fr;
     grid-template-rows: 1fr auto;
-    min-height: 100vh;
     min-height: 100dvh;
   }
 
@@ -16,7 +15,6 @@
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    height: 100vh;
     height: 100dvh;
     position: sticky;
     top: 0;
@@ -30,14 +28,11 @@
 
   .tessera-sidebar-logo {
     max-height: 48px;
-    width: auto;
     margin-bottom: var(--tessera-spacing-sm);
   }
 
   .tessera-sidebar-title {
     font-size: 1rem;
-    font-weight: 700;
-    color: var(--tessera-text);
     margin: 0;
   }
 
@@ -55,27 +50,15 @@
 
   .tessera-exit-btn {
     width: 100%;
-    justify-content: center;
   }
 
   .tessera-exit-dialog {
     max-width: 400px;
     width: calc(100% - 2 * var(--tessera-spacing-md));
-    margin: auto;
     padding: var(--tessera-spacing-xl);
-    color: var(--tessera-text);
-    background: var(--tessera-bg);
-    border: none;
-    border-radius: 12px;
-    box-shadow: var(--tessera-shadow-lg);
-  }
-
-  .tessera-exit-dialog::backdrop {
-    background-color: rgba(0, 0, 0, 0.5);
   }
 
   .tessera-exit-dialog h2 {
-    margin-top: 0;
     font-size: 1.25rem;
   }
 
@@ -131,7 +114,6 @@
     padding-left: calc(var(--tessera-spacing-lg) + var(--tessera-spacing-sm));
     font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--tessera-text);
   }
 
   /* Sidebar page link */
@@ -142,7 +124,6 @@
     padding-left: calc(var(--tessera-spacing-lg) + var(--tessera-spacing-xl));
     font-size: 0.875rem;
     color: var(--tessera-text-light);
-    text-decoration: none;
     border: none;
     background: none;
     cursor: pointer;
@@ -237,33 +218,6 @@
     border-top: 1px solid var(--tessera-border);
   }
 
-  .tessera-page-nav-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--tessera-spacing-sm);
-    padding: var(--tessera-spacing-sm) var(--tessera-spacing-md);
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--tessera-primary-on-bg, var(--tessera-primary));
-    background: none;
-    border: 1px solid var(--tessera-primary-on-bg, var(--tessera-primary));
-    border-radius: 6px;
-    cursor: pointer;
-    transition:
-      background-color var(--tessera-transition-fast),
-      color var(--tessera-transition-fast);
-  }
-
-  .tessera-page-nav-btn:hover:not(:disabled) {
-    background-color: var(--tessera-primary);
-    color: var(--tessera-on-primary);
-  }
-
-  .tessera-page-nav-btn:disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
-  }
-
   /* ---- Progress Bar ---- */
   .tessera-progress {
     position: sticky;
@@ -274,7 +228,6 @@
   }
 
   .tessera-progress-track {
-    width: 100%;
     height: 4px;
     background-color: var(--tessera-border);
     border-radius: 2px;
@@ -304,7 +257,6 @@
     z-index: 1001;
     width: 44px;
     height: 44px;
-    padding: 0;
     background-color: var(--tessera-bg);
     border: 1px solid var(--tessera-border);
     border-radius: 8px;
@@ -319,7 +271,6 @@
   }
 
   .tessera-hamburger-line {
-    display: block;
     width: 20px;
     height: 2px;
     background-color: var(--tessera-text);
@@ -355,7 +306,6 @@
 
   /* ---- Sidebar Overlay (mobile) ---- */
   .tessera-sidebar-overlay {
-    display: none;
     position: fixed;
     inset: 0;
     background-color: rgba(0, 0, 0, 0.4);
@@ -371,7 +321,6 @@
     height: 2px;
     z-index: 2000;
     pointer-events: none;
-    background-color: transparent;
   }
 
   .tessera-loading-bar-fill {
@@ -407,37 +356,73 @@
   }
 
   /* ---- Buttons ---- */
+  .tessera-btn-primary,
+  .tessera-btn-secondary,
+  .tessera-page-nav-btn {
+    padding: var(--tessera-spacing-sm) var(--tessera-spacing-md);
+    font-size: 0.875rem;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+    min-height: 44px;
+    transition:
+      background-color var(--tessera-transition-fast),
+      color var(--tessera-transition-fast),
+      opacity var(--tessera-transition-fast);
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+  }
+
   .tessera-btn-primary {
     background-color: var(--tessera-primary);
     color: var(--tessera-on-primary);
     border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    min-height: 44px;
-    font-family: var(--tessera-font-family);
-    transition:
-      background-color var(--tessera-transition-fast),
-      opacity var(--tessera-transition-fast);
   }
 
   .tessera-btn-primary:hover:not(:disabled) {
     background-color: var(--tessera-primary-hover);
   }
 
-  .tessera-btn-primary:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
+  .tessera-btn-secondary {
+    background-color: var(--tessera-bg-secondary);
+    color: var(--tessera-text);
+    border: 1px solid var(--tessera-border);
   }
 
-  .tessera-question-review {
-    margin-top: var(--tessera-spacing-md);
+  .tessera-btn-secondary:hover:not(:disabled) {
+    background-color: var(--tessera-border);
   }
 
-  .tessera-question-submit {
-    margin-top: var(--tessera-spacing-md);
-    padding: 0.5rem 1rem;
-    font-size: 0.875rem;
-    font-weight: 600;
+  .tessera-page-nav-btn {
+    color: var(--tessera-primary-on-bg, var(--tessera-primary));
+    background: none;
+    border: 1px solid var(--tessera-primary-on-bg, var(--tessera-primary));
+  }
+
+  .tessera-page-nav-btn:hover:not(:disabled) {
+    background-color: var(--tessera-primary);
+    color: var(--tessera-on-primary);
+  }
+
+  /* ---- Dialogs ---- */
+  .tessera-dialog {
+    margin: auto;
+    color: var(--tessera-text);
+    background-color: var(--tessera-bg);
+    border: none;
+    border-radius: 12px;
+    box-shadow: var(--tessera-shadow-lg);
+  }
+
+  .tessera-dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.5);
+  }
+
+  html:has(.tessera-dialog[open]) {
+    overflow: hidden;
   }
 
   /* ---- Error Page / Launch Error / Session Ended ---- */
@@ -466,15 +451,6 @@
     margin-bottom: var(--tessera-spacing-sm);
   }
 
-  .tessera-error-retry {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--tessera-spacing-sm);
-    padding: var(--tessera-spacing-sm) var(--tessera-spacing-lg);
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
-
   /* ---- Responsive: Tablet (max-width: 1024px) ---- */
   @media (max-width: 1024px) {
     .tessera-app {
@@ -484,8 +460,6 @@
     .tessera-sidebar {
       position: fixed;
       left: 0;
-      top: 0;
-      bottom: 0;
       width: var(--tessera-sidebar-width);
       z-index: 1000;
       transform: translateX(-100%);
@@ -499,10 +473,6 @@
       transform: translateX(0);
       visibility: visible;
       transition: transform var(--tessera-transition-normal);
-    }
-
-    .tessera-sidebar-overlay.visible {
-      display: block;
     }
 
     .tessera-hamburger {
@@ -533,9 +503,9 @@
       padding: var(--tessera-spacing-md);
     }
 
-    .tessera-page-nav-btn {
+    .tessera-page-nav-btn,
+    .tessera-exit-dialog-actions button {
       flex: 1;
-      justify-content: center;
       padding: var(--tessera-spacing-md);
       font-size: 1rem;
     }

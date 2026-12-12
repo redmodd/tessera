@@ -149,6 +149,11 @@
 
 <style>
   @layer tessera {
+    .tessera-question-review,
+    .tessera-question-submit {
+      margin-top: var(--tessera-spacing-md);
+    }
+
     .tessera-question-result {
       display: flex;
       align-items: center;
