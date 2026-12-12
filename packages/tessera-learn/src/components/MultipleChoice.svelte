@@ -48,11 +48,6 @@
     }),
   );
 
-  function handleSelect(optIndex) {
-    selectedOption = optIndex;
-    q.setAnswer(optIndex);
-  }
-
   // Enter picks the focused option as Space does, matching screen reader
   // browse modes that activate a radio on Enter.
   function selectOnEnter(e) {
@@ -91,9 +86,9 @@
           id={optionId}
           name={groupId}
           value={i}
-          checked={isSelected}
+          bind:group={selectedOption}
           disabled={q.locked}
-          onchange={() => handleSelect(i)}
+          onchange={() => q.setAnswer(i)}
           onkeydown={selectOnEnter}
         />
         <span class="tessera-mc-radio-custom"></span>
@@ -253,12 +248,6 @@
       outline: var(--tessera-focus-outline);
       outline-offset: 2px;
       box-shadow: var(--tessera-focus-halo);
-    }
-
-    @media (max-width: 640px) {
-      .tessera-mc-option {
-        padding: var(--tessera-spacing-md);
-      }
     }
   }
 </style>

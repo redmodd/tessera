@@ -58,10 +58,7 @@
         const left = indexOptions(items);
         return {
           type: 'matching',
-          response: [...placements.entries()].map(([i, t]) => [
-            String(i),
-            String(t),
-          ]),
+          response: [...placements].map(([i, t]) => [String(i), String(t)]),
           correct: left.map(({ id }, i) => [id, String(correct[i])]),
           optionPairs: {
             left,
@@ -95,7 +92,6 @@
   }
 
   async function returnCard(itemIdx) {
-    if (q.locked) return;
     placements.delete(itemIdx);
     queue = [itemIdx, ...queue];
     cardSelected = false;
@@ -133,8 +129,7 @@
 
   function onDrop(e, targetIdx) {
     e.preventDefault();
-    isDragging = false;
-    dragOver = null;
+    onDragEnd();
     placeCard(targetIdx);
   }
 </script>
@@ -195,11 +190,7 @@
 
   <!-- Drop targets. WebKit drops list semantics under list-style: none, so
        the role stays explicit. -->
-  <ul
-    class="tessera-sorting-targets"
-    class:targets-active={cardSelected && !q.locked}
-    role="list"
-  >
+  <ul class="tessera-sorting-targets" role="list">
     {#each targets as targetLabel, targetIdx (targetIdx)}
       {@const targetItems = [...placements].filter(([, t]) => t === targetIdx)}
       <li
@@ -566,7 +557,6 @@
       }
 
       .tessera-sorting-card {
-        min-width: 140px;
         font-size: 0.9375rem;
       }
     }
