@@ -282,12 +282,17 @@ describe('Matching accessible names', () => {
 
 type Widget = ReturnType<typeof mountWidget>;
 
-function submitFillIn({ target, button, click }: Widget, text: string) {
+function typeFillIn({ target }: Widget, text: string) {
   const input = target.querySelector('input')!;
   input.value = text;
   input.dispatchEvent(new Event('input', { bubbles: true }));
   flushSync();
-  click(button('Submit'));
+  return input;
+}
+
+function submitFillIn(widget: Widget, text: string) {
+  typeFillIn(widget, text);
+  widget.click(widget.button('Submit'));
 }
 
 function submitOption({ target, button, click }: Widget, index: number) {
@@ -352,6 +357,37 @@ describe('standalone feedback', () => {
     expect(label).toContain('The sky is blue.');
     expect(label).not.toContain('Try again');
   });
+
+  it.each([
+    ['still composing', { isComposing: true }],
+    ['Safari, composition already ended', { keyCode: 229 }],
+  ])(
+    'submits FillInTheBlank on Enter, but not on the Enter that confirms input method text (%s)',
+    (_, confirm) => {
+      const widget = mountWidget(FillInTheBlank, { answers: '水' });
+      const input = typeFillIn(widget, '水');
+      const pressEnter = (init: KeyboardEventInit) => {
+        input.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'Enter',
+            bubbles: true,
+            ...init,
+          }),
+        );
+        flushSync();
+      };
+
+      pressEnter(confirm);
+      expect(input.disabled).toBe(false);
+      expect(input.value).toBe('水');
+
+      pressEnter({ keyCode: 13 });
+      expect(input.disabled).toBe(true);
+      expect(
+        widget.target.querySelector('.tessera-question-result')?.textContent,
+      ).toContain('Correct');
+    },
+  );
 
   it('selects a MultipleChoice option without submitting it', () => {
     const { target, button } = mountWidget(MultipleChoice, {
