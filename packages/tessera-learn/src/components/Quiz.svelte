@@ -363,12 +363,6 @@
       border-top: 1px solid var(--tessera-border);
     }
 
-    .tessera-quiz-btn {
-      padding: 0.625rem 1.25rem;
-      font-size: 0.9375rem;
-      font-weight: 500;
-    }
-
     .tessera-quiz-results {
       text-align: center;
       padding: var(--tessera-spacing-xl);

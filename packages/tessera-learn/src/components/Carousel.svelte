@@ -239,9 +239,7 @@
       border: 1px solid var(--tessera-border);
       border-radius: 50%;
       cursor: pointer;
-      transition:
-        background-color var(--tessera-transition-fast),
-        color var(--tessera-transition-fast);
+      transition: background-color var(--tessera-transition-fast);
     }
 
     .tessera-carousel-arrow:hover:not([aria-disabled='true']) {
