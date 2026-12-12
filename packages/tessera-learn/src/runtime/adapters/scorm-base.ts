@@ -125,7 +125,6 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
   async init(): Promise<void> {
     const initialized = await withRetry(
       () => this.dialect.initialize(this.api),
-      undefined,
       this.errorReporter,
       'Initialize',
     );
