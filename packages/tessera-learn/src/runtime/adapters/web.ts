@@ -12,15 +12,14 @@ export class WebAdapter extends BaseAdapter {
   #storageKey: string;
   override readonly connected = false;
 
-  constructor(config: CourseConfig, manifest?: Manifest) {
+  constructor(config: CourseConfig, manifest: Manifest) {
     super();
     const base = courseIdentity(config) || 'tessera-course';
     // Fingerprint in the key invalidates web resume on a structure change (a
     // changed key misses, so getState() returns null). LMS adapters can't key
     // their storage, so they rely on SavedState.f + shouldRestore instead. Keep
     // both: neither mechanism covers the other's adapters.
-    const fp = manifest ? structureFingerprint(manifest) : '';
-    this.#storageKey = `tessera-${base}${fp ? `-${fp}` : ''}`;
+    this.#storageKey = `tessera-${base}-${structureFingerprint(manifest)}`;
   }
 
   async init(): Promise<void> {

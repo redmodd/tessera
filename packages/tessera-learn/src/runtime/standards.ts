@@ -25,7 +25,6 @@ interface ProfileShape {
   packaged: boolean;
   hasLaunchLRS: boolean;
   derivesLearnerActor: boolean;
-  warnLabel?: string;
   missingDetail?: string;
   learnerIdField?: string;
   learnerNameField?: string;
@@ -47,7 +46,6 @@ export const STANDARDS = {
     packaged: true,
     hasLaunchLRS: false,
     derivesLearnerActor: true,
-    warnLabel: 'SCORM 1.2 API',
     missingDetail:
       'no SCORM 1.2 API object found in the parent chain of window, window.opener, or window.top.opener.',
     learnerIdField: 'cmi.core.student_id',
@@ -61,7 +59,6 @@ export const STANDARDS = {
     packaged: true,
     hasLaunchLRS: false,
     derivesLearnerActor: true,
-    warnLabel: 'SCORM 2004 API',
     missingDetail:
       'no SCORM 2004 API object found in the parent chain of window, window.opener, or window.top.opener.',
     learnerIdField: 'cmi.learner_id',
@@ -75,7 +72,6 @@ export const STANDARDS = {
     packaged: true,
     hasLaunchLRS: true,
     derivesLearnerActor: false,
-    warnLabel: 'cmi5 launch parameters',
     missingDetail:
       'one or more cmi5 launch parameters (fetch / endpoint / activityId / actor) are missing from the URL.',
     interactionFormat: XAPI_INTERACTION_FORMAT,
@@ -86,7 +82,6 @@ export const STANDARDS = {
     packaged: true,
     hasLaunchLRS: true,
     derivesLearnerActor: false,
-    warnLabel: 'xAPI launch parameters',
     missingDetail:
       'one or more xAPI launch parameters (endpoint / auth / actor / activity_id) are missing from the URL.',
     interactionFormat: XAPI_INTERACTION_FORMAT,

@@ -17,30 +17,11 @@ const CMI5_CATEGORY_CMI5 = 'https://w3id.org/xapi/cmi5/context/categories/cmi5';
 const CMI5_CATEGORY_MOVEON =
   'https://w3id.org/xapi/cmi5/context/categories/moveon';
 
-/** cmi5 §10.2.2 — launch mode dictates which Defined Statements the AU may emit. */
-export type CMI5LaunchMode = 'Normal' | 'Browse' | 'Review';
-const VALID_LAUNCH_MODE: ReadonlySet<CMI5LaunchMode> = new Set([
-  'Normal',
-  'Browse',
-  'Review',
-]);
-
 /** State doc id (cmi5 §10) the LMS pre-populates with launch metadata. */
 const LMS_LAUNCH_DATA_STATE_ID = 'LMS.LaunchData';
 
 /** Agent Profile id (cmi5 §11) where the LMS stores learner preferences. */
 const CMI5_LEARNER_PREFS_PROFILE_ID = 'cmi5LearnerPreferences';
-
-/** cmi5 §10 `LMS.LaunchData` document. `contextTemplate` is the base context for every statement to the LMS (§10.2.1). */
-interface CMI5LaunchData {
-  contextTemplate?: unknown;
-  launchMode?: CMI5LaunchMode;
-  launchMethod?: 'OwnWindow' | 'AnyWindow';
-  returnURL?: string;
-  masteryScore?: number;
-  entitlementKey?: Record<string, string>;
-  [k: string]: unknown;
-}
 
 const STRING_CONTEXT_KEYS = new Set([
   'registration',
@@ -87,7 +68,7 @@ function readContextTemplate(raw: unknown): XAPIContext | undefined {
  */
 export class CMI5Adapter extends BaseXAPILaunchAdapter {
   /** cmi5 §10.2.2 — Browse/Review forbid every Defined Statement except Initialized/Terminated. */
-  #launchMode: CMI5LaunchMode = 'Normal';
+  #restricted = false;
   #heldFailed = false;
 
   protected readonly logName = 'cmi5';
@@ -96,8 +77,8 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
   protected readonly authParam = 'fetch';
   protected readonly credentialLabel = 'fetch token';
 
-  // The cmi5 fetch URL is single-use (§6.2), so a failed token request fails
-  // the launch instead of retrying.
+  // The cmi5 fetch URL is single-use (§8.2.3.1), so a failed token request
+  // fails the launch instead of retrying.
   protected async resolveAuth(fetchUrl: string): Promise<string> {
     let resp: Response;
     try {
@@ -114,43 +95,35 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
       );
     }
     const text = (await resp.text()).trim();
-    // cmi5 §11.2 — response is `{"auth-token": "..."}`. Some
+    // cmi5 §8.2.1 — response is `{"auth-token": "..."}`. Some
     // non-conformant LMSes return bare text with an `auth-token=`
     // prefix, so we fall back to that. The token value is the literal
     // Basic credential (already base64); we don't re-encode.
-    let token = '';
+    let token: string;
     if (text.startsWith('{')) {
-      let parsed: unknown;
+      let body: Record<string, unknown> = {};
       try {
-        parsed = JSON.parse(text);
+        body = JSON.parse(text);
       } catch {
-        parsed = undefined;
+        // Malformed JSON has no auth-token either, so it throws below.
       }
-      if (parsed && typeof parsed === 'object') {
-        const obj = parsed as Record<string, unknown>;
-        if (typeof obj['auth-token'] === 'string') {
-          token = (obj['auth-token'] as string).trim();
-        } else {
-          const code =
-            typeof obj['error-code'] === 'string'
-              ? obj['error-code']
-              : undefined;
-          const errText =
-            typeof obj['error-text'] === 'string'
-              ? obj['error-text']
-              : undefined;
-          const detail =
-            code !== undefined || errText !== undefined
-              ? ` (error-code=${code ?? 'unknown'}${errText ? `: ${errText}` : ''})`
-              : '';
-          throw new Error(
-            `Tessera cmi5: fetch URL returned a JSON response without an 'auth-token' field${detail}. ` +
-              'The cmi5 fetch URL is single-use (§8.2.3.1); reload from the LMS to obtain a fresh launch.',
-          );
-        }
+      const {
+        'auth-token': authToken,
+        'error-code': code,
+        'error-text': errText,
+      } = body;
+      if (typeof authToken !== 'string') {
+        const detail =
+          code || errText
+            ? ` (error-code=${code ?? 'unknown'}${errText ? `: ${errText}` : ''})`
+            : '';
+        throw new Error(
+          `Tessera cmi5: fetch URL returned a JSON response without an 'auth-token' field${detail}. ` +
+            'The cmi5 fetch URL is single-use (§8.2.3.1); reload from the LMS to obtain a fresh launch.',
+        );
       }
-    }
-    if (!token) {
+      token = authToken.trim();
+    } else {
       token = text.replace(/^auth-token=/, '').trim();
     }
     if (!token) {
@@ -177,13 +150,8 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
       this.#fetchLearnerPreferences(),
     ]);
     if (launchData) {
-      if (
-        typeof launchData.launchMode === 'string' &&
-        VALID_LAUNCH_MODE.has(launchData.launchMode)
-      ) {
-        this.#launchMode = launchData.launchMode;
-      }
-      const { returnURL } = launchData;
+      const { launchMode, returnURL } = launchData;
+      this.#restricted = launchMode === 'Browse' || launchMode === 'Review';
       if (typeof returnURL === 'string' && httpOrigin(returnURL)) {
         this.returnURL = returnURL;
       } else if (returnURL) {
@@ -246,9 +214,8 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
     return this.sessionSeconds;
   }
 
-  /** cmi5 §10.2.2 — Browse/Review forbid Completed/Passed/Failed. */
   protected override isDefinedStatementAllowed(): boolean {
-    return this.#launchMode === 'Normal';
+    return !this.#restricted;
   }
 
   /**
@@ -309,12 +276,12 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
   }
 
   /** GET the cmi5 §10 `LMS.LaunchData` document. Null if absent — strict LRSes will then reject Defined Statements. */
-  async #fetchLaunchData(): Promise<CMI5LaunchData | null> {
+  async #fetchLaunchData(): Promise<Record<string, unknown> | null> {
     try {
       const url = this.buildStateUrl(LMS_LAUNCH_DATA_STATE_ID);
       const resp = await this.xapiFetch(url, { method: 'GET' });
       if (resp.ok) {
-        return (await resp.json()) as CMI5LaunchData;
+        return await resp.json();
       }
       console.warn(
         `Tessera cmi5: LMS.LaunchData State GET returned ${resp.status}; ` +
@@ -330,9 +297,9 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
   }
 
   /**
-   * GET cmi5 §11.1 Learner Preferences. The GET itself is the §11
-   * obligation (it must precede Initialized); the response body is not
-   * consumed. 404 is normal (no prefs set).
+   * GET cmi5 §11 Learner Preferences. The GET itself is the obligation (it
+   * must precede Initialized); the response body is not consumed. 404 is
+   * normal (no prefs set).
    */
   async #fetchLearnerPreferences(): Promise<void> {
     try {
@@ -350,3 +317,5 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
     }
   }
 }
+
+export { CMI5Adapter as Adapter };

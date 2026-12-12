@@ -11,6 +11,7 @@ import {
   CMI5_LAUNCH,
   cmi5Fetch,
   createConfig,
+  manifestOf,
   postedStatements,
   requests,
   respond,
@@ -30,6 +31,9 @@ const sendOnce = (client: XAPIClient) =>
 function cmi5Config(xapi: CourseConfig['xapi']): CourseConfig {
   return createConfig({ export: { standard: 'cmi5' }, xapi });
 }
+
+const buildDevFallbackClient = (config: CourseConfig) =>
+  buildXAPIClient(config, new WebAdapter(config, manifestOf('intro')));
 
 async function initCMI5Adapter() {
   const adapter = new CMI5Adapter(createConfig());
@@ -212,7 +216,7 @@ describe('buildXAPIClient — cmi5 custom xAPI integration', () => {
 
     const config = cmi5Config({ endpoint: 'lms' });
 
-    const client = await buildXAPIClient(config, new WebAdapter(config));
+    const client = await buildDevFallbackClient(config);
     expect(client).not.toBeNull();
 
     // sendStatement is Promise.all-fail-fast — the whole call rejects.
@@ -231,7 +235,7 @@ describe('buildXAPIClient — cmi5 custom xAPI integration', () => {
       activityId: 'https://example.com/course/analytics',
     });
 
-    const client = await buildXAPIClient(config, new WebAdapter(config));
+    const client = await buildDevFallbackClient(config);
     await expect(sendOnce(client!)).rejects.toThrow(
       /cmi5 launch parameters \(fetch \/ endpoint \/ activityId \/ actor\) are missing/,
     );
@@ -292,7 +296,7 @@ describe('buildXAPIClient — plain xAPI launch integration', () => {
       xapi: { endpoint: 'lms' },
     });
 
-    const client = await buildXAPIClient(config, new WebAdapter(config));
+    const client = await buildDevFallbackClient(config);
     expect(client).not.toBeNull();
 
     await expect(sendOnce(client!)).rejects.toThrow(
@@ -342,7 +346,7 @@ describe('buildXAPIClient — SCORM explicit destination', () => {
 
   it('dev fallback: rejects sends because no SCORM API was found', async () => {
     const config = scormConfig();
-    const client = await buildXAPIClient(config, new WebAdapter(config));
+    const client = await buildDevFallbackClient(config);
     await expect(sendOnce(client!)).rejects.toThrow(
       /no SCORM 1.2 API object found/,
     );

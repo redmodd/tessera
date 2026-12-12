@@ -457,7 +457,9 @@ describe('export packaging gate', () => {
     const { entry, exporter, validation, get } = buildPlugins();
     writeConfigSource(editedConfig);
     const load = (name: string) => loadModule(get(name));
-    expect(load('tessera:adapter')).toContain('SCORM12Adapter');
+    expect(load('tessera:adapter')).toContain(
+      'tessera-learn/runtime/adapters/scorm12.js',
+    );
     expect(load('tessera:config')).toContain('"title":"Validated"');
     expect(load('tessera:config')).toContain('"standard":"scorm12"');
     expect(load('tessera:xapi-setup')).toContain('return null');

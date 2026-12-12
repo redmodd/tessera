@@ -1,40 +1,28 @@
 import { test, expect } from '@playwright/test';
-import { execFile } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { variantDir, viteBin } from './global-setup.js';
+import { variantDir } from './global-setup.js';
+import {
+  startPreview,
+  waitForServer,
+  waitForTesseraContent,
+} from './helpers.js';
 
 test.describe('Export — Serve Built Output', () => {
   test('built dist/ serves and course loads with navigation', async ({
     page,
   }) => {
-    const webDir = variantDir('free', 'web');
-
-    // Start vite preview, capture the child process
-    const previewProcess = execFile(
-      viteBin('free'),
-      ['preview', webDir, '--port', '5190', '--strictPort'],
-      { cwd: webDir, env: { ...process.env, TESSERA_STANDARD: '' } },
-    );
-
+    const port = 5190;
+    const url = `http://localhost:${port}`;
+    const preview = startPreview('free', 'web', port);
     try {
-      // Poll until server is ready (up to 10s)
-      let ready = false;
-      for (let i = 0; i < 20; i++) {
-        try {
-          await page.goto('http://localhost:5190', { timeout: 2000 });
-          ready = true;
-          break;
-        } catch {
-          await new Promise((r) => setTimeout(r, 500));
-        }
-      }
-      expect(ready).toBe(true);
-
-      await page.waitForSelector('.tessera-content', { timeout: 10000 });
+      await waitForServer(page, url);
+      await page.goto(url);
+      await waitForTesseraContent(page);
 
       // Course content loads
-      await expect(page.locator('.tessera-content h1')).toBeVisible();
+      const heading = page.locator('.tessera-content h1');
+      await expect(heading).toContainText('Welcome');
 
       // Sidebar present
       await expect(page.locator('.tessera-sidebar')).toBeVisible();
@@ -48,10 +36,9 @@ test.describe('Export — Serve Built Output', () => {
       });
       await expect(nextBtn).toBeEnabled();
       await nextBtn.click();
-      // `expect` polls — no need to sleep before asserting visibility.
-      await expect(page.locator('.tessera-content')).toBeVisible();
+      await expect(heading).toHaveText('Course Objectives');
     } finally {
-      previewProcess.kill('SIGTERM');
+      preview.kill('SIGTERM');
     }
   });
 });
@@ -94,4 +81,29 @@ test.describe('Export — LMS packages', () => {
     expect(xml).toContain('tincan.xsd');
     expect(xml).toContain('E2E Test Course');
   });
+
+  for (const { standard, name, port } of [
+    { standard: 'scorm12', name: 'SCORM 1.2', port: 5196 },
+    { standard: 'scorm2004', name: 'SCORM 2004', port: 5197 },
+    { standard: 'cmi5', name: 'cmi5', port: 5198 },
+    { standard: 'xapi', name: 'xAPI 1.0.3', port: 5199 },
+  ] as const) {
+    test(`${name} build opened outside an LMS fails with an error`, async ({
+      page,
+    }) => {
+      const url = `http://localhost:${port}`;
+      const preview = startPreview('free', standard, port);
+      try {
+        await waitForServer(page, url);
+        const pageError = page.waitForEvent('pageerror');
+        await page.goto(url);
+        expect((await pageError).message).toContain(
+          `this course is configured for ${name} but`,
+        );
+        await expect(page.locator('.tessera-content')).toHaveCount(0);
+      } finally {
+        preview.kill('SIGTERM');
+      }
+    });
+  }
 });

@@ -25,7 +25,7 @@
 
   const config = $state(rawConfig);
 
-  const adapter = createAdapter(config, { manifest });
+  const adapter = createAdapter(config, manifest);
 
   // ---- State classes ----
   // The Tier-2 auditor appends ?__tessera_audit to unlock navigation so it can

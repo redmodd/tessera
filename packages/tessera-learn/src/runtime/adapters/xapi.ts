@@ -39,3 +39,5 @@ export class XAPIAdapter extends BaseXAPILaunchAdapter {
     return { activityDefinition: this.#activityDefinition };
   }
 }
+
+export { XAPIAdapter as Adapter };

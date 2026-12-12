@@ -1,60 +1,38 @@
 import type { CourseConfig, Manifest } from '../types.js';
 import type { BaseAdapter } from './base.js';
 import { WebAdapter } from './web.js';
-import { SCORM12Adapter } from './scorm12.js';
-import { SCORM2004Adapter } from './scorm2004.js';
-import { CMI5Adapter } from './cmi5.js';
-import { XAPIAdapter } from './xapi.js';
-import { LMSAdapterError, missingApiError } from './lms-error.js';
+import { Adapter as scorm12 } from './scorm12.js';
+import { Adapter as scorm2004 } from './scorm2004.js';
+import { Adapter as cmi5 } from './cmi5.js';
+import { Adapter as xapi } from './xapi.js';
 import { standardProfile, type LMSStandard } from '../standards.js';
-
-export { LMSAdapterError, missingApiError };
-
-export interface CreateAdapterOptions {
-  /**
-   * When true, a missing LMS API falls back to `WebAdapter` with a console
-   * warning instead of throwing. Defaults to Vite's `import.meta.env.DEV`,
-   * so dev builds stay forgiving and production builds fail loud.
-   */
-  allowFallback?: boolean;
-  /** Course manifest — lets the WebAdapter fingerprint its page structure into the storage key. */
-  manifest?: Manifest;
-}
 
 const LMS_ADAPTERS: Record<
   LMSStandard,
   { connect(config: CourseConfig): BaseAdapter | null }
 > = {
-  scorm12: SCORM12Adapter,
-  scorm2004: SCORM2004Adapter,
-  cmi5: CMI5Adapter,
-  xapi: XAPIAdapter,
+  scorm12,
+  scorm2004,
+  cmi5,
+  xapi,
 };
 
 /**
- * Select the appropriate persistence adapter based on course config.
- *
- * In production builds, a course exported to any packaged standard throws
- * `LMSAdapterError` if the matching LMS runtime isn't reachable. We fail
- * loud so a misconfigured launch is visible immediately rather than
- * silently losing tracking to localStorage.
- *
- * In dev mode, missing APIs warn and fall back to `WebAdapter` so authors
- * can still iterate locally.
+ * The dev server's adapter selector. A missing LMS API warns and falls back to
+ * `WebAdapter` so authors can iterate locally. Builds generate their own
+ * `createAdapter` (`tessera:adapter` in the plugin), which throws instead.
  */
 export function createAdapter(
   config: CourseConfig,
-  options: CreateAdapterOptions = {},
+  manifest: Manifest,
 ): BaseAdapter {
-  const allowFallback = options.allowFallback ?? import.meta.env?.DEV === true;
   const profile = standardProfile(config.export?.standard);
   if (profile?.packaged) {
     const adapter = LMS_ADAPTERS[profile.id].connect(config);
     if (adapter) return adapter;
-    if (!allowFallback) throw missingApiError(profile.id);
     console.warn(
-      `Tessera (dev): ${profile.warnLabel} not found — falling back to localStorage`,
+      `Tessera (dev): ${profile.missingDetail} Falling back to localStorage.`,
     );
   }
-  return new WebAdapter(config, options.manifest);
+  return new WebAdapter(config, manifest);
 }

@@ -10,13 +10,7 @@ import {
 } from 'node:fs';
 import { resolve } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
-import {
-  LMS_BUILD,
-  generateCMI5Xml,
-  generateTincanXml,
-  createZip,
-  runExport,
-} from '../src/plugin/export.js';
+import { LMS_MANIFESTS, createZip, runExport } from '../src/plugin/export.js';
 import { mergeCourseConfig } from '../src/plugin/index.js';
 import { STANDARDS } from '../src/runtime/standards.js';
 import { tempDir } from './helpers.js';
@@ -47,7 +41,7 @@ const scormXml = (
   standard: 'scorm12' | 'scorm2004',
   config: Parameters<typeof mergeCourseConfig>[0],
 ) =>
-  LMS_BUILD[standard].generate(
+  LMS_MANIFESTS[standard].generate(
     mergeCourseConfig(config),
     createDistDir(testRoot),
     false,
@@ -229,11 +223,16 @@ describe('SCORM 2004 manifest', () => {
 
 // ---- CMI5 XML ----
 
-describe('generateCMI5Xml', () => {
+describe('cmi5 manifest', () => {
   const cmi5Xml = (
     config: Parameters<typeof mergeCourseConfig>[0],
     hasRequiredGradedPage = true,
-  ) => generateCMI5Xml(mergeCourseConfig(config), hasRequiredGradedPage);
+  ) =>
+    LMS_MANIFESTS.cmi5.generate(
+      mergeCourseConfig(config),
+      testRoot,
+      hasRequiredGradedPage,
+    );
 
   it('generates valid XML with course structure', () => {
     const xml = cmi5Xml({
@@ -411,9 +410,9 @@ describe('generateCMI5Xml', () => {
   });
 });
 
-describe('generateTincanXml', () => {
+describe('xAPI manifest', () => {
   const tincanXml = (config: Parameters<typeof mergeCourseConfig>[0]) =>
-    generateTincanXml(mergeCourseConfig(config));
+    LMS_MANIFESTS.xapi.generate(mergeCourseConfig(config), testRoot, false);
 
   it('tags the name, description and launch with the course language', () => {
     const xml = tincanXml({
