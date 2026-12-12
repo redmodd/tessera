@@ -49,6 +49,7 @@
   );
 
   function handleSelect(optIndex) {
+    // A focused radio can still get keydown after it is disabled.
     if (q.locked) return;
     selectedOption = optIndex;
     q.setAnswer(optIndex);
@@ -62,13 +63,9 @@
     handleSelect(optIndex);
   }
 
-  function isCorrectOption(optIndex) {
-    return optIndex === correct;
-  }
-
   function getOptionClass(optIndex) {
     if (!q.feedbackVisible) return '';
-    if (isCorrectOption(optIndex)) return 'correct';
+    if (optIndex === correct) return 'correct';
     if (optIndex === selectedOption) return 'incorrect';
     return '';
   }

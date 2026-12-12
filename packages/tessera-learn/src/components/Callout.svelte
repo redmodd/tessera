@@ -8,27 +8,21 @@
    */
   let { type = 'info', children } = $props();
 
-  const icons = {
-    info: 'ℹ️',
-    warning: '⚠️',
-    tip: '💡',
-    important: '❗',
+  const variants = {
+    info: { icon: 'ℹ️', label: 'Information' },
+    warning: { icon: '⚠️', label: 'Warning' },
+    tip: { icon: '💡', label: 'Tip' },
+    important: { icon: '❗', label: 'Important' },
   };
-
-  const labels = {
-    info: 'Information',
-    warning: 'Warning',
-    tip: 'Tip',
-    important: 'Important',
-  };
+  const variant = $derived(variants[type]);
 </script>
 
 <div
   class="tessera-callout tessera-callout-{type}"
   role="note"
-  aria-label={labels[type]}
+  aria-label={variant?.label}
 >
-  <span class="tessera-callout-icon" aria-hidden="true">{icons[type]}</span>
+  <span class="tessera-callout-icon" aria-hidden="true">{variant?.icon}</span>
   <div class="tessera-callout-content">
     {@render children?.()}
   </div>

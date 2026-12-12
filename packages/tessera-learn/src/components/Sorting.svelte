@@ -86,14 +86,6 @@
 
   let currentItemIdx = $derived(queue.length > 0 ? queue[0] : null);
 
-  function getItemsForTarget(targetIdx) {
-    const result = [];
-    for (const [itemIdx, tIdx] of placements) {
-      if (tIdx === targetIdx) result.push(itemIdx);
-    }
-    return result;
-  }
-
   function isCorrectPlacement(itemIdx) {
     return placements.get(itemIdx) === correct[itemIdx];
   }
@@ -214,7 +206,9 @@
     role="list"
   >
     {#each targets as targetLabel, targetIdx (targetIdx)}
-      {@const targetItems = getItemsForTarget(targetIdx)}
+      {@const targetItems = [...placements.keys()].filter(
+        (itemIdx) => placements.get(itemIdx) === targetIdx,
+      )}
       <li
         class="tessera-sorting-target"
         class:drag-over={dragOver === targetIdx}

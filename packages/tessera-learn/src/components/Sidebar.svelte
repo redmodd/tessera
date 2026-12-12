@@ -1,6 +1,7 @@
 <script>
   import { SvelteSet } from 'svelte/reactivity';
   import { useCourse, useNavigation } from '../runtime/hooks.svelte.js';
+  import Chevron from './Chevron.svelte';
 
   /** @type {{ onclose?: () => void }} */
   let { onclose } = $props();
@@ -40,17 +41,12 @@
         aria-expanded={!collapsedSections.has(section.slug)}
       >
         <span>{section.title}</span>
-        <svg
-          class="tessera-nav-section-chevron"
-          class:collapsed={collapsedSections.has(section.slug)}
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          aria-hidden="true"
-        >
-          <path d="M4 6l4 4 4-4" />
-        </svg>
+        <Chevron
+          class={[
+            'tessera-nav-section-chevron',
+            { collapsed: collapsedSections.has(section.slug) },
+          ]}
+        />
       </button>
 
       {#if !collapsedSections.has(section.slug)}
@@ -62,7 +58,6 @@
             {@const locked = !nav.canAccessIndex(page.index)}
             <button
               class="tessera-nav-page"
-              class:locked
               aria-current={page.index === nav.currentPageIndex
                 ? 'page'
                 : undefined}

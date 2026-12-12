@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { findComponents, isLiteralTrue } from '../ast.js';
-import { isVideoEmbed } from '../../components/video-embed.js';
+import { resolveVideoEmbedUrl } from '../../components/video-embed.js';
 import { A11Y_IDS } from './a11y.js';
 import { formatValue, type Diagnostics } from './diagnostics.js';
 
@@ -65,7 +65,8 @@ export function validateMediaComponents(content: string, d: Diagnostics): void {
         : src?.kind === 'template'
           ? src.raw
           : undefined;
-    const isEmbed = srcText !== undefined && isVideoEmbed(srcText);
+    const isEmbed =
+      srcText !== undefined && resolveVideoEmbedUrl(srcText) !== null;
     const hasTranscript = props.has('transcript');
     if (name === 'Video' && isEmbed && !hasTranscript) {
       d.warn(

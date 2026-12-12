@@ -1,6 +1,6 @@
 <script>
   import ResultIcon from './ResultIcon.svelte';
-  let { message = 'You already got this one right — click Next to continue.' } =
+  let { message = 'You already got this one right. Click Next to continue.' } =
     $props();
 </script>
 
