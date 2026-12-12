@@ -200,8 +200,9 @@ ${fileElements}
 </manifest>`;
   };
 
-export function generateCMI5Xml(
+function generateCMI5Xml(
   config: ExportConfig,
+  _outDir: string,
   hasRequiredGradedPage: boolean,
 ): string {
   const title = escapeXml(config.title);
@@ -241,7 +242,7 @@ export function generateCMI5Xml(
 </courseStructure>`;
 }
 
-export function generateTincanXml(config: ExportConfig): string {
+function generateTincanXml(config: ExportConfig): string {
   const title = escapeXml(config.title);
   const description = escapeXml(config.description || '');
   const lang = config.language;
@@ -373,8 +374,7 @@ export const LMS_MANIFESTS: Record<
   },
   cmi5: {
     manifestFile: 'cmi5.xml',
-    generate: (config, _outDir, hasRequiredGradedPage) =>
-      generateCMI5Xml(config, hasRequiredGradedPage),
+    generate: generateCMI5Xml,
   },
   xapi: {
     manifestFile: 'tincan.xml',

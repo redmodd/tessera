@@ -8,11 +8,13 @@ import { CMI5Adapter } from '../src/runtime/adapters/cmi5.js';
 import { XAPIAdapter } from '../src/runtime/adapters/xapi.js';
 import type { CourseConfig } from '../src/runtime/types.js';
 import {
+  CMI5_LAUNCH,
   createConfig,
   manifestOf,
   scorm12Api,
   scorm2004Api,
   setLaunchParams,
+  setXAPILaunch,
 } from './helpers.js';
 
 const manifest = manifestOf('intro');
@@ -47,24 +49,13 @@ describe('createAdapter', () => {
   });
 
   it('returns CMI5Adapter when launch params are present', () => {
-    setLaunchParams({
-      fetch: 'https://lms.example.com/fetch',
-      endpoint: 'https://lms.example.com/xapi/',
-      activityId: 'https://example.com/course/1',
-      actor: JSON.stringify({ mbox: 'mailto:test@example.com' }),
-      registration: 'reg-123',
-    });
+    setLaunchParams(CMI5_LAUNCH);
     const adapter = createAdapter(makeConfig('cmi5'), manifest);
     expect(adapter).toBeInstanceOf(CMI5Adapter);
   });
 
   it('returns XAPIAdapter when xapi launch params are present', () => {
-    setLaunchParams({
-      endpoint: 'https://lrs.example.com/xapi/',
-      auth: 'Zm9vOmJhcg==',
-      actor: JSON.stringify({ mbox: 'mailto:test@example.com' }),
-      activity_id: 'urn:tessera:au:abc',
-    });
+    setXAPILaunch();
     const adapter = createAdapter(makeConfig('xapi'), manifest);
     expect(adapter).toBeInstanceOf(XAPIAdapter);
   });

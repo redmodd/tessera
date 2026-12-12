@@ -23,14 +23,6 @@ const LMS_LAUNCH_DATA_STATE_ID = 'LMS.LaunchData';
 /** Agent Profile id (cmi5 §11) where the LMS stores learner preferences. */
 const CMI5_LEARNER_PREFS_PROFILE_ID = 'cmi5LearnerPreferences';
 
-/** cmi5 §10 `LMS.LaunchData` document. `contextTemplate` is the base context for every statement to the LMS (§10.2.1). */
-interface CMI5LaunchData {
-  contextTemplate?: unknown;
-  launchMode?: string;
-  returnURL?: string;
-  masteryScore?: number;
-}
-
 const STRING_CONTEXT_KEYS = new Set([
   'registration',
   'revision',
@@ -85,8 +77,8 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
   protected readonly authParam = 'fetch';
   protected readonly credentialLabel = 'fetch token';
 
-  // The cmi5 fetch URL is single-use (§6.2), so a failed token request fails
-  // the launch instead of retrying.
+  // The cmi5 fetch URL is single-use (§8.2.3.1), so a failed token request
+  // fails the launch instead of retrying.
   protected async resolveAuth(fetchUrl: string): Promise<string> {
     let resp: Response;
     try {
@@ -103,7 +95,7 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
       );
     }
     const text = (await resp.text()).trim();
-    // cmi5 §11.2 — response is `{"auth-token": "..."}`. Some
+    // cmi5 §8.2.1 — response is `{"auth-token": "..."}`. Some
     // non-conformant LMSes return bare text with an `auth-token=`
     // prefix, so we fall back to that. The token value is the literal
     // Basic credential (already base64); we don't re-encode.
@@ -222,7 +214,6 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
     return this.sessionSeconds;
   }
 
-  /** cmi5 §10.2.2 — Browse/Review forbid Completed/Passed/Failed. */
   protected override isDefinedStatementAllowed(): boolean {
     return !this.#restricted;
   }
@@ -285,12 +276,12 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
   }
 
   /** GET the cmi5 §10 `LMS.LaunchData` document. Null if absent — strict LRSes will then reject Defined Statements. */
-  async #fetchLaunchData(): Promise<CMI5LaunchData | null> {
+  async #fetchLaunchData(): Promise<Record<string, unknown> | null> {
     try {
       const url = this.buildStateUrl(LMS_LAUNCH_DATA_STATE_ID);
       const resp = await this.xapiFetch(url, { method: 'GET' });
       if (resp.ok) {
-        return (await resp.json()) as CMI5LaunchData;
+        return await resp.json();
       }
       console.warn(
         `Tessera cmi5: LMS.LaunchData State GET returned ${resp.status}; ` +

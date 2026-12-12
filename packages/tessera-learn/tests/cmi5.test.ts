@@ -471,7 +471,7 @@ describe('CMI5Adapter', () => {
     const statementCalls = statementRequests(mockFetch);
     expect(statementCalls.length).toBeGreaterThanOrEqual(1);
     const headers = statementCalls[0][1].headers;
-    // cmi5 §6.2: the LMS-issued fetch token is a Basic credential, not a Bearer.
+    // cmi5 §8.2.1: the LMS-issued fetch token is a Basic credential, not a Bearer.
     expect(headers.get('Authorization')).toBe('Basic test-auth-token');
     expect(headers.get('X-Experience-API-Version')).toBe('1.0.3');
   });
@@ -738,7 +738,7 @@ describe('CMI5Adapter', () => {
   });
 
   it('parses the spec-conformant JSON token body from the fetch URL', async () => {
-    // cmi5 §11.2: the fetch endpoint returns
+    // cmi5 §8.2.1: the fetch endpoint returns
     //   { "auth-token": "<base64-encoded credentials>" }
     // Stuffing the entire JSON string into `Basic <...>` produces the
     // "Malformed authorization header" 400 SCORM Cloud returns.
@@ -749,22 +749,16 @@ describe('CMI5Adapter', () => {
     expect(headers.get('Authorization')).toBe('Basic spec-conformant-token');
   });
 
-  it('throws when fetch URL returns a spec-defined error JSON instead of a token', async () => {
-    await expect(
-      initAdapter({
-        token:
-          '{"error-code":"1","error-text":"The authorization token has already been returned."}',
-      }),
-    ).rejects.toThrow(/error-code=1.*already been returned/);
-    expect(statementRequests(mockFetch)).toHaveLength(0);
-  });
-
   it.each([
     ['an empty auth-token', '{"auth-token": ""}', /empty token/],
+    [
+      'a spec-defined error',
+      '{"error-code":"1","error-text":"The authorization token has already been returned."}',
+      /error-code=1.*already been returned/,
+    ],
     ['a numeric error-code', '{"error-code": 3}', /error-code=3/],
     ['malformed JSON', '{"auth-token": "abc"', /without an 'auth-token' field/],
   ])('throws when the fetch URL returns %s', async (_, token, error) => {
-    mockFetch.mockClear();
     await expect(initAdapter({ token })).rejects.toThrow(error);
     expect(mockFetch.mock.calls.map(([url]) => url)).toEqual([
       CMI5_LAUNCH.fetch,
