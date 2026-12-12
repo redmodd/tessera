@@ -297,9 +297,9 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
   }
 
   /**
-   * GET cmi5 §11.1 Learner Preferences. The GET itself is the §11
-   * obligation (it must precede Initialized); the response body is not
-   * consumed. 404 is normal (no prefs set).
+   * GET cmi5 §11 Learner Preferences. The GET itself is the obligation (it
+   * must precede Initialized); the response body is not consumed. 404 is
+   * normal (no prefs set).
    */
   async #fetchLearnerPreferences(): Promise<void> {
     try {
