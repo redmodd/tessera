@@ -475,7 +475,7 @@ export function defaultExportFunctions(jsSource: string): {
       replaced.push({ start: node.start, end: node.end, text: 'null' });
     } else if (value.type === 'ObjectExpression') {
       for (const property of value.properties as Node[]) {
-        const key = property.type === 'Property' ? propertyKey(property) : null;
+        const key = propertyKey(property);
         if (key === null) continue;
         const keyPath = path ? `${path}.${key}` : key;
         if (property.method || property.kind !== 'init') {
@@ -641,7 +641,7 @@ function objectLiteralEntries(
   if (value?.type !== 'ObjectExpression') return 'unknown';
   const entries = new Map<string, Node>();
   for (const property of value.properties as Node[]) {
-    const key = property.type === 'Property' ? propertyKey(property) : null;
+    const key = propertyKey(property);
     if (key === null) return 'unknown';
     entries.set(key, property.value as Node);
   }
@@ -649,7 +649,7 @@ function objectLiteralEntries(
 }
 
 function propertyKey(property: Node): string | null {
-  if (property.computed) return null;
+  if (property.type !== 'Property' || property.computed) return null;
   const key = property.key as Node | undefined;
   if (key?.type === 'Identifier') return key.name as string;
   if (key?.type === 'Literal') return String(key.value);
@@ -768,11 +768,9 @@ function callGradedState(call: Node): 'graded' | 'none' | 'unknown' {
   if (!options || options.type !== 'ObjectExpression') return 'unknown';
   let unknown = false;
   for (const property of (options.properties as Node[]) ?? []) {
-    if (property.type === 'SpreadElement' || property.computed) {
-      unknown = true;
-      continue;
-    }
-    if (propertyKey(property) !== 'graded') continue;
+    const key = propertyKey(property);
+    if (key === null) unknown = true;
+    if (key !== 'graded') continue;
     const value = unwrapExpression(property.value as Node);
     if (value?.type !== 'Literal') return 'unknown';
     if (value.value === true) return 'graded';

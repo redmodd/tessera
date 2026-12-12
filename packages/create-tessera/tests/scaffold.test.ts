@@ -15,8 +15,8 @@ import { execFileSync, execSync } from 'node:child_process';
 
 let testDir: string;
 
-// Path to the built CLI
-const CLI_PATH = resolve(import.meta.dirname, '..', 'dist', 'index.js');
+const PKG_ROOT = resolve(import.meta.dirname, '..');
+const CLI_PATH = resolve(PKG_ROOT, 'dist', 'index.js');
 
 function runCLI(
   args: string,
@@ -53,7 +53,7 @@ beforeEach(() => {
 
 // Build CLI (and sync templates) before tests run.
 execSync('pnpm build', {
-  cwd: resolve(import.meta.dirname, '..'),
+  cwd: PKG_ROOT,
   stdio: 'ignore',
 });
 
@@ -138,13 +138,7 @@ describe('create-tessera workspace scaffold', () => {
     );
     const framework = JSON.parse(
       readFileSync(
-        resolve(
-          import.meta.dirname,
-          '..',
-          '..',
-          'tessera-learn',
-          'package.json',
-        ),
+        resolve(PKG_ROOT, '..', 'tessera-learn', 'package.json'),
         'utf-8',
       ),
     );
@@ -159,25 +153,21 @@ describe('create-tessera workspace scaffold', () => {
       readFileSync(resolve(testDir, 'my-courses', 'package.json'), 'utf-8'),
     );
     const root = JSON.parse(
-      readFileSync(
-        resolve(import.meta.dirname, '..', '..', '..', 'package.json'),
-        'utf-8',
-      ),
+      readFileSync(resolve(PKG_ROOT, '..', '..', 'package.json'), 'utf-8'),
     );
     expect(scaffolded.packageManager).toBe(root.packageManager);
     expect(scaffolded.packageManager).not.toContain('__');
   });
 
   it('scaffolds standalone when tessera-learn is not resolvable (published install)', () => {
-    const pkgRoot = resolve(import.meta.dirname, '..');
     const cli = join(testDir, 'cli');
     mkdirSync(join(cli, 'dist'), { recursive: true });
     copyFileSync(
-      join(pkgRoot, 'dist', 'index.js'),
+      join(PKG_ROOT, 'dist', 'index.js'),
       join(cli, 'dist', 'index.js'),
     );
-    copyFileSync(join(pkgRoot, 'package.json'), join(cli, 'package.json'));
-    cpSync(join(pkgRoot, 'templates'), join(cli, 'templates'), {
+    copyFileSync(join(PKG_ROOT, 'package.json'), join(cli, 'package.json'));
+    cpSync(join(PKG_ROOT, 'templates'), join(cli, 'templates'), {
       recursive: true,
     });
 
@@ -202,7 +192,7 @@ describe('create-tessera workspace scaffold', () => {
     expect(exitCode, output).toBe(0);
     const framework = JSON.parse(
       readFileSync(
-        resolve(pkgRoot, '..', 'tessera-learn', 'package.json'),
+        resolve(PKG_ROOT, '..', 'tessera-learn', 'package.json'),
         'utf-8',
       ),
     );
@@ -278,14 +268,8 @@ describe('create-tessera workspace scaffold', () => {
 // The build syncs tessera-learn's course templates into create-tessera; drift
 // would ship a stale course. (The `pnpm build` above runs the sync first.)
 describe('course template build-sync', () => {
-  const copyRoot = resolve(import.meta.dirname, '..', 'templates');
-  const sourceRoot = resolve(
-    import.meta.dirname,
-    '..',
-    '..',
-    'tessera-learn',
-    'templates',
-  );
+  const copyRoot = resolve(PKG_ROOT, 'templates');
+  const sourceRoot = resolve(PKG_ROOT, '..', 'tessera-learn', 'templates');
 
   function relFiles(dir: string, base: string = dir): string[] {
     return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

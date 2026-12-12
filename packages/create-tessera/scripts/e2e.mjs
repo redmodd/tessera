@@ -8,13 +8,7 @@
 // published (and works on an unpublished version bump). pnpm 10 no longer links
 // workspace packages across a semver range by default, which is why we pack.
 import { execSync } from 'node:child_process';
-import {
-  mkdtempSync,
-  existsSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdtempSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -37,18 +31,6 @@ const MANIFEST = {
 function run(cmd, cwd) {
   console.log(`\n$ ${cmd}\n  (cwd: ${cwd})`);
   execSync(cmd, { cwd, stdio: 'inherit' });
-}
-
-// Rewrite export.standard in the scaffolded course.config.js — the only place
-// the build reads it from (there is no env/flag override).
-function setStandard(projectDir, standard) {
-  const cfg = join(projectDir, 'course.config.js');
-  const src = readFileSync(cfg, 'utf-8');
-  const re = /standard:\s*["'][^"']*["']/;
-  if (!re.test(src)) {
-    throw new Error(`could not find export.standard in ${cfg}`);
-  }
-  writeFileSync(cfg, src.replace(re, `standard: '${standard}'`));
 }
 
 function assertExport(projectDir, standard) {
@@ -94,10 +76,8 @@ run(`node "${CLI}" ${name}`, work);
 run(`npm install "${tarball}"`, projectDir);
 
 for (const standard of STANDARDS) {
-  // Standard lives in the course config; scripts build from the workspace root.
-  setStandard(courseDir, standard);
-  run(`npm run validate -- ${SEED_COURSE}`, projectDir);
-  run(`npm run export -- ${SEED_COURSE}`, projectDir);
+  run(`npm run validate -- ${SEED_COURSE} --standard ${standard}`, projectDir);
+  run(`npm run export -- ${SEED_COURSE} --standard ${standard}`, projectDir);
   assertExport(courseDir, standard);
   console.log(`\n✓ ${standard}: validated and built`);
 }
