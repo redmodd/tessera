@@ -369,6 +369,11 @@
       background-color var(--tessera-transition-fast),
       color var(--tessera-transition-fast),
       opacity var(--tessera-transition-fast);
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
   }
 
   .tessera-btn-primary {
@@ -402,15 +407,6 @@
     color: var(--tessera-on-primary);
   }
 
-  :is(
-    .tessera-btn-primary,
-    .tessera-btn-secondary,
-    .tessera-page-nav-btn
-  ):disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
   /* ---- Dialogs ---- */
   .tessera-dialog {
     margin: auto;
@@ -425,9 +421,8 @@
     background-color: rgba(0, 0, 0, 0.5);
   }
 
-  .tessera-question-review,
-  .tessera-question-submit {
-    margin-top: var(--tessera-spacing-md);
+  html:has(.tessera-dialog[open]) {
+    overflow: hidden;
   }
 
   /* ---- Error Page / Launch Error / Session Ended ---- */

@@ -62,14 +62,6 @@
 
 <style>
   @layer tessera {
-    :global(html:has(dialog.tessera-modal[open])) {
-      overflow: hidden;
-    }
-
-    .tessera-reveal-trigger {
-      font-size: inherit;
-    }
-
     .tessera-modal {
       max-width: 600px;
       width: 100%;

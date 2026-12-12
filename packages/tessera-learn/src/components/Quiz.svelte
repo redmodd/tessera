@@ -401,7 +401,6 @@
     .tessera-quiz-score-value {
       font-size: 3rem;
       font-weight: 700;
-      color: var(--tessera-text);
     }
 
     .tessera-quiz-score-label {
