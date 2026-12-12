@@ -9,7 +9,7 @@ export interface LMSErrorReporter {
   diagnostic?(code: string): string;
 }
 
-/** Default attempt count for LMS retry loops (one initial + two retries). */
+/** Attempt count for LMS retry loops (one initial + two retries). */
 export const RETRY_ATTEMPTS = 3;
 
 /** Exponential backoff (0-indexed): 100, 200, 400, … ms. */
@@ -89,7 +89,7 @@ export function callSyncOrWarn(
 
 /**
  * Retry wrapper for LMS API calls.
- * Retries up to maxRetries times with exponential backoff.
+ * Makes up to RETRY_ATTEMPTS attempts with exponential backoff.
  * Returns true if the call eventually succeeded, false otherwise.
  *
  * If `errorReporter` is provided, the SCORM `GetLastError` /
@@ -104,13 +104,10 @@ export function callSyncOrWarn(
  */
 export async function withRetry(
   fn: () => unknown,
-  maxRetries = RETRY_ATTEMPTS,
   errorReporter?: LMSErrorReporter,
   context?: string,
 ): Promise<boolean> {
-  return (
-    (await retryLoop(fn, maxRetries, errorReporter, context, false)) === 'ok'
-  );
+  return (await retryLoop(fn, errorReporter, context, false)) === 'ok';
 }
 
 type RetryOutcome = 'ok' | 'failed' | 'rejected' | 'aborted';
@@ -123,7 +120,6 @@ interface RetryHooks {
 
 async function retryLoop(
   fn: () => unknown,
-  maxRetries: number,
   errorReporter: LMSErrorReporter | undefined,
   context: CallContext | undefined,
   dropRejected: boolean,
@@ -132,7 +128,7 @@ async function retryLoop(
   let lastErrCode = '';
   let threw = false;
   let lastError: unknown;
-  for (let attempt = 0; attempt < maxRetries; attempt++) {
+  for (let attempt = 0; attempt < RETRY_ATTEMPTS; attempt++) {
     threw = false;
     try {
       if (lmsCallSucceeded(fn())) return 'ok';
@@ -151,7 +147,7 @@ async function retryLoop(
       );
       return 'rejected';
     }
-    if (attempt < maxRetries - 1) {
+    if (attempt < RETRY_ATTEMPTS - 1) {
       hooks?.onBackoff();
       await new Promise((r) => setTimeout(r, backoffMs(attempt)));
       if (hooks && !hooks.onResume()) return 'aborted';
@@ -229,7 +225,6 @@ export class WriteQueue {
       const entry = this.#queue.shift()!;
       const outcome = await retryLoop(
         entry.fn,
-        RETRY_ATTEMPTS,
         this.errorReporter,
         entry.context,
         true,

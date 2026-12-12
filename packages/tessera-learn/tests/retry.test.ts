@@ -9,7 +9,7 @@ import { flush, useFakeTimers } from './helpers.js';
 describe('withRetry', () => {
   it('returns true on first success', async () => {
     const fn = vi.fn().mockReturnValue('true');
-    const result = await withRetry(fn, 3);
+    const result = await withRetry(fn);
     expect(result).toBe(true);
     expect(fn).toHaveBeenCalledTimes(1);
   });
@@ -28,14 +28,14 @@ describe('withRetry', () => {
       .mockReturnValueOnce(false)
       .mockReturnValueOnce(false)
       .mockReturnValueOnce('true');
-    const result = await withRetry(fn, 3);
+    const result = await withRetry(fn);
     expect(result).toBe(true);
     expect(fn).toHaveBeenCalledTimes(3);
   });
 
   it('retries on "false" string return value', async () => {
     const fn = vi.fn().mockReturnValueOnce('false').mockReturnValueOnce('true');
-    const result = await withRetry(fn, 3);
+    const result = await withRetry(fn);
     expect(result).toBe(true);
     expect(fn).toHaveBeenCalledTimes(2);
   });
@@ -47,14 +47,14 @@ describe('withRetry', () => {
         throw new Error('fail');
       })
       .mockReturnValueOnce('true');
-    const result = await withRetry(fn, 3);
+    const result = await withRetry(fn);
     expect(result).toBe(true);
     expect(fn).toHaveBeenCalledTimes(2);
   });
 
   it('retries even when the LMS reports a data-model error code', async () => {
     const fn = vi.fn().mockReturnValueOnce('false').mockReturnValueOnce('true');
-    const result = await withRetry(fn, 3, {
+    const result = await withRetry(fn, {
       code: () => '301',
       message: () => '',
     });
@@ -65,7 +65,7 @@ describe('withRetry', () => {
   it('returns false after all retries exhausted', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const fn = vi.fn().mockReturnValue(false);
-    const result = await withRetry(fn, 3);
+    const result = await withRetry(fn);
     expect(result).toBe(false);
     expect(fn).toHaveBeenCalledTimes(3);
     expect(warnSpy).toHaveBeenCalledWith(
