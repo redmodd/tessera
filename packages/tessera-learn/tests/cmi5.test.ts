@@ -759,6 +759,23 @@ describe('CMI5Adapter', () => {
     expect(statementRequests(mockFetch)).toHaveLength(0);
   });
 
+  it.each([
+    ['an empty auth-token', '{"auth-token": ""}', /empty token/],
+    ['malformed JSON', '{"auth-token": "abc"', /without an 'auth-token' field/],
+  ])('throws when the fetch URL returns %s', async (_, token, error) => {
+    mockFetch.mockClear();
+    await expect(initAdapter({ token })).rejects.toThrow(error);
+    expect(mockFetch.mock.calls.map(([url]) => url)).toEqual([
+      CMI5_LAUNCH.fetch,
+    ]);
+  });
+
+  it('accepts a bare-text token with an auth-token= prefix', async () => {
+    await initAdapter({ token: 'auth-token=bare-token' });
+    const [[, init]] = statementRequests(mockFetch);
+    expect(init.headers.get('Authorization')).toBe('Basic bare-token');
+  });
+
   it('includes registration and context in statements', async () => {
     await initAdapter();
 

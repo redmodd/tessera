@@ -2,4 +2,4 @@
 'tessera-learn': patch
 ---
 
-Generate the LMS adapter import in packaged builds without a table of class names. Exports behave the same. The dev server falls back to `localStorage` when no LMS is found, even when `NODE_ENV` is `production`.
+The dev server falls back to `localStorage` when no LMS is found, even when `NODE_ENV` is `production`. A cmi5 launch now fails with a clear error when the fetch URL returns an empty token or malformed JSON, instead of sending the response text as the credential.

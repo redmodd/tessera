@@ -118,38 +118,34 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
     // non-conformant LMSes return bare text with an `auth-token=`
     // prefix, so we fall back to that. The token value is the literal
     // Basic credential (already base64); we don't re-encode.
-    let token = '';
+    let token: string;
     if (text.startsWith('{')) {
-      let parsed: unknown;
+      let body: Record<string, unknown> = {};
       try {
-        parsed = JSON.parse(text);
+        body = JSON.parse(text);
       } catch {
-        parsed = undefined;
+        // Malformed JSON has no auth-token either, so it throws below.
       }
-      if (isRecord(parsed)) {
-        if (typeof parsed['auth-token'] === 'string') {
-          token = parsed['auth-token'].trim();
-        } else {
-          const code =
-            typeof parsed['error-code'] === 'string'
-              ? parsed['error-code']
-              : undefined;
-          const errText =
-            typeof parsed['error-text'] === 'string'
-              ? parsed['error-text']
-              : undefined;
-          const detail =
-            code !== undefined || errText !== undefined
-              ? ` (error-code=${code ?? 'unknown'}${errText ? `: ${errText}` : ''})`
-              : '';
-          throw new Error(
-            `Tessera cmi5: fetch URL returned a JSON response without an 'auth-token' field${detail}. ` +
-              'The cmi5 fetch URL is single-use (§8.2.3.1); reload from the LMS to obtain a fresh launch.',
-          );
-        }
+      if (typeof body['auth-token'] !== 'string') {
+        const code =
+          typeof body['error-code'] === 'string'
+            ? body['error-code']
+            : undefined;
+        const errText =
+          typeof body['error-text'] === 'string'
+            ? body['error-text']
+            : undefined;
+        const detail =
+          code !== undefined || errText !== undefined
+            ? ` (error-code=${code ?? 'unknown'}${errText ? `: ${errText}` : ''})`
+            : '';
+        throw new Error(
+          `Tessera cmi5: fetch URL returned a JSON response without an 'auth-token' field${detail}. ` +
+            'The cmi5 fetch URL is single-use (§8.2.3.1); reload from the LMS to obtain a fresh launch.',
+        );
       }
-    }
-    if (!token) {
+      token = body['auth-token'].trim();
+    } else {
       token = text.replace(/^auth-token=/, '').trim();
     }
     if (!token) {
