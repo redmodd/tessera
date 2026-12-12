@@ -67,14 +67,13 @@
     }
 
     .tessera-reveal-trigger {
-      padding: 0.5rem 1rem;
-      font-weight: 600;
+      font-size: inherit;
     }
 
     .tessera-modal {
       max-width: 600px;
       width: 100%;
-      max-height: 80vh;
+      max-height: 80dvh;
       animation: tessera-modal-slide-in 200ms ease;
     }
 
@@ -83,7 +82,6 @@
     }
 
     .tessera-modal-content {
-      position: relative;
       padding: var(--tessera-spacing-xl);
     }
 
@@ -102,9 +100,6 @@
       right: var(--tessera-spacing-md);
       width: 32px;
       height: 32px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       background: none;
       border: none;
       font-size: 1.125rem;
@@ -136,7 +131,7 @@
 
     @media (max-width: 640px) {
       .tessera-modal {
-        max-height: 90vh;
+        max-height: 90dvh;
         margin-bottom: 0;
         border-radius: 12px 12px 0 0;
       }

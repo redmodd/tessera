@@ -82,8 +82,4 @@
     padding: var(--tessera-spacing-md) var(--tessera-spacing-xl);
     border-top: 1px solid var(--tessera-border);
   }
-
-  footer button {
-    padding: 0.5rem 1rem;
-  }
 </style>

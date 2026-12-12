@@ -34,8 +34,6 @@
 
   .tessera-sidebar-title {
     font-size: 1rem;
-    font-weight: 700;
-    color: var(--tessera-text);
     margin: 0;
   }
 
@@ -70,12 +68,6 @@
     justify-content: flex-end;
     gap: var(--tessera-spacing-sm);
     margin-top: var(--tessera-spacing-lg);
-  }
-
-  .tessera-exit-dialog-actions button {
-    padding: var(--tessera-spacing-sm) var(--tessera-spacing-md);
-    font-size: 0.875rem;
-    font-weight: 600;
   }
 
   /* Sidebar section */
@@ -123,7 +115,6 @@
     padding-left: calc(var(--tessera-spacing-lg) + var(--tessera-spacing-sm));
     font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--tessera-text);
   }
 
   /* Sidebar page link */
@@ -288,7 +279,6 @@
     z-index: 1001;
     width: 44px;
     height: 44px;
-    padding: 0;
     background-color: var(--tessera-bg);
     border: 1px solid var(--tessera-border);
     border-radius: 8px;
@@ -303,7 +293,6 @@
   }
 
   .tessera-hamburger-line {
-    display: block;
     width: 20px;
     height: 2px;
     background-color: var(--tessera-text);
@@ -339,7 +328,6 @@
 
   /* ---- Sidebar Overlay (mobile) ---- */
   .tessera-sidebar-overlay {
-    display: none;
     position: fixed;
     inset: 0;
     background-color: rgba(0, 0, 0, 0.4);
@@ -355,7 +343,6 @@
     height: 2px;
     z-index: 2000;
     pointer-events: none;
-    background-color: transparent;
   }
 
   .tessera-loading-bar-fill {
@@ -393,6 +380,9 @@
   /* ---- Buttons ---- */
   .tessera-btn-primary,
   .tessera-btn-secondary {
+    padding: var(--tessera-spacing-sm) var(--tessera-spacing-md);
+    font-size: 0.875rem;
+    font-weight: 600;
     border-radius: 6px;
     cursor: pointer;
     min-height: 44px;
@@ -450,9 +440,6 @@
 
   .tessera-question-submit {
     margin-top: var(--tessera-spacing-md);
-    padding: 0.5rem 1rem;
-    font-size: 0.875rem;
-    font-weight: 600;
   }
 
   /* ---- Error Page / Launch Error / Session Ended ---- */
@@ -483,8 +470,6 @@
 
   .tessera-error-retry {
     padding: var(--tessera-spacing-sm) var(--tessera-spacing-lg);
-    font-size: 0.875rem;
-    font-weight: 600;
   }
 
   /* ---- Responsive: Tablet (max-width: 1024px) ---- */
@@ -496,8 +481,6 @@
     .tessera-sidebar {
       position: fixed;
       left: 0;
-      top: 0;
-      bottom: 0;
       width: var(--tessera-sidebar-width);
       z-index: 1000;
       transform: translateX(-100%);
@@ -511,10 +494,6 @@
       transform: translateX(0);
       visibility: visible;
       transition: transform var(--tessera-transition-normal);
-    }
-
-    .tessera-sidebar-overlay.visible {
-      display: block;
     }
 
     .tessera-hamburger {

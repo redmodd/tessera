@@ -230,9 +230,6 @@
     }
 
     .tessera-carousel-arrow {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
       width: 36px;
       height: 36px;
       font-size: 1.5rem;
@@ -270,7 +267,6 @@
       border: 1px solid var(--tessera-border);
       background: var(--tessera-bg);
       cursor: pointer;
-      padding: 0;
       transition: background-color var(--tessera-transition-fast);
     }
 

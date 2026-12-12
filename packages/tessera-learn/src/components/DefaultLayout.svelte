@@ -138,7 +138,7 @@
 
 {#if sidebarOpen}
   <div
-    class="tessera-sidebar-overlay visible"
+    class="tessera-sidebar-overlay"
     role="presentation"
     onclick={closeSidebar}
   ></div>
