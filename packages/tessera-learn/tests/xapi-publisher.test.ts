@@ -225,12 +225,12 @@ describe('XAPIPublisher — sendStatement validation', () => {
       }),
     ).rejects.toThrow(XAPIStatementError);
   });
-  it('rejects score.scaled out of range', async () => {
+  it.each([1.5, NaN, '0.5'])('rejects score.scaled %j', async (scaled) => {
     const pub = await initPublisher();
     await expect(
       pub.sendStatement({
         verb: { id: 'http://verb/a' },
-        result: { score: { scaled: 1.5 } },
+        result: { score: { scaled: scaled as number } },
       }),
     ).rejects.toThrow(XAPIStatementError);
   });

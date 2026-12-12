@@ -1,5 +1,6 @@
 import type { PartialStatement } from './types.js';
 import { errorMessage } from '../errors.js';
+import { isRecord } from '../types.js';
 
 /** Thrown for runtime-validation failures (auth/actor resolver misuse). */
 export class XAPIConfigError extends Error {
@@ -31,7 +32,7 @@ export class XAPIStatementError extends Error {
  * destination caller bypassing the client is still validated).
  */
 export function validatePartialStatement(partial: PartialStatement): void {
-  if (!partial || typeof partial !== 'object') {
+  if (!isRecord(partial)) {
     throw new XAPIStatementError(
       'sendStatement: partial statement must be an object',
       partial,
@@ -43,27 +44,24 @@ export function validatePartialStatement(partial: PartialStatement): void {
       partial,
     );
   }
-  if (partial.object !== undefined) {
-    if (typeof partial.object?.id !== 'string' || !partial.object.id) {
-      throw new XAPIStatementError(
-        'sendStatement: object.id must be a non-empty string when object is supplied',
-        partial,
-      );
-    }
+  if (
+    partial.object !== undefined &&
+    (typeof partial.object?.id !== 'string' || !partial.object.id)
+  ) {
+    throw new XAPIStatementError(
+      'sendStatement: object.id must be a non-empty string when object is supplied',
+      partial,
+    );
   }
   const scaled = partial.result?.score?.scaled;
-  if (scaled !== undefined) {
-    if (
-      typeof scaled !== 'number' ||
-      !Number.isFinite(scaled) ||
-      scaled < -1 ||
-      scaled > 1
-    ) {
-      throw new XAPIStatementError(
-        `sendStatement: result.score.scaled must be a number in [-1, 1], got ${scaled}`,
-        partial,
-      );
-    }
+  if (
+    scaled !== undefined &&
+    (!Number.isFinite(scaled) || scaled < -1 || scaled > 1)
+  ) {
+    throw new XAPIStatementError(
+      `sendStatement: result.score.scaled must be a number in [-1, 1], got ${scaled}`,
+      partial,
+    );
   }
   try {
     JSON.stringify(partial);

@@ -18,9 +18,9 @@ import { BaseAdapter } from './base.js';
 import {
   XAPIPublisher,
   lrsFetch,
+  lrsHeaders,
   type XAPIPublisherOptions,
 } from '../xapi/publisher.js';
-import { X_API_VERSION } from '../xapi/version.js';
 import {
   validateAgent,
   validateAuthCredential,
@@ -62,10 +62,10 @@ function normalizeLaunchActor(parsed: Record<string, unknown>): XAPIAgent {
     out.member = parsed.member;
   }
   if (out.account !== undefined) {
-    const acc = out.account as Record<string, unknown> | null;
+    const acc = isRecord(out.account) ? out.account : {};
     out.account = {
-      homePage: acc?.homePage ?? acc?.accountServiceHomePage,
-      name: acc?.name ?? acc?.accountName,
+      homePage: acc.homePage ?? acc.accountServiceHomePage,
+      name: acc.name ?? acc.accountName,
     };
   }
   if (typeof out.name !== 'string') delete out.name;
@@ -603,12 +603,9 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
     url: string,
     options: RequestInit & { body?: string } = {},
   ): Promise<Response> {
-    const headers = new Headers(options.headers);
-    headers.set('Authorization', `Basic ${this.#authToken}`);
-    headers.set('X-Experience-API-Version', X_API_VERSION);
     return lrsFetch(url, {
       ...options,
-      headers,
+      headers: lrsHeaders(this.#authToken, options.headers),
       keepalive: options.keepalive ?? this.publisher?.isUnloading() ?? false,
     });
   }

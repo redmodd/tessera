@@ -145,6 +145,14 @@ export function lrsFetch(
   );
 }
 
+/** `init` plus the xAPI version and, unless `token` is empty, the Basic credential. */
+export function lrsHeaders(token: string, init?: HeadersInit): Headers {
+  const headers = new Headers(init);
+  if (token) headers.set('Authorization', `Basic ${token}`);
+  headers.set('X-Experience-API-Version', X_API_VERSION);
+  return headers;
+}
+
 const isActivity = (a: unknown): a is { id: string } =>
   isRecord(a) && typeof a.id === 'string';
 
@@ -252,9 +260,6 @@ export class XAPIPublisher {
   #closed = false;
 
   constructor(opts: XAPIPublisherOptions) {
-    if (!opts.endpoint || typeof opts.endpoint !== 'string') {
-      throw new XAPIConfigError('XAPIPublisher: endpoint is required');
-    }
     if (!httpOrigin(opts.endpoint)) {
       throw new XAPIConfigError(
         'XAPIPublisher: endpoint must be an absolute http(s) URL',
@@ -286,13 +291,11 @@ export class XAPIPublisher {
   /**
    * Resolve actor (if function-form) and validate it. Idempotent.
    * Throws `XAPIConfigError` if the resolved actor fails the Identified
-   * Agent rule. CourseSession awaits init before registering the publisher
-   * so by the time `useXAPI()` returns non-null, init is complete.
+   * Agent rule. `buildXAPIClient` and the launch adapter await it before
+   * handing the publisher out, so `useXAPI()` never returns one mid-init.
    */
   init(): Promise<void> {
-    if (this.#initPromise) return this.#initPromise;
-    this.#initPromise = this.#runInit();
-    return this.#initPromise;
+    return (this.#initPromise ??= this.#runInit());
   }
 
   async #runInit(): Promise<void> {
@@ -350,7 +353,6 @@ export class XAPIPublisher {
    * dedupe works across destinations).
    */
   buildStatement(partial: PartialStatement, opts?: { id?: string }): Statement {
-    const actor = this.getActor();
     const object = partial.object ?? {
       id: this.#activityId,
       objectType: 'Activity',
@@ -375,7 +377,7 @@ export class XAPIPublisher {
     }
     if (this.#cmi5Mode) {
       context.extensions = {
-        ...(context.extensions ?? {}),
+        ...context.extensions,
         [CMI5_SESSIONID_EXT]: this.#sessionId,
       };
     }
@@ -387,7 +389,7 @@ export class XAPIPublisher {
 
     const statement: Statement = {
       id: opts?.id ?? uuidv4(),
-      actor,
+      actor: this.getActor(),
       verb,
       object,
       context,
@@ -638,18 +640,10 @@ export class XAPIPublisher {
       }));
   }
 
-  #buildHeaders(token: string): Headers {
-    const headers = new Headers();
-    if (token) headers.set('Authorization', `Basic ${token}`);
-    headers.set('X-Experience-API-Version', X_API_VERSION);
-    headers.set('Content-Type', 'application/json');
-    return headers;
-  }
-
   #post(token: string, body: string, keepalive: boolean): Promise<Response> {
     return lrsFetch(this.#statementsUrl, {
       method: 'POST',
-      headers: this.#buildHeaders(token),
+      headers: lrsHeaders(token, { 'Content-Type': 'application/json' }),
       body,
       keepalive,
     });
