@@ -8,6 +8,7 @@
   import { onMount, onDestroy, untrack } from 'svelte';
   import LoadingBar from './LoadingBar.svelte';
   import ErrorPage from './ErrorPage.svelte';
+  import LaunchError from './LaunchError.svelte';
   import SessionEnded from './SessionEnded.svelte';
   import PageHost from './PageHost.svelte';
   import DefaultLayout from '../components/DefaultLayout.svelte';
@@ -68,6 +69,7 @@
   let PageComponent = $state(null);
   let pageLoading = $state(true);
   let pageError = $state(null);
+  let launchError = $state(null);
   let retryKey = $state(0);
   // Rendered page index, surfaced on #tessera-app so the auditor can wait for a
   // requested navigation to settle before scanning.
@@ -255,7 +257,7 @@
     const initError = await session.start();
     if (initError) {
       console.error('Tessera: adapter init failed', initError);
-      pageError = initError;
+      launchError = initError;
       pageLoading = false;
     }
   });
@@ -300,7 +302,9 @@
   data-tessera-page-error={auditMode && pageError ? 'true' : undefined}
 >
   <LoadingBar active={pageLoading && !session.exitPhase} />
-  {#if session.exitPhase}
+  {#if launchError}
+    <LaunchError error={launchError} />
+  {:else if session.exitPhase}
     <SessionEnded ended={session.exitPhase === 'ended'} />
   {:else}
     <span hidden {@attach () => unmountCourse}></span>
