@@ -652,7 +652,7 @@ function tesseraAdapterPlugin(ctx: BuildContext): Plugin {
     return `
 import { WebAdapter } from 'tessera-learn/runtime/adapters/web.js';
 export function createAdapter(config, options) {
-  return new WebAdapter(config, options && options.manifest);
+  return new WebAdapter(config, options?.manifest);
 }
 `;
   });

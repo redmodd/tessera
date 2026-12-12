@@ -1,9 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
-import {
-  createAdapter,
-  LMSAdapterError,
-} from '../src/runtime/adapters/index.js';
+import { createAdapter } from '../src/runtime/adapters/index.js';
 import { WebAdapter } from '../src/runtime/adapters/web.js';
 import { SCORM12Adapter } from '../src/runtime/adapters/scorm12.js';
 import { SCORM2004Adapter } from '../src/runtime/adapters/scorm2004.js';
@@ -94,52 +91,5 @@ describe('createAdapter', () => {
     });
     const adapter = createAdapter(makeConfig('xapi'));
     expect(adapter).toBeInstanceOf(XAPIAdapter);
-  });
-
-  describe('production fail-loud (allowFallback: false)', () => {
-    it('throws LMSAdapterError for scorm12 when API missing', () => {
-      expect(() =>
-        createAdapter(makeConfig('scorm12'), { allowFallback: false }),
-      ).toThrow(
-        expect.objectContaining({
-          constructor: LMSAdapterError,
-          standard: 'scorm12',
-          message: expect.stringContaining('SCORM 1.2'),
-        }),
-      );
-    });
-
-    it('throws LMSAdapterError for scorm2004 when API missing', () => {
-      expect(() =>
-        createAdapter(makeConfig('scorm2004'), { allowFallback: false }),
-      ).toThrow(LMSAdapterError);
-    });
-
-    it('throws LMSAdapterError for cmi5 when launch params missing', () => {
-      expect(() =>
-        createAdapter(makeConfig('cmi5'), { allowFallback: false }),
-      ).toThrow(LMSAdapterError);
-    });
-
-    it('throws LMSAdapterError for xapi when launch params missing', () => {
-      expect(() =>
-        createAdapter(makeConfig('xapi'), { allowFallback: false }),
-      ).toThrow(LMSAdapterError);
-    });
-
-    it('still returns WebAdapter for export.standard "web"', () => {
-      const adapter = createAdapter(makeConfig('web'), {
-        allowFallback: false,
-      });
-      expect(adapter).toBeInstanceOf(WebAdapter);
-    });
-
-    it('returns SCORM12Adapter when API is present', () => {
-      vi.stubGlobal('API', scorm12Api());
-      const adapter = createAdapter(makeConfig('scorm12'), {
-        allowFallback: false,
-      });
-      expect(adapter).toBeInstanceOf(SCORM12Adapter);
-    });
   });
 });

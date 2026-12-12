@@ -18,7 +18,7 @@ const CMI5_CATEGORY_MOVEON =
   'https://w3id.org/xapi/cmi5/context/categories/moveon';
 
 /** cmi5 §10.2.2 — launch mode dictates which Defined Statements the AU may emit. */
-export type CMI5LaunchMode = 'Normal' | 'Browse' | 'Review';
+type CMI5LaunchMode = 'Normal' | 'Browse' | 'Review';
 const VALID_LAUNCH_MODE: ReadonlySet<CMI5LaunchMode> = new Set([
   'Normal',
   'Browse',
@@ -126,18 +126,17 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
       } catch {
         parsed = undefined;
       }
-      if (parsed && typeof parsed === 'object') {
-        const obj = parsed as Record<string, unknown>;
-        if (typeof obj['auth-token'] === 'string') {
-          token = (obj['auth-token'] as string).trim();
+      if (isRecord(parsed)) {
+        if (typeof parsed['auth-token'] === 'string') {
+          token = parsed['auth-token'].trim();
         } else {
           const code =
-            typeof obj['error-code'] === 'string'
-              ? obj['error-code']
+            typeof parsed['error-code'] === 'string'
+              ? parsed['error-code']
               : undefined;
           const errText =
-            typeof obj['error-text'] === 'string'
-              ? obj['error-text']
+            typeof parsed['error-text'] === 'string'
+              ? parsed['error-text']
               : undefined;
           const detail =
             code !== undefined || errText !== undefined

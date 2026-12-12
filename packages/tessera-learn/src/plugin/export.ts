@@ -325,12 +325,9 @@ const scormManifest =
     generateScormManifest(dialect, config, outDir);
 
 /** Manifest file and generator for each packaged standard. */
-export const LMS_BUILD: Record<
+export const LMS_MANIFESTS: Record<
   LMSStandard,
-  {
-    manifestFile: string;
-    generate: ManifestGenerator;
-  }
+  { manifestFile: string; generate: ManifestGenerator }
 > = {
   scorm12: {
     manifestFile: 'imsmanifest.xml',
@@ -388,7 +385,7 @@ export const LMS_BUILD: Record<
   },
   xapi: {
     manifestFile: 'tincan.xml',
-    generate: (config) => generateTincanXml(config),
+    generate: generateTincanXml,
   },
 };
 
@@ -418,7 +415,7 @@ export async function runExport(
     return;
   }
 
-  const spec = LMS_BUILD[profile.id];
+  const spec = LMS_MANIFESTS[profile.id];
 
   writeFileSync(
     resolve(outDir, spec.manifestFile),

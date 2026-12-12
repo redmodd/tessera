@@ -1,7 +1,6 @@
 /**
- * The missing-API error, kept free of any adapter imports so both the runtime
- * selector (`createAdapter`) and the build-time generated single-adapter
- * modules can share it without pulling every adapter into a production bundle.
+ * The missing-API error a packaged build's generated adapter module throws.
+ * Kept free of adapter imports so it pulls no other adapter into the bundle.
  */
 
 import { STANDARDS, type LMSStandard } from '../standards.js';

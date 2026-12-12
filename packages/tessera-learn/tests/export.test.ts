@@ -11,7 +11,7 @@ import {
 import { resolve } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
 import {
-  LMS_BUILD,
+  LMS_MANIFESTS,
   generateCMI5Xml,
   generateTincanXml,
   createZip,
@@ -47,7 +47,7 @@ const scormXml = (
   standard: 'scorm12' | 'scorm2004',
   config: Parameters<typeof mergeCourseConfig>[0],
 ) =>
-  LMS_BUILD[standard].generate(
+  LMS_MANIFESTS[standard].generate(
     mergeCourseConfig(config),
     createDistDir(testRoot),
     false,

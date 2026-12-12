@@ -3,6 +3,7 @@ import { execFile } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { variantDir, viteBin } from './global-setup.js';
+import { startPreview, waitForServer } from './helpers.js';
 
 test.describe('Export — Serve Built Output', () => {
   test('built dist/ serves and course loads with navigation', async ({
@@ -94,4 +95,29 @@ test.describe('Export — LMS packages', () => {
     expect(xml).toContain('tincan.xsd');
     expect(xml).toContain('E2E Test Course');
   });
+
+  for (const { standard, name, port } of [
+    { standard: 'scorm12', name: 'SCORM 1.2', port: 5196 },
+    { standard: 'scorm2004', name: 'SCORM 2004', port: 5197 },
+    { standard: 'cmi5', name: 'cmi5', port: 5198 },
+    { standard: 'xapi', name: 'xAPI 1.0.3', port: 5199 },
+  ] as const) {
+    test(`${name} build opened outside an LMS fails with an error`, async ({
+      page,
+    }) => {
+      const url = `http://localhost:${port}`;
+      const preview = startPreview('free', standard, port);
+      try {
+        await waitForServer(page, url);
+        const pageError = page.waitForEvent('pageerror');
+        await page.goto(url);
+        expect((await pageError).message).toContain(
+          `this course is configured for ${name} but`,
+        );
+        await expect(page.locator('.tessera-content')).toHaveCount(0);
+      } finally {
+        preview.kill('SIGTERM');
+      }
+    });
+  }
 });

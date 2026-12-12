@@ -71,7 +71,7 @@ const SCORM2004_DIALECT: ScormDialect<SCORM2004API> = {
 };
 
 /** SCORM 2004 4E §4.2.1.5 cmi.mode vocabulary. */
-export type SCORM2004Mode = 'browse' | 'normal' | 'review';
+type SCORM2004Mode = 'browse' | 'normal' | 'review';
 
 /**
  * Per §4.2.1.5, the SCO MUST NOT alter the learner record in `browse` or
