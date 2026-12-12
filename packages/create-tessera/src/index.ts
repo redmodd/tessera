@@ -59,7 +59,7 @@ function scaffold(dir: string, tokens: Tokens) {
   copyTemplate(resolve(PKG_ROOT, 'templates/workspace'), dir, tokens);
 
   copyTemplate(
-    resolve(PKG_ROOT, 'templates', 'course'),
+    resolve(PKG_ROOT, 'templates/course'),
     join(dir, 'courses', SEED_COURSE),
     tokens,
   );
@@ -90,7 +90,7 @@ function main() {
   const nameError = validateProjectName(name);
   if (nameError) fail(nameError);
 
-  const projectDir = resolve(process.cwd(), name);
+  const projectDir = resolve(name);
 
   if (existsSync(projectDir)) {
     process.stderr.write(`Error: directory "${name}" already exists\n`);

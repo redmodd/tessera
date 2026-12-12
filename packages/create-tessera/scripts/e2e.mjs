@@ -8,7 +8,7 @@
 // published (and works on an unpublished version bump). pnpm 10 no longer links
 // workspace packages across a semver range by default, which is why we pack.
 import { execSync } from 'node:child_process';
-import { mkdtempSync, existsSync, readdirSync } from 'node:fs';
+import { mkdtempSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -42,11 +42,15 @@ function assertExport(projectDir, standard) {
   if (!existsSync(join(dist, MANIFEST[standard]))) {
     throw new Error(`[${standard}] expected ${MANIFEST[standard]} in dist/`);
   }
-  if (!readdirSync(projectDir).some((f) => f.endsWith('.zip'))) {
+  const zip = readdirSync(projectDir).find((f) => f.endsWith('.zip'));
+  if (!zip) {
     throw new Error(
       `[${standard}] expected a packaged .zip in the project root`,
     );
   }
+  // Every standard writes the same zip name, so a leftover would satisfy the
+  // next standard's check.
+  rmSync(join(projectDir, zip));
 }
 
 // Build the CLI and the framework, then pack the framework to a temp dir.

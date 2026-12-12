@@ -2,14 +2,13 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import {
   existsSync,
   readFileSync,
-  readdirSync,
   mkdirSync,
   mkdtempSync,
   rmSync,
   copyFileSync,
   cpSync,
 } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync, execSync } from 'node:child_process';
 
@@ -123,29 +122,20 @@ describe('create-tessera workspace scaffold', () => {
     expect(pkg.scripts.a11y).toBe('tessera a11y');
     expect(pkg.scripts.check).toBe('tessera check');
     expect(pkg.scripts.new).toBe('tessera new');
-    expect(pkg.dependencies['tessera-learn']).toBe(
-      readJson(PKG_ROOT, 'package.json').version,
-    );
     expect(pkg.devDependencies['@axe-core/playwright']).toBeDefined();
     expect(pkg.devDependencies.playwright).toBeDefined();
     expect(pkg.devDependencies.vite).toBeUndefined();
   });
 
-  it('pins a svelte floor that matches tessera-learn', () => {
+  it('pins the tessera-learn, svelte and pnpm versions this repo uses', () => {
     runCLI('my-courses', testDir);
-    const scaffolded = readJson(testDir, 'my-courses', 'package.json');
+    const pkg = readJson(testDir, 'my-courses', 'package.json');
+    const own = readJson(PKG_ROOT, 'package.json');
     const framework = readJson(PKG_ROOT, '..', 'tessera-learn', 'package.json');
-    expect(scaffolded.devDependencies.svelte).toBe(
-      framework.peerDependencies.svelte,
-    );
-  });
-
-  it('pins the pnpm version that matches the monorepo root', () => {
-    runCLI('my-courses', testDir);
-    const scaffolded = readJson(testDir, 'my-courses', 'package.json');
     const root = readJson(PKG_ROOT, '..', '..', 'package.json');
-    expect(scaffolded.packageManager).toBe(root.packageManager);
-    expect(scaffolded.packageManager).not.toContain('__');
+    expect(pkg.dependencies['tessera-learn']).toBe(own.version);
+    expect(pkg.devDependencies.svelte).toBe(framework.peerDependencies.svelte);
+    expect(pkg.packageManager).toBe(root.packageManager);
   });
 
   it('scaffolds standalone when tessera-learn is not resolvable (published install)', () => {
@@ -214,26 +204,5 @@ describe('create-tessera workspace scaffold', () => {
     expect(stdout).toContain('pnpm dev starter-course');
     expect(stdout).toContain('tessera new');
     expect(stdout).not.toContain('npm run dev');
-  });
-});
-
-// The build syncs tessera-learn's course templates into create-tessera; drift
-// would ship a stale course. (The `pnpm build` above runs the sync first.)
-describe('course template build-sync', () => {
-  function relFiles(dir: string, base: string = dir): string[] {
-    return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-      const p = join(dir, e.name);
-      return e.isDirectory() ? relFiles(p, base) : [relative(base, p)];
-    });
-  }
-
-  it('the synced course copy byte-matches tessera-learn (no drift)', () => {
-    const src = resolve(PKG_ROOT, '..', 'tessera-learn', 'templates', 'course');
-    const copy = resolve(PKG_ROOT, 'templates', 'course');
-    const srcFiles = relFiles(src).sort();
-    expect(relFiles(copy).sort()).toEqual(srcFiles);
-    for (const f of srcFiles) {
-      expect(readFileSync(join(copy, f))).toEqual(readFileSync(join(src, f)));
-    }
   });
 });

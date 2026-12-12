@@ -1,5 +1,4 @@
-import type { Plugin, Rollup } from 'vite';
-import { normalizePath } from 'vite';
+import { normalizePath, type Plugin, type Rollup } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { resolve, dirname, join, relative } from 'node:path';
 import {

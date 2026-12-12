@@ -1,5 +1,4 @@
-import type { Plugin } from 'vite';
-import { normalizePath } from 'vite';
+import { normalizePath, type Plugin } from 'vite';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { virtualModule } from './virtual-module.js';
