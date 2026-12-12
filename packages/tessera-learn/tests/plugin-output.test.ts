@@ -24,15 +24,9 @@ import {
   buildInlineConfig,
   resolveTesseraConfig,
 } from '../src/plugin/inline-config.js';
-import { ProgressState } from '../src/runtime/progress.svelte.js';
 import * as validationModule from '../src/plugin/validation.js';
 import { loadModule, resolvedPlugins, type Command } from './helpers/plugin.js';
-import {
-  createConfig,
-  tempDir,
-  titledPage,
-  writeLessonPage,
-} from './helpers.js';
+import { tempDir, titledPage, writeLessonPage } from './helpers.js';
 
 // svelte() keeps its options in a closure, so the wrapper records them to reach onwarn.
 const svelteOptions = vi.hoisted(() => ({ onwarn: undefined as any }));
@@ -87,16 +81,14 @@ function writeConfig(standard: string) {
 }
 
 async function importCode(code: string) {
-  const { default: value } = await import(
-    /* @vite-ignore */ `data:text/javascript,${encodeURIComponent(code)}`
-  );
-  return value;
+  const url = `data:text/javascript,${encodeURIComponent(code)}`;
+  return (await import(/* @vite-ignore */ url)).default;
 }
 
 describe('manifest virtual module', () => {
-  function writePage(source: string, file = 'page.svelte') {
+  function writePage(source: string) {
     writeFileSync(
-      resolve(projectRoot, 'pages', '01-section', '01-lesson', file),
+      resolve(projectRoot, 'pages', '01-section', '01-lesson', 'page.svelte'),
       source,
     );
   }
@@ -135,18 +127,15 @@ describe('manifest virtual module', () => {
     ]);
   });
 
-  it('counts an infinite weight as 1 and an infinite attempt limit as none', async () => {
-    const quiz = 'quiz: { graded: true, maxAttempts: Infinity }';
-    writePage(quizPage(`weight: Infinity, ${quiz}`), 'a.svelte');
-    writePage(quizPage(quiz), 'b.svelte');
-    const manifest = await loadManifest();
-    expect(manifest.pages[0]).not.toHaveProperty('weight');
-    expect(manifest.pages[0].quiz).toEqual({ graded: true });
-    const progress = new ProgressState(manifest, createConfig());
-    progress.quizCompleted(0, 100);
-    progress.quizCompleted(1, 0);
-    expect(progress.gradedScore.average).toBe(50);
-    expect(progress.verdictFinal).toBe(false);
+  it('leaves out an infinite weight and attempt limit', async () => {
+    writePage(
+      quizPage(
+        'weight: Infinity, quiz: { graded: true, maxAttempts: Infinity }',
+      ),
+    );
+    const [page] = (await loadManifest()).pages;
+    expect(page).not.toHaveProperty('weight');
+    expect(page.quiz).toEqual({ graded: true });
   });
 });
 

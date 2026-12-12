@@ -1937,6 +1937,14 @@ describe('ProgressState', () => {
       expect(progress.verdictFinal).toBe(true);
     });
 
+    it('never takes a failing quiz with no attempt limit as final', () => {
+      const manifest = createManifest(1, { 0: { graded: true } });
+      delete manifest.pages[0].quiz!.maxAttempts;
+      const progress = new ProgressState(manifest, quizMode);
+      progress.quizCompleted(0, 40);
+      expect(progress.verdictFinal).toBe(false);
+    });
+
     it('takes a quiz scored 100 as final with attempts left', () => {
       const progress = new ProgressState(
         createManifest(2, { 0: { graded: true } }),
