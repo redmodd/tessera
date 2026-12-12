@@ -24,14 +24,14 @@ const LMS_ADAPTERS: Record<
  */
 export function createAdapter(
   config: CourseConfig,
-  manifest?: Manifest,
+  manifest: Manifest,
 ): BaseAdapter {
   const profile = standardProfile(config.export?.standard);
   if (profile?.packaged) {
     const adapter = LMS_ADAPTERS[profile.id].connect(config);
     if (adapter) return adapter;
     console.warn(
-      `Tessera (dev): ${profile.warnLabel} not found — falling back to localStorage`,
+      `Tessera (dev): ${profile.missingDetail} Falling back to localStorage.`,
     );
   }
   return new WebAdapter(config, manifest);

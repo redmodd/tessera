@@ -17,14 +17,6 @@ const CMI5_CATEGORY_CMI5 = 'https://w3id.org/xapi/cmi5/context/categories/cmi5';
 const CMI5_CATEGORY_MOVEON =
   'https://w3id.org/xapi/cmi5/context/categories/moveon';
 
-/** cmi5 §10.2.2 — launch mode dictates which Defined Statements the AU may emit. */
-type CMI5LaunchMode = 'Normal' | 'Browse' | 'Review';
-const VALID_LAUNCH_MODE: ReadonlySet<CMI5LaunchMode> = new Set([
-  'Normal',
-  'Browse',
-  'Review',
-]);
-
 /** State doc id (cmi5 §10) the LMS pre-populates with launch metadata. */
 const LMS_LAUNCH_DATA_STATE_ID = 'LMS.LaunchData';
 
@@ -34,12 +26,9 @@ const CMI5_LEARNER_PREFS_PROFILE_ID = 'cmi5LearnerPreferences';
 /** cmi5 §10 `LMS.LaunchData` document. `contextTemplate` is the base context for every statement to the LMS (§10.2.1). */
 interface CMI5LaunchData {
   contextTemplate?: unknown;
-  launchMode?: CMI5LaunchMode;
-  launchMethod?: 'OwnWindow' | 'AnyWindow';
+  launchMode?: string;
   returnURL?: string;
   masteryScore?: number;
-  entitlementKey?: Record<string, string>;
-  [k: string]: unknown;
 }
 
 const STRING_CONTEXT_KEYS = new Set([
@@ -87,7 +76,7 @@ function readContextTemplate(raw: unknown): XAPIContext | undefined {
  */
 export class CMI5Adapter extends BaseXAPILaunchAdapter {
   /** cmi5 §10.2.2 — Browse/Review forbid every Defined Statement except Initialized/Terminated. */
-  #launchMode: CMI5LaunchMode = 'Normal';
+  #restricted = false;
   #heldFailed = false;
 
   protected readonly logName = 'cmi5';
@@ -126,17 +115,14 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
       } catch {
         // Malformed JSON has no auth-token either, so it throws below.
       }
-      if (typeof body['auth-token'] !== 'string') {
-        const code =
-          typeof body['error-code'] === 'string'
-            ? body['error-code']
-            : undefined;
-        const errText =
-          typeof body['error-text'] === 'string'
-            ? body['error-text']
-            : undefined;
+      const {
+        'auth-token': authToken,
+        'error-code': code,
+        'error-text': errText,
+      } = body;
+      if (typeof authToken !== 'string') {
         const detail =
-          code !== undefined || errText !== undefined
+          code || errText
             ? ` (error-code=${code ?? 'unknown'}${errText ? `: ${errText}` : ''})`
             : '';
         throw new Error(
@@ -144,7 +130,7 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
             'The cmi5 fetch URL is single-use (§8.2.3.1); reload from the LMS to obtain a fresh launch.',
         );
       }
-      token = body['auth-token'].trim();
+      token = authToken.trim();
     } else {
       token = text.replace(/^auth-token=/, '').trim();
     }
@@ -172,13 +158,8 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
       this.#fetchLearnerPreferences(),
     ]);
     if (launchData) {
-      if (
-        typeof launchData.launchMode === 'string' &&
-        VALID_LAUNCH_MODE.has(launchData.launchMode)
-      ) {
-        this.#launchMode = launchData.launchMode;
-      }
-      const { returnURL } = launchData;
+      const { launchMode, returnURL } = launchData;
+      this.#restricted = launchMode === 'Browse' || launchMode === 'Review';
       if (typeof returnURL === 'string' && httpOrigin(returnURL)) {
         this.returnURL = returnURL;
       } else if (returnURL) {
@@ -243,7 +224,7 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
 
   /** cmi5 §10.2.2 — Browse/Review forbid Completed/Passed/Failed. */
   protected override isDefinedStatementAllowed(): boolean {
-    return this.#launchMode === 'Normal';
+    return !this.#restricted;
   }
 
   /**

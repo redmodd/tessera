@@ -70,15 +70,12 @@ const SCORM2004_DIALECT: ScormDialect<SCORM2004API> = {
   getDiagnostic: (api, code) => api.GetDiagnostic(code),
 };
 
-/** SCORM 2004 4E §4.2.1.5 cmi.mode vocabulary. */
-type SCORM2004Mode = 'browse' | 'normal' | 'review';
-
 /**
  * Per §4.2.1.5, the SCO MUST NOT alter the learner record in `browse` or
- * `review` mode: every write below is gated on `#mode === 'normal'`.
+ * `review` mode: every write below is gated on `#readOnly`.
  */
 export class SCORM2004Adapter extends BaseScormAdapter<SCORM2004API> {
-  #mode: SCORM2004Mode = 'normal';
+  #readOnly = false;
   #exitMode: ExitMode = 'suspend';
 
   static connect(config: CourseConfig): SCORM2004Adapter | null {
@@ -92,16 +89,12 @@ export class SCORM2004Adapter extends BaseScormAdapter<SCORM2004API> {
 
   override async init(): Promise<void> {
     await super.init();
-    this.#mode = this.#readMode();
+    const mode = this.read('cmi.mode');
+    this.#readOnly = mode === 'browse' || mode === 'review';
   }
 
   protected override canWrite(): boolean {
-    return super.canWrite() && this.#mode === 'normal';
-  }
-
-  #readMode(): SCORM2004Mode {
-    const v = this.read('cmi.mode');
-    return v === 'browse' || v === 'review' ? v : 'normal';
+    return super.canWrite() && !this.#readOnly;
   }
 
   override saveState(state: SavedState): void {

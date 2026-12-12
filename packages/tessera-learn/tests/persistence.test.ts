@@ -136,7 +136,7 @@ describe('WebAdapter storage key', () => {
 
   const state = (): SavedState => ({ b: 1, v: [0, 1], g: {}, d: 5 });
 
-  const keyFor = (config: CourseConfig, manifest?: Manifest): string => {
+  const keyFor = (config: CourseConfig, manifest: Manifest): string => {
     storage.clear();
     new WebAdapter(config, manifest).saveState(state());
     return [...storage.keys()][0];
@@ -174,8 +174,7 @@ describe('WebAdapter storage key', () => {
   });
 
   it('falls back to a fixed key when no id is set (title is not used)', () => {
-    expect(keyFor(makeConfig({ title: 'My Course' }))).toBe(
-      'tessera-tessera-course',
-    );
+    const key = keyFor(makeConfig({ title: 'My Course' }), manifestOf('intro'));
+    expect(key).toMatch(/^tessera-tessera-course-[a-z0-9]+$/);
   });
 });

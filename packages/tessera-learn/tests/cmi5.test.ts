@@ -761,6 +761,7 @@ describe('CMI5Adapter', () => {
 
   it.each([
     ['an empty auth-token', '{"auth-token": ""}', /empty token/],
+    ['a numeric error-code', '{"error-code": 3}', /error-code=3/],
     ['malformed JSON', '{"auth-token": "abc"', /without an 'auth-token' field/],
   ])('throws when the fetch URL returns %s', async (_, token, error) => {
     mockFetch.mockClear();

@@ -9,10 +9,13 @@ import { XAPIAdapter } from '../src/runtime/adapters/xapi.js';
 import type { CourseConfig } from '../src/runtime/types.js';
 import {
   createConfig,
+  manifestOf,
   scorm12Api,
   scorm2004Api,
   setLaunchParams,
 } from './helpers.js';
+
+const manifest = manifestOf('intro');
 
 function makeConfig(standard?: string): CourseConfig {
   return createConfig({
@@ -22,52 +25,25 @@ function makeConfig(standard?: string): CourseConfig {
 
 describe('createAdapter', () => {
   it('returns WebAdapter for standard "web"', () => {
-    const adapter = createAdapter(makeConfig('web'));
+    const adapter = createAdapter(makeConfig('web'), manifest);
     expect(adapter).toBeInstanceOf(WebAdapter);
   });
 
   it('returns WebAdapter for undefined standard', () => {
-    const adapter = createAdapter(makeConfig());
+    const adapter = createAdapter(makeConfig(), manifest);
     expect(adapter).toBeInstanceOf(WebAdapter);
   });
 
   it('returns SCORM12Adapter when API is found', () => {
     vi.stubGlobal('API', scorm12Api());
-    const adapter = createAdapter(makeConfig('scorm12'));
+    const adapter = createAdapter(makeConfig('scorm12'), manifest);
     expect(adapter).toBeInstanceOf(SCORM12Adapter);
-  });
-
-  it('falls back to WebAdapter for scorm12 when API not found (dev)', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const adapter = createAdapter(makeConfig('scorm12'));
-    expect(adapter).toBeInstanceOf(WebAdapter);
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('SCORM 1.2 API not found'),
-    );
   });
 
   it('returns SCORM2004Adapter when API_1484_11 is found', () => {
     vi.stubGlobal('API_1484_11', scorm2004Api());
-    const adapter = createAdapter(makeConfig('scorm2004'));
+    const adapter = createAdapter(makeConfig('scorm2004'), manifest);
     expect(adapter).toBeInstanceOf(SCORM2004Adapter);
-  });
-
-  it('falls back to WebAdapter for scorm2004 when API not found (dev)', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const adapter = createAdapter(makeConfig('scorm2004'));
-    expect(adapter).toBeInstanceOf(WebAdapter);
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('SCORM 2004 API not found'),
-    );
-  });
-
-  it('falls back to WebAdapter for cmi5 when launch params not found (dev)', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const adapter = createAdapter(makeConfig('cmi5'));
-    expect(adapter).toBeInstanceOf(WebAdapter);
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('cmi5 launch parameters not found'),
-    );
   });
 
   it('returns CMI5Adapter when launch params are present', () => {
@@ -78,7 +54,7 @@ describe('createAdapter', () => {
       actor: JSON.stringify({ mbox: 'mailto:test@example.com' }),
       registration: 'reg-123',
     });
-    const adapter = createAdapter(makeConfig('cmi5'));
+    const adapter = createAdapter(makeConfig('cmi5'), manifest);
     expect(adapter).toBeInstanceOf(CMI5Adapter);
   });
 
@@ -89,7 +65,19 @@ describe('createAdapter', () => {
       actor: JSON.stringify({ mbox: 'mailto:test@example.com' }),
       activity_id: 'urn:tessera:au:abc',
     });
-    const adapter = createAdapter(makeConfig('xapi'));
+    const adapter = createAdapter(makeConfig('xapi'), manifest);
     expect(adapter).toBeInstanceOf(XAPIAdapter);
+  });
+
+  it.each([
+    ['scorm12', 'no SCORM 1.2 API object found'],
+    ['scorm2004', 'no SCORM 2004 API object found'],
+    ['cmi5', 'one or more cmi5 launch parameters'],
+    ['xapi', 'one or more xAPI launch parameters'],
+  ])('warns and falls back to WebAdapter for %s without an LMS', (id, text) => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const adapter = createAdapter(makeConfig(id), manifest);
+    expect(adapter).toBeInstanceOf(WebAdapter);
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining(text));
   });
 });

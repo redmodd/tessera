@@ -31,7 +31,7 @@ import {
   DEFAULT_STANDARD,
   STANDARD_IDS,
   standardProfile,
-  type LMSStandard,
+  type StandardProfile,
 } from '../runtime/standards.js';
 import {
   validateProject,
@@ -625,13 +625,20 @@ function tesseraManifestPlugin(ctx: BuildContext): Plugin {
   );
 }
 
-function generateLmsAdapterModule(standard: LMSStandard): string {
+function generateLmsAdapterModule({
+  id,
+  name,
+  missingDetail,
+}: Extract<StandardProfile, { packaged: true }>): string {
+  const message =
+    `Tessera: this course is configured for ${name} but ${missingDetail} ` +
+    `The course must be launched from an LMS that provides the ${name} runtime. ` +
+    `If you are testing locally, run \`npm run dev\` instead, or set export.standard to "web".`;
   return `
-import { Adapter } from 'tessera-learn/runtime/adapters/${standard}.js';
-import { missingApiError } from 'tessera-learn/runtime/adapters/lms-error.js';
+import { Adapter } from 'tessera-learn/runtime/adapters/${id}.js';
 export function createAdapter(config) {
   const adapter = Adapter.connect(config);
-  if (!adapter) throw missingApiError('${standard}');
+  if (!adapter) throw new Error(${JSON.stringify(message)});
   return adapter;
 }
 `;
@@ -648,7 +655,7 @@ function tesseraAdapterPlugin(ctx: BuildContext): Plugin {
     // The audit renders headless with no LMS, where a packaged standard's
     // createAdapter throws, so render with WebAdapter.
     const profile = isAuditBuild() ? undefined : ctx.validatedConfig().profile;
-    if (profile?.packaged) return generateLmsAdapterModule(profile.id);
+    if (profile?.packaged) return generateLmsAdapterModule(profile);
     return `
 import { WebAdapter } from 'tessera-learn/runtime/adapters/web.js';
 export function createAdapter(config, manifest) {
