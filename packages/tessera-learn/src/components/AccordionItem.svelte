@@ -59,6 +59,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: var(--tessera-spacing-md);
       width: 100%;
       padding: var(--tessera-spacing-md) var(--tessera-spacing-lg);
       font-size: 1rem;
