@@ -1,11 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { SavedState } from '../src/runtime/persistence.js';
 import { WebAdapter } from '../src/runtime/adapters/web.js';
-import type {
-  CourseConfig,
-  Manifest,
-  ManifestPage,
-} from '../src/runtime/types.js';
+import type { CourseConfig, Manifest } from '../src/runtime/types.js';
+import { manifestOf } from './helpers.js';
 
 describe('WebAdapter contract', () => {
   // Test the adapter contract with a mock localStorage
@@ -136,19 +133,6 @@ describe('WebAdapter storage key', () => {
 
   const makeConfig = (over: Partial<CourseConfig>) =>
     ({ title: 'My Course', ...over }) as CourseConfig;
-
-  const page = (slug: string, index: number): ManifestPage => ({
-    index,
-    title: slug,
-    slug,
-    importPath: `/pages/${slug}.svelte`,
-    quiz: null,
-  });
-
-  const manifestOf = (...slugs: string[]): Manifest => ({
-    sections: [],
-    pages: slugs.map(page),
-  });
 
   const state = (): SavedState => ({ b: 1, v: [0, 1], g: {}, d: 5 });
 

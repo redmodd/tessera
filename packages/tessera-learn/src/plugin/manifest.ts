@@ -28,8 +28,6 @@ import {
 } from '../runtime/standards.js';
 import { errorMessage } from '../runtime/errors.js';
 
-// ---------- Types ----------
-
 export interface PageConfig {
   title?: string;
   quiz?: QuizConfig;
@@ -404,7 +402,7 @@ export function generateManifest(
   walked: WalkedSection[] = walkPages(pagesDir).sections,
 ): Manifest {
   const sections: ManifestSection[] = [];
-  const flatPages: ManifestPage[] = [];
+  const pages: ManifestPage[] = [];
 
   for (const walkedSection of walked) {
     const sectionMeta = readMetaFile(walkedSection.metaPath).meta;
@@ -460,7 +458,7 @@ export function generateManifest(
               ).map((q) => q.id)
             : [];
         const page: ManifestPage = {
-          index: flatPages.length,
+          index: pages.length,
           title: titleOf(pageConfig.title),
           slug: pageSlug,
           importPath: `${relDir}/${fileName}`,
@@ -477,7 +475,7 @@ export function generateManifest(
         };
 
         lesson.pages.push(page);
-        flatPages.push(page);
+        pages.push(page);
       }
 
       section.lessons.push(lesson);
@@ -486,10 +484,7 @@ export function generateManifest(
     sections.push(section);
   }
 
-  return {
-    sections,
-    pages: flatPages,
-  };
+  return { sections, pages };
 }
 
 /**

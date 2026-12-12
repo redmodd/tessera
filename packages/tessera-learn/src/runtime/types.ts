@@ -80,9 +80,9 @@ function asserted(status: unknown): SuccessConfig {
 }
 
 /**
- * Per-page quiz configuration. Single source of truth — the build plugin
- * extracts this from `pageConfig.quiz` and embeds it in the manifest;
- * the runtime reads it from there. Keep field shapes in sync.
+ * Per-page quiz configuration. The build plugin extracts this from
+ * `pageConfig.quiz` and embeds it in the manifest; the runtime reads it from
+ * there.
  */
 export interface QuizConfig {
   graded?: boolean;

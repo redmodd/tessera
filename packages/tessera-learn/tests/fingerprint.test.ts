@@ -4,20 +4,7 @@ import {
   shouldRestore,
 } from '../src/runtime/fingerprint.js';
 import type { SavedState } from '../src/runtime/persistence.js';
-import type { Manifest, ManifestPage } from '../src/runtime/types.js';
-
-const page = (slug: string, index: number): ManifestPage => ({
-  index,
-  title: slug,
-  slug,
-  importPath: `/pages/${slug}.svelte`,
-  quiz: null,
-});
-
-const manifestOf = (...slugs: string[]): Manifest => ({
-  sections: [],
-  pages: slugs.map(page),
-});
+import { manifestOf } from './helpers.js';
 
 const savedWith = (f?: string): SavedState => ({
   b: 1,

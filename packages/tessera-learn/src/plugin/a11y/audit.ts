@@ -693,8 +693,7 @@ async function auditPages(
   };
 
   const pages: PageAuditResult[] = [];
-  for (let i = 0; i < manifest.pages.length; i++) {
-    const title = manifest.pages[i]?.title ?? `Page ${i + 1}`;
+  for (const [i, { title }] of manifest.pages.entries()) {
     lastRequestAt = Date.now();
     await page.evaluate((idx) => window.__tesseraAudit!.goToIndex(idx), i);
     await page.waitForFunction(

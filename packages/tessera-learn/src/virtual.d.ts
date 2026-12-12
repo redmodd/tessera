@@ -12,10 +12,10 @@ declare module 'virtual:tessera-course-runtime' {
 
 declare module 'virtual:tessera-adapter' {
   import type { BaseAdapter } from 'tessera-learn/runtime/adapters/base.js';
-  import type { CourseConfig } from 'tessera-learn/runtime/types.js';
+  import type { CourseConfig, Manifest } from 'tessera-learn/runtime/types.js';
   export function createAdapter(
     config: CourseConfig,
-    options?: { manifest?: unknown; allowFallback?: boolean },
+    options?: { manifest?: Manifest; allowFallback?: boolean },
   ): BaseAdapter;
 }
 

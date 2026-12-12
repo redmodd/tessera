@@ -297,6 +297,20 @@ export function createManifest(
   };
 }
 
+/** A manifest of plain pages with these slugs and no sections. */
+export function manifestOf(...slugs: string[]): Manifest {
+  return {
+    sections: [],
+    pages: slugs.map((slug, index) => ({
+      index,
+      title: slug,
+      slug,
+      importPath: `/pages/${slug}.svelte`,
+      quiz: null,
+    })),
+  };
+}
+
 export function createConfig(
   overrides: Partial<CourseConfig> = {},
 ): CourseConfig {
