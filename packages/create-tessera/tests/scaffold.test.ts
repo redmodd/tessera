@@ -18,6 +18,10 @@ let testDir: string;
 const PKG_ROOT = resolve(import.meta.dirname, '..');
 const CLI_PATH = resolve(PKG_ROOT, 'dist', 'index.js');
 
+function readJson(...path: string[]) {
+  return JSON.parse(readFileSync(resolve(...path), 'utf-8'));
+}
+
 function runCLI(
   args: string,
   cwd: string,
@@ -114,9 +118,7 @@ describe('create-tessera workspace scaffold', () => {
 
   it('uses pass-through root scripts so an explicit course is forwarded', () => {
     runCLI('my-courses', testDir);
-    const pkg = JSON.parse(
-      readFileSync(resolve(testDir, 'my-courses', 'package.json'), 'utf-8'),
-    );
+    const pkg = readJson(testDir, 'my-courses', 'package.json');
     expect(pkg.name).toBe('my-courses');
     expect(pkg.private).toBe(true);
     expect(pkg.scripts.dev).toBe('tessera dev');
@@ -133,15 +135,8 @@ describe('create-tessera workspace scaffold', () => {
 
   it('pins a svelte floor that matches tessera-learn', () => {
     runCLI('my-courses', testDir);
-    const scaffolded = JSON.parse(
-      readFileSync(resolve(testDir, 'my-courses', 'package.json'), 'utf-8'),
-    );
-    const framework = JSON.parse(
-      readFileSync(
-        resolve(PKG_ROOT, '..', 'tessera-learn', 'package.json'),
-        'utf-8',
-      ),
-    );
+    const scaffolded = readJson(testDir, 'my-courses', 'package.json');
+    const framework = readJson(PKG_ROOT, '..', 'tessera-learn', 'package.json');
     expect(scaffolded.devDependencies.svelte).toBe(
       framework.peerDependencies.svelte,
     );
@@ -149,12 +144,8 @@ describe('create-tessera workspace scaffold', () => {
 
   it('pins the pnpm version that matches the monorepo root', () => {
     runCLI('my-courses', testDir);
-    const scaffolded = JSON.parse(
-      readFileSync(resolve(testDir, 'my-courses', 'package.json'), 'utf-8'),
-    );
-    const root = JSON.parse(
-      readFileSync(resolve(PKG_ROOT, '..', '..', 'package.json'), 'utf-8'),
-    );
+    const scaffolded = readJson(testDir, 'my-courses', 'package.json');
+    const root = readJson(PKG_ROOT, '..', '..', 'package.json');
     expect(scaffolded.packageManager).toBe(root.packageManager);
     expect(scaffolded.packageManager).not.toContain('__');
   });
@@ -190,15 +181,8 @@ describe('create-tessera workspace scaffold', () => {
     }
 
     expect(exitCode, output).toBe(0);
-    const framework = JSON.parse(
-      readFileSync(
-        resolve(PKG_ROOT, '..', 'tessera-learn', 'package.json'),
-        'utf-8',
-      ),
-    );
-    const scaffolded = JSON.parse(
-      readFileSync(join(out, 'ws', 'package.json'), 'utf-8'),
-    );
+    const framework = readJson(PKG_ROOT, '..', 'tessera-learn', 'package.json');
+    const scaffolded = readJson(out, 'ws', 'package.json');
     expect(scaffolded.devDependencies.svelte).toBe(
       framework.peerDependencies.svelte,
     );
@@ -268,9 +252,6 @@ describe('create-tessera workspace scaffold', () => {
 // The build syncs tessera-learn's course templates into create-tessera; drift
 // would ship a stale course. (The `pnpm build` above runs the sync first.)
 describe('course template build-sync', () => {
-  const copyRoot = resolve(PKG_ROOT, 'templates');
-  const sourceRoot = resolve(PKG_ROOT, '..', 'tessera-learn', 'templates');
-
   function relFiles(dir: string, base: string = dir): string[] {
     return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
       const p = join(dir, e.name);
@@ -278,16 +259,13 @@ describe('course template build-sync', () => {
     });
   }
 
-  it.each(['course'])(
-    'the synced %s copy byte-matches tessera-learn (no drift)',
-    (name) => {
-      const src = join(sourceRoot, name);
-      const copy = join(copyRoot, name);
-      const srcFiles = relFiles(src).sort();
-      expect(relFiles(copy).sort()).toEqual(srcFiles);
-      for (const f of srcFiles) {
-        expect(readFileSync(join(copy, f))).toEqual(readFileSync(join(src, f)));
-      }
-    },
-  );
+  it('the synced course copy byte-matches tessera-learn (no drift)', () => {
+    const src = resolve(PKG_ROOT, '..', 'tessera-learn', 'templates', 'course');
+    const copy = resolve(PKG_ROOT, 'templates', 'course');
+    const srcFiles = relFiles(src).sort();
+    expect(relFiles(copy).sort()).toEqual(srcFiles);
+    for (const f of srcFiles) {
+      expect(readFileSync(join(copy, f))).toEqual(readFileSync(join(src, f)));
+    }
+  });
 });

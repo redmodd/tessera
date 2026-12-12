@@ -2,15 +2,15 @@ import { defineConfig } from 'tsdown';
 import rootPkg from '../../package.json' with { type: 'json' };
 import frameworkPkg from '../tessera-learn/package.json' with { type: 'json' };
 
-const sveltePin = frameworkPkg.peerDependencies?.svelte;
-if (typeof sveltePin !== 'string' || sveltePin.length === 0) {
+const sveltePin = frameworkPkg.peerDependencies.svelte;
+if (!sveltePin) {
   throw new Error(
     "Could not derive the Svelte pin from tessera-learn's peerDependencies.svelte.",
   );
 }
 
 const packageManager = rootPkg.packageManager;
-if (typeof packageManager !== 'string' || packageManager.length === 0) {
+if (!packageManager) {
   throw new Error(
     'Could not derive the pnpm pin from the root package.json packageManager field.',
   );

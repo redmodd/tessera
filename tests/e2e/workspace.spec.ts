@@ -24,7 +24,7 @@ test.describe.configure({ mode: 'serial' });
 // build errors (non-zero exit); if it resolves, this string lands in the bundle.
 const SHARED_MARKER = 'SHARED_COMPONENT_MARKER';
 
-const STANDARDS = ['web', 'scorm12', 'scorm2004', 'cmi5'] as const;
+const STANDARDS = ['web', 'scorm12', 'scorm2004', 'cmi5', 'xapi'] as const;
 
 // Build the workspace tree under VARIANTS_ROOT (inside the repo so the symlinked
 // node_modules resolves svelte/tessera-learn the way a real course would).
