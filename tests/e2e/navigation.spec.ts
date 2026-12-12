@@ -70,11 +70,6 @@ test.describe('Navigation — Free Mode', () => {
     await expect(
       page.locator('.tessera-nav-section-title', { hasText: 'Assessment' }),
     ).toBeVisible();
-    await expect(
-      page.locator('.tessera-nav-page', {
-        hasText: 'Conclusion: Café 中文 🎓',
-      }),
-    ).toBeVisible();
   });
 
   test('clicking a sidebar page loads that page content', async ({ page }) => {

@@ -24,9 +24,15 @@ import {
   buildInlineConfig,
   resolveTesseraConfig,
 } from '../src/plugin/inline-config.js';
+import { ProgressState } from '../src/runtime/progress.svelte.js';
 import * as validationModule from '../src/plugin/validation.js';
-import { resolvedPlugins, type Command } from './helpers/plugin.js';
-import { tempDir, titledPage, writeLessonPage } from './helpers.js';
+import { loadModule, resolvedPlugins, type Command } from './helpers/plugin.js';
+import {
+  createConfig,
+  tempDir,
+  titledPage,
+  writeLessonPage,
+} from './helpers.js';
 
 // svelte() keeps its options in a closure, so the wrapper records them to reach onwarn.
 const svelteOptions = vi.hoisted(() => ({ onwarn: undefined as any }));
@@ -88,19 +94,25 @@ async function importCode(code: string) {
 }
 
 describe('manifest virtual module', () => {
-  it('reaches the browser unchanged by the dev transforms', async () => {
-    const titles = [
-      'Café 中文 🎓 Évaluation',
-      `import('./missing.svelte')`,
-      `import.meta.env.DEV import.meta.glob('./*.svelte')`,
-      `new URL('./missing.png', import.meta.url)`,
-    ];
-    writeConfig('web');
-    writeLessonPage(projectRoot);
-    const lesson = resolve(projectRoot, 'pages', '01-section', '01-lesson');
-    titles.forEach((title, i) =>
-      writeFileSync(resolve(lesson, `page-${i}.svelte`), titledPage('', title)),
+  function writePage(source: string, file = 'page.svelte') {
+    writeFileSync(
+      resolve(projectRoot, 'pages', '01-section', '01-lesson', file),
+      source,
     );
+  }
+
+  const quizPage = (fields: string) =>
+    `<script module>\n  export const pageConfig = { title: 'Quiz', ${fields} };\n</script>`;
+
+  const loadManifest = () =>
+    importCode(loadModule(findPlugin('tessera:manifest')));
+
+  beforeEach(() => writeLessonPage(projectRoot));
+
+  it('reaches the browser unchanged by the dev transforms', async () => {
+    const title = `Café 中文 🎓 import('./missing.svelte') import.meta.env.DEV import.meta.glob('./*.svelte') new URL('./missing.png', import.meta.url)`;
+    writeConfig('web');
+    writePage(titledPage('', title));
 
     const server = await createServer({
       ...buildInlineConfig(projectRoot, projectRoot),
@@ -111,44 +123,27 @@ describe('manifest virtual module', () => {
       'virtual:tessera-manifest',
     ))!;
 
-    const manifest = await importCode(code);
-    expect(manifest.pages.map((p: { title: string }) => p.title)).toEqual(
-      expect.arrayContaining(titles),
-    );
+    expect((await importCode(code)).pages[0].title).toBe(title);
   });
 
   it('keeps a quiz pool named __proto__', async () => {
-    writeLessonPage(projectRoot);
-    writeFileSync(
-      resolve(projectRoot, 'pages', '01-section', '01-lesson', 'page.svelte'),
-      `<script module>
-  export const pageConfig = { title: 'Quiz', quiz: { draw: { '__proto__': 2, easy: 1 } } };
-</script>`,
-    );
-
-    const plugin = findPlugin('tessera:manifest');
-    const code = (plugin.load as any).handler.call({ addWatchFile() {} });
-    const manifest = await importCode(code);
+    writePage(quizPage(`quiz: { draw: { '__proto__': 2, easy: 1 } }`));
+    const manifest = await loadManifest();
     expect(Object.entries(manifest.pages[0].quiz.draw)).toEqual([
       ['__proto__', 2],
       ['easy', 1],
     ]);
   });
 
-  it('writes an Infinity attempt limit as a number', async () => {
-    const lesson = resolve(projectRoot, 'pages', '01-section', '01-lesson');
-    mkdirSync(lesson, { recursive: true });
-    writeFileSync(
-      resolve(lesson, 'quiz.svelte'),
-      `<script module>
-  export const pageConfig = { title: 'Quiz', quiz: { maxAttempts: Infinity } };
-</script>`,
-    );
-
-    const plugin = findPlugin('tessera:manifest');
-    const code = (plugin.load as any).handler.call({ addWatchFile() {} });
-    const manifest = await importCode(code);
-    expect(manifest.pages[0].quiz.maxAttempts).toBe(1e9);
+  it('counts an infinite weight as 1 and an infinite attempt limit as none', async () => {
+    const quiz = 'quiz: { graded: true, maxAttempts: Infinity }';
+    writePage(quizPage(`weight: Infinity, ${quiz}`), 'a.svelte');
+    writePage(quizPage(quiz), 'b.svelte');
+    const progress = new ProgressState(await loadManifest(), createConfig());
+    progress.quizCompleted(0, 100);
+    progress.quizCompleted(1, 0);
+    expect(progress.gradedScore.average).toBe(50);
+    expect(progress.verdictFinal).toBe(false);
   });
 });
 
@@ -268,9 +263,7 @@ describe('export packaging gate', () => {
     const exporter = get('tessera:export');
     const validation = get('tessera:validation');
     buildStart(entry);
-    (get('tessera:manifest').load as any).handler.call({
-      addWatchFile() {},
-    });
+    loadModule(get('tessera:manifest'));
     return { entry, exporter, validation, get };
   }
 
@@ -471,8 +464,7 @@ describe('export packaging gate', () => {
     seedStaleDist();
     const { entry, exporter, validation, get } = buildPlugins();
     writeConfigSource(editedConfig);
-    const load = (name: string): string =>
-      (get(name).load as any).handler.call({ addWatchFile() {} });
+    const load = (name: string) => loadModule(get(name));
     expect(load('tessera:adapter')).toContain('SCORM12Adapter');
     expect(load('tessera:config')).toContain('"title":"Validated"');
     expect(load('tessera:config')).toContain('"standard":"scorm12"');
@@ -643,8 +635,7 @@ describe('sources changed after validation', () => {
 describe('xapi setup virtual module', () => {
   function loadSetup(body: string): string {
     writeConfigSource(`export default ${body};`);
-    const plugin = validatedBuild()('tessera:xapi-setup');
-    return (plugin.load as any).handler.call({});
+    return loadModule(validatedBuild()('tessera:xapi-setup'));
   }
 
   const real = `export { buildXAPIClient }`;
