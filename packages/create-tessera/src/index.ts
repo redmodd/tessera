@@ -1,23 +1,19 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { resolve, join } from 'node:path';
 import { parseCliArgs, wantsHelp } from 'tessera-learn/cli-args';
 import { validateProjectName, toTitleCase } from 'tessera-learn/project-name';
 import { copyTemplate } from 'tessera-learn/template-copy';
+// create-tessera and tessera-learn release in lockstep via the changesets
+// `fixed` group (not `linked`, which would not co-publish tessera-learn), so the
+// version this CLI ships at always has a matching published tessera-learn to pin
+// into scaffolded workspaces.
+import { version } from '../package.json';
 // Outside this package, so they exist only in the repo: the build inlines them.
 import { packageManager } from '../../../package.json';
 import { peerDependencies } from '../../tessera-learn/package.json';
 
 const PKG_ROOT = resolve(import.meta.dirname, '..');
-
-const ownPkg = JSON.parse(
-  readFileSync(resolve(PKG_ROOT, 'package.json'), 'utf-8'),
-) as { version: string };
-// create-tessera and tessera-learn release in lockstep via the changesets
-// `fixed` group (not `linked`, which would not co-publish tessera-learn), so the
-// version this CLI ships at always has a matching published tessera-learn to pin
-// into scaffolded workspaces.
-const TESSERA_VERSION = ownPkg.version;
 
 // The first course every workspace ships with. `tessera new <name>` adds more.
 const SEED_COURSE = 'starter-course';
@@ -105,7 +101,7 @@ function main() {
     PROJECT_NAME: name,
     PROJECT_TITLE: toTitleCase(SEED_COURSE),
     COURSE_ID: `urn:uuid:${randomUUID()}`,
-    TESSERA_VERSION,
+    TESSERA_VERSION: version,
     SVELTE_VERSION: peerDependencies.svelte,
     PACKAGE_MANAGER: packageManager,
   });

@@ -4,7 +4,7 @@ import { join, relative, resolve } from 'node:path';
 import { findWorkspaceRoot } from './course-root.js';
 import { validateProjectName, toTitleCase } from './project-name.js';
 import { copyTemplate } from './template-copy.js';
-import { resolvePackageRoot } from './package-root.js';
+import { PACKAGE_ROOT } from './package-root.js';
 
 // `tessera new <name>`: stamp a new course into courses/<name> inside the
 // current workspace. No install step: the workspace already owns the deps.
@@ -29,7 +29,7 @@ export function runNew(name: string, cwd: string): number {
     return 1;
   }
 
-  const templateDir = join(resolvePackageRoot(), 'templates', 'course');
+  const templateDir = join(PACKAGE_ROOT, 'templates', 'course');
   copyTemplate(templateDir, courseDir, {
     PROJECT_TITLE: toTitleCase(name),
     COURSE_ID: `urn:uuid:${randomUUID()}`,

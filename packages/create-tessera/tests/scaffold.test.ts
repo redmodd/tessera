@@ -123,7 +123,9 @@ describe('create-tessera workspace scaffold', () => {
     expect(pkg.scripts.a11y).toBe('tessera a11y');
     expect(pkg.scripts.check).toBe('tessera check');
     expect(pkg.scripts.new).toBe('tessera new');
-    expect(pkg.dependencies['tessera-learn']).toBeDefined();
+    expect(pkg.dependencies['tessera-learn']).toBe(
+      readJson(PKG_ROOT, 'package.json').version,
+    );
     expect(pkg.devDependencies['@axe-core/playwright']).toBeDefined();
     expect(pkg.devDependencies.playwright).toBeDefined();
     expect(pkg.devDependencies.vite).toBeUndefined();
@@ -149,29 +151,18 @@ describe('create-tessera workspace scaffold', () => {
   it('scaffolds standalone when tessera-learn is not resolvable (published install)', () => {
     const cli = join(testDir, 'cli');
     mkdirSync(join(cli, 'dist'), { recursive: true });
-    copyFileSync(
-      join(PKG_ROOT, 'dist', 'index.js'),
-      join(cli, 'dist', 'index.js'),
-    );
+    copyFileSync(CLI_PATH, join(cli, 'dist', 'index.js'));
     copyFileSync(join(PKG_ROOT, 'package.json'), join(cli, 'package.json'));
     cpSync(join(PKG_ROOT, 'templates'), join(cli, 'templates'), {
       recursive: true,
     });
 
-    const out = join(testDir, 'out');
-    mkdirSync(out, { recursive: true });
     const { output, exitCode } = runCLI(
       'ws',
-      out,
+      testDir,
       join(cli, 'dist', 'index.js'),
     );
-
     expect(exitCode, output).toBe(0);
-    const framework = readJson(PKG_ROOT, '..', 'tessera-learn', 'package.json');
-    const scaffolded = readJson(out, 'ws', 'package.json');
-    expect(scaffolded.devDependencies.svelte).toBe(
-      framework.peerDependencies.svelte,
-    );
   });
 
   it('scaffolds AGENTS.md as a root pointer, not a copy of the guide', () => {

@@ -50,7 +50,7 @@ import { ChangeBurst } from './change-burst.js';
 import { buildCsp } from './csp.js';
 import { runExport } from './export.js';
 import { errorMessage } from '../runtime/errors.js';
-import { resolvePackageRoot } from './package-root.js';
+import { PACKAGE_ROOT } from './package-root.js';
 import { virtualModule } from './virtual-module.js';
 import {
   COURSE_RUNTIME_OVERRIDE,
@@ -139,12 +139,11 @@ export function tesseraPlugin(options: { standardOverride?: string } = {}) {
 // ---------- Entry Plugin ----------
 
 function tesseraEntryPlugin(ctx: BuildContext): Plugin {
-  const packageRoot = resolvePackageRoot();
   const appPath = normalizePath(
-    resolve(packageRoot, 'src', 'runtime', 'App.svelte'),
+    resolve(PACKAGE_ROOT, 'src', 'runtime', 'App.svelte'),
   );
   const frameworkStyles = ['theme.css', 'base.css', 'layout.css'].map((file) =>
-    normalizePath(resolve(packageRoot, 'styles', file)),
+    normalizePath(resolve(PACKAGE_ROOT, 'styles', file)),
   );
   return virtualModule(
     'tessera:entry',

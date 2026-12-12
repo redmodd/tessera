@@ -5,11 +5,9 @@
 import { cpSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const createTesseraRoot = resolve(import.meta.dirname, '..');
-const tesseraLearnRoot = resolve(createTesseraRoot, '..', 'tessera-learn');
-
-const src = resolve(tesseraLearnRoot, 'templates', 'course');
-const dest = resolve(createTesseraRoot, 'templates', 'course');
+const PKG_ROOT = resolve(import.meta.dirname, '..');
+const src = resolve(PKG_ROOT, '../tessera-learn/templates/course');
+const dest = resolve(PKG_ROOT, 'templates/course');
 rmSync(dest, { recursive: true, force: true });
 cpSync(src, dest, { recursive: true });
 console.log('[sync-templates] course → templates/course');

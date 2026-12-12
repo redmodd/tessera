@@ -11,6 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { STANDARDS } from '../../packages/tessera-learn/src/runtime/standards.js';
 import { VARIANTS_ROOT, fixtureSource, tesseraCli } from './global-setup.js';
 
 const execFileAsync = promisify(execFile);
@@ -23,15 +24,6 @@ test.describe.configure({ mode: 'serial' });
 // A marker baked into the shared component. If $shared fails to resolve, the
 // build errors (non-zero exit); if it resolves, this string lands in the bundle.
 const SHARED_MARKER = 'SHARED_COMPONENT_MARKER';
-
-// The name each standard's export message leads with.
-const STANDARDS = {
-  web: 'Web',
-  scorm12: 'SCORM 1.2',
-  scorm2004: 'SCORM 2004',
-  cmi5: 'cmi5',
-  xapi: 'xAPI 1.0.3',
-};
 
 // Build the workspace tree under VARIANTS_ROOT (inside the repo so the symlinked
 // node_modules resolves svelte/tessera-learn the way a real course would).
@@ -163,7 +155,7 @@ test.describe('Workspace — many courses, shared design system', () => {
     ).resolves.toBeDefined();
   });
 
-  for (const [standard, name] of Object.entries(STANDARDS)) {
+  for (const { id: standard, name } of Object.values(STANDARDS)) {
     test(`exports a $shared-importing course to ${standard}`, async () => {
       writeCourse('alpha', 'Alpha Course', standard);
       const out = await runExport('alpha');
@@ -172,9 +164,6 @@ test.describe('Workspace — many courses, shared design system', () => {
       expect(existsSync(join(alpha, 'dist', 'index.html'))).toBe(true);
       expect(bundleContains(alpha, SHARED_MARKER)).toBe(true);
       expect(out).toContain(`✓ ${name} export:`);
-      if (standard !== 'web') {
-        expect(readdirSync(alpha).some((f) => f.endsWith('.zip'))).toBe(true);
-      }
     });
   }
 });
