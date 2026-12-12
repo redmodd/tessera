@@ -826,6 +826,29 @@ test.describe.serial('LMS round-trip — CMI5', () => {
       .toMatchObject({ result: { success: true, score: { scaled: 1 } } });
   });
 
+  test('a launch whose token is already spent tells the learner to launch again', async ({
+    page,
+  }) => {
+    await installCmi5Mock(page);
+    await page.route('http://cmi5-mock.test/fetch', (route) =>
+      route.fulfill({
+        json: {
+          'error-code': '1',
+          'error-text': 'Single use token already fetched',
+        },
+      }),
+    );
+    await page.goto(cmi5LaunchURL(BASE));
+
+    await expect(page.getByRole('alert')).toContainText(
+      'open the course again from where you launched it',
+    );
+    await expect(page.getByRole('button')).toHaveCount(0);
+    await expect(page.locator('details')).toContainText(
+      'Single use token already fetched',
+    );
+  });
+
   test('Exit course sends Terminated, then returns to the LaunchData returnURL', async ({
     page,
   }) => {

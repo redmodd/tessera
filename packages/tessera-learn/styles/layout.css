@@ -444,22 +444,30 @@
     font-weight: 600;
   }
 
-  /* ---- Error Page / Session Ended ---- */
+  /* ---- Error Page / Launch Error / Session Ended ---- */
   .tessera-error,
   .tessera-session-ended {
     text-align: center;
     padding: var(--tessera-spacing-xl) var(--tessera-spacing-md);
   }
 
-  .tessera-error h2 {
+  .tessera-error :is(h1, h2) {
     color: var(--tessera-error);
-    margin-bottom: var(--tessera-spacing-md);
   }
 
   .tessera-error p,
   .tessera-session-ended p {
     color: var(--tessera-text-light);
     margin-bottom: var(--tessera-spacing-lg);
+  }
+
+  .tessera-error details {
+    overflow-wrap: anywhere;
+  }
+
+  .tessera-error summary {
+    cursor: pointer;
+    margin-bottom: var(--tessera-spacing-sm);
   }
 
   .tessera-error-retry {
