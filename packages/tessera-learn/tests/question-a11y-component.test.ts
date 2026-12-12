@@ -46,6 +46,18 @@ function mountWidget(
   return { target, button, name, click, unmount };
 }
 
+function pressKey(el: Element, key: string, init: KeyboardEventInit = {}) {
+  const e = new KeyboardEvent('keydown', {
+    key,
+    bubbles: true,
+    cancelable: true,
+    ...init,
+  });
+  el.dispatchEvent(e);
+  flushSync();
+  return e;
+}
+
 const labelOf = (el: Element) =>
   document.getElementById(el.getAttribute('aria-labelledby')!)?.textContent;
 
@@ -222,17 +234,8 @@ describe('Matching accessible names', () => {
     const tabStops = () => items.filter((b) => b.tabIndex === 0);
     expect(tabStops()).toEqual([items[0]]);
 
-    const press = (key: string, init: KeyboardEventInit = {}) => {
-      const e = new KeyboardEvent('keydown', {
-        key,
-        bubbles: true,
-        cancelable: true,
-        ...init,
-      });
-      document.activeElement!.dispatchEvent(e);
-      flushSync();
-      return e;
-    };
+    const press = (key: string, init?: KeyboardEventInit) =>
+      pressKey(document.activeElement!, key, init);
     items[0].focus();
     press('ArrowDown');
     expect(document.activeElement).toBe(items[1]);
@@ -282,12 +285,17 @@ describe('Matching accessible names', () => {
 
 type Widget = ReturnType<typeof mountWidget>;
 
-function submitFillIn({ target, button, click }: Widget, text: string) {
+function typeFillIn({ target }: Widget, text: string) {
   const input = target.querySelector('input')!;
   input.value = text;
   input.dispatchEvent(new Event('input', { bubbles: true }));
   flushSync();
-  click(button('Submit'));
+  return input;
+}
+
+function submitFillIn(widget: Widget, text: string) {
+  typeFillIn(widget, text);
+  widget.click(widget.button('Submit'));
 }
 
 function submitOption({ target, button, click }: Widget, index: number) {
@@ -353,6 +361,23 @@ describe('standalone feedback', () => {
     expect(label).not.toContain('Try again');
   });
 
+  it.each([
+    ['still composing', { isComposing: true }],
+    ['Safari, composition already ended', { keyCode: 229 }],
+  ])(
+    'submits FillInTheBlank on Enter, but not on the Enter that confirms input method text (%s)',
+    (_, confirm) => {
+      const widget = mountWidget(FillInTheBlank, { answers: '水' });
+      const input = typeFillIn(widget, '水');
+
+      pressKey(input, 'Enter', confirm);
+      expect(input.disabled).toBe(false);
+
+      pressKey(input, 'Enter');
+      expect(input.disabled).toBe(true);
+    },
+  );
+
   it('selects a MultipleChoice option without submitting it', () => {
     const { target, button } = mountWidget(MultipleChoice, {
       options: ['3', '4'],
@@ -374,13 +399,7 @@ describe('standalone feedback', () => {
     });
     const radios = target.querySelectorAll<HTMLInputElement>('input');
     radios[0].focus();
-    const enter = new KeyboardEvent('keydown', {
-      key: 'Enter',
-      bubbles: true,
-      cancelable: true,
-    });
-    radios[0].dispatchEvent(enter);
-    flushSync();
+    const enter = pressKey(radios[0], 'Enter');
 
     expect(enter.defaultPrevented).toBe(true);
     expect(radios[0].checked).toBe(true);
@@ -395,10 +414,7 @@ describe('standalone feedback', () => {
     });
     submitOption(widget, 0);
     const radios = widget.target.querySelectorAll<HTMLInputElement>('input');
-    radios[1].dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
-    );
-    flushSync();
+    pressKey(radios[1], 'Enter');
 
     expect(radios[0].checked).toBe(true);
     expect(radios[1].checked).toBe(false);
