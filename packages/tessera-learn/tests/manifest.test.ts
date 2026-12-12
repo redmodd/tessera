@@ -405,7 +405,7 @@ describe('generateManifest', () => {
     vi.mocked(parse).mockClear();
     const manifest = generateManifest(resolve(projectRoot, 'pages'));
 
-    expect(manifest.totalPages).toBe(1);
+    expect(manifest.pages).toHaveLength(1);
     expect(parse).not.toHaveBeenCalled();
   });
 
@@ -441,7 +441,6 @@ describe('generateManifest', () => {
     setupStandardCourse();
     const manifest = generateManifest(root);
 
-    expect(manifest.totalPages).toBe(3);
     expect(manifest.sections).toHaveLength(2);
     expect(manifest.pages).toHaveLength(3);
 
@@ -619,14 +618,13 @@ export const pageConfig = { graded: true, weight: 0 }
 
   it('handles empty pages directory', () => {
     const manifest = generateManifest(root);
-    expect(manifest.totalPages).toBe(0);
     expect(manifest.sections).toEqual([]);
     expect(manifest.pages).toEqual([]);
   });
 
   it('handles nonexistent pages directory', () => {
     const manifest = generateManifest(resolve(root, 'nonexistent'));
-    expect(manifest.totalPages).toBe(0);
+    expect(manifest.pages).toHaveLength(0);
   });
 
   it('assigns sequential indices across sections', () => {
@@ -733,7 +731,7 @@ export const pageConfig = {
 
     const manifest = generateManifest(root);
 
-    expect(manifest.totalPages).toBe(1);
+    expect(manifest.pages).toHaveLength(1);
     expect(manifest.pages[0].slug).toBe('welcome');
     expect(manifest.pages[0].importPath).toBe('/pages/01-intro/welcome.svelte');
     expect(manifest.sections[0].lessons).toHaveLength(1);

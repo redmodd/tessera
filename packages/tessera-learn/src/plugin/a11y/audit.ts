@@ -10,9 +10,9 @@ import type AxeBuilder from '@axe-core/playwright';
 import type { Browser, Frame, Page, Request } from 'playwright';
 import type { Plugin, PreviewServer } from 'vite';
 import type { ContextPluginApi } from '../build-context.js';
-import type { Manifest } from '../manifest.js';
 import { a11ySettingsFrom, type A11ySettings } from '../validation/a11y.js';
 import { errorMessage } from '../../runtime/errors.js';
+import type { Manifest } from '../../runtime/types.js';
 
 export interface AuditOptions {
   /** Minimum violation impact that fails the run (CI gate). Default 'serious'. */
@@ -693,8 +693,7 @@ async function auditPages(
   };
 
   const pages: PageAuditResult[] = [];
-  for (let i = 0; i < manifest.pages.length; i++) {
-    const title = manifest.pages[i]?.title ?? `Page ${i + 1}`;
+  for (const [i, { title }] of manifest.pages.entries()) {
     lastRequestAt = Date.now();
     await page.evaluate((idx) => window.__tesseraAudit!.goToIndex(idx), i);
     await page.waitForFunction(

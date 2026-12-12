@@ -11,8 +11,7 @@
 import { createContext } from 'svelte';
 import type { NavigationState } from './navigation.svelte.js';
 import type { ProgressState } from './progress.svelte.js';
-import type { Manifest } from '../plugin/manifest.js';
-import type { CourseConfig, QuizConfig } from './types.js';
+import type { CourseConfig, Manifest, QuizConfig } from './types.js';
 import type { BaseAdapter } from './adapters/base.js';
 
 // ---- Shapes ----

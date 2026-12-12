@@ -14,6 +14,10 @@ import {
   isRecord,
   isStringArray,
   type CourseConfig,
+  type Manifest,
+  type ManifestLesson,
+  type ManifestPage,
+  type ManifestSection,
   type QuizConfig,
 } from '../runtime/types.js';
 import {
@@ -24,24 +28,6 @@ import {
 } from '../runtime/standards.js';
 import { errorMessage } from '../runtime/errors.js';
 
-// ---------- Types ----------
-
-export type { QuizConfig };
-
-export interface ManifestPage {
-  index: number;
-  title: string;
-  slug: string;
-  importPath: string;
-  quiz: QuizConfig | null;
-  graded?: boolean;
-  required?: boolean;
-  weight?: number;
-  completesOn?: 'view';
-  /** Graded built-in questions on a standalone graded page whose ids the source fixes. */
-  questions?: string[];
-}
-
 export interface PageConfig {
   title?: string;
   quiz?: QuizConfig;
@@ -49,24 +35,6 @@ export interface PageConfig {
   required?: boolean;
   weight?: number;
   completesOn?: 'view';
-}
-
-interface ManifestLesson {
-  title: string;
-  slug: string;
-  pages: ManifestPage[];
-}
-
-export interface ManifestSection {
-  title: string;
-  slug: string;
-  lessons: ManifestLesson[];
-}
-
-export interface Manifest {
-  sections: ManifestSection[];
-  pages: ManifestPage[];
-  totalPages: number;
 }
 
 /** Append `.svelte` if not already present. Both bare and suffixed names are accepted in author config. */
@@ -434,8 +402,7 @@ export function generateManifest(
   walked: WalkedSection[] = walkPages(pagesDir).sections,
 ): Manifest {
   const sections: ManifestSection[] = [];
-  const flatPages: ManifestPage[] = [];
-  let pageIndex = 0;
+  const pages: ManifestPage[] = [];
 
   for (const walkedSection of walked) {
     const sectionMeta = readMetaFile(walkedSection.metaPath).meta;
@@ -491,7 +458,7 @@ export function generateManifest(
               ).map((q) => q.id)
             : [];
         const page: ManifestPage = {
-          index: pageIndex,
+          index: pages.length,
           title: titleOf(pageConfig.title),
           slug: pageSlug,
           importPath: `${relDir}/${fileName}`,
@@ -508,8 +475,7 @@ export function generateManifest(
         };
 
         lesson.pages.push(page);
-        flatPages.push(page);
-        pageIndex++;
+        pages.push(page);
       }
 
       section.lessons.push(lesson);
@@ -518,11 +484,7 @@ export function generateManifest(
     sections.push(section);
   }
 
-  return {
-    sections,
-    pages: flatPages,
-    totalPages: flatPages.length,
-  };
+  return { sections, pages };
 }
 
 /**

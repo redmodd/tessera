@@ -5,8 +5,11 @@ import {
   ProgressState,
   type StandaloneSubmit,
 } from '../../src/runtime/progress.svelte.js';
-import type { CourseConfig, QuizConfig } from '../../src/runtime/types.js';
-import type { Manifest } from '../../src/plugin/manifest.js';
+import type {
+  CourseConfig,
+  Manifest,
+  QuizConfig,
+} from '../../src/runtime/types.js';
 import {
   type QuizPageState,
   setInPage,

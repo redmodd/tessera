@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
-import type { Manifest } from '../src/plugin/manifest.js';
-import type { CourseConfig } from '../src/runtime/types.js';
+import type { CourseConfig, Manifest } from '../src/runtime/types.js';
 import {
   createConfig,
   createManifest,

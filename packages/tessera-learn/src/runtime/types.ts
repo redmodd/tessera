@@ -80,9 +80,9 @@ function asserted(status: unknown): SuccessConfig {
 }
 
 /**
- * Per-page quiz configuration. Single source of truth — the build plugin
- * extracts this from `pageConfig.quiz` and embeds it in the manifest;
- * the runtime reads it from there. Keep field shapes in sync.
+ * Per-page quiz configuration. The build plugin extracts this from
+ * `pageConfig.quiz` and embeds it in the manifest; the runtime reads it from
+ * there.
  */
 export interface QuizConfig {
   graded?: boolean;
@@ -93,6 +93,37 @@ export interface QuizConfig {
   /** Questions per attempt: a count from every question, or a count per named pool. */
   draw?: number | Record<string, number>;
   shuffle?: boolean;
+}
+
+export interface ManifestPage {
+  index: number;
+  title: string;
+  slug: string;
+  importPath: string;
+  quiz: QuizConfig | null;
+  graded?: boolean;
+  required?: boolean;
+  weight?: number;
+  completesOn?: 'view';
+  /** Graded built-in questions on a standalone graded page whose ids the source fixes. */
+  questions?: string[];
+}
+
+export interface ManifestLesson {
+  title: string;
+  slug: string;
+  pages: ManifestPage[];
+}
+
+export interface ManifestSection {
+  title: string;
+  slug: string;
+  lessons: ManifestLesson[];
+}
+
+export interface Manifest {
+  sections: ManifestSection[];
+  pages: ManifestPage[];
 }
 
 /** Why `draw` never draws a question that names `pool`, else undefined. */

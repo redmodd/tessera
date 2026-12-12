@@ -1,6 +1,5 @@
-import type { Manifest } from '../plugin/manifest.js';
 import type { SavedState } from './persistence.js';
-import type { CourseConfig } from './types.js';
+import type { CourseConfig, Manifest } from './types.js';
 
 // Bumped when the SavedState layout changes, so blobs written by an older
 // runtime fail the fingerprint gate instead of half-restoring.

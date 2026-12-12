@@ -1,5 +1,4 @@
-import type { Manifest, ManifestPage } from '../plugin/manifest.js';
-import type { CourseConfig } from './types.js';
+import type { CourseConfig, Manifest, ManifestPage } from './types.js';
 import type { ProgressState } from './progress.svelte.js';
 import { isPageComplete } from './navigation.svelte.js';
 

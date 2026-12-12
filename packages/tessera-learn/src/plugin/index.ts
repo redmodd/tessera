@@ -15,13 +15,13 @@ import {
   pageSourcePaths,
   titleOf,
   walkPages,
-  type Manifest,
 } from './manifest.js';
 import {
   courseLanguage,
   isRequiredGradedPage,
   resolveSuccess,
   type CourseConfig,
+  type Manifest,
 } from '../runtime/types.js';
 import {
   DEFAULT_PASSING_SCORE,
