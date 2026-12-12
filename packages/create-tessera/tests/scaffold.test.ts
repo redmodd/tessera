@@ -25,17 +25,13 @@ function readJson(...path: string[]) {
 function runCLI(
   args: string,
   cwd: string,
+  cli = CLI_PATH,
 ): { stdout: string; stderr: string; output: string; exitCode: number } {
   try {
     const stdout = execFileSync(
       'node',
-      [CLI_PATH, ...args.split(/\s+/).filter(Boolean)],
-      {
-        cwd,
-        encoding: 'utf-8',
-        timeout: 30000,
-        env: { ...process.env, npm_config_yes: 'true' },
-      },
+      [cli, ...args.split(/\s+/).filter(Boolean)],
+      { cwd, encoding: 'utf-8', timeout: 30000 },
     );
     return { stdout, stderr: '', output: stdout, exitCode: 0 };
   } catch (err: any) {
@@ -164,21 +160,11 @@ describe('create-tessera workspace scaffold', () => {
 
     const out = join(testDir, 'out');
     mkdirSync(out, { recursive: true });
-    const { NODE_PATH: _, ...parentEnv } = process.env;
-    const env = { ...parentEnv, npm_config_yes: 'true' };
-    let exitCode = 0;
-    let output: string;
-    try {
-      output = execFileSync('node', [join(cli, 'dist', 'index.js'), 'ws'], {
-        cwd: out,
-        encoding: 'utf-8',
-        timeout: 30000,
-        env,
-      });
-    } catch (err: any) {
-      exitCode = err.status ?? 1;
-      output = (err.stdout?.toString() || '') + (err.stderr?.toString() || '');
-    }
+    const { output, exitCode } = runCLI(
+      'ws',
+      out,
+      join(cli, 'dist', 'index.js'),
+    );
 
     expect(exitCode, output).toBe(0);
     const framework = readJson(PKG_ROOT, '..', 'tessera-learn', 'package.json');
@@ -232,16 +218,7 @@ describe('create-tessera workspace scaffold', () => {
   });
 
   it('leads the "Next steps" hint with pnpm and shows how to add courses', () => {
-    const stdout = execFileSync('node', [CLI_PATH, 'pnpm-courses'], {
-      cwd: testDir,
-      encoding: 'utf-8',
-      timeout: 30000,
-      env: {
-        ...process.env,
-        npm_config_yes: 'true',
-        npm_config_user_agent: 'npm/10.5.0 node/v24.0.0',
-      },
-    });
+    const { stdout } = runCLI('pnpm-courses', testDir);
     expect(stdout).toContain('pnpm install');
     expect(stdout).toContain('pnpm dev starter-course');
     expect(stdout).toContain('tessera new');

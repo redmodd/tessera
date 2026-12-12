@@ -1,9 +1,12 @@
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { resolve, join } from 'node:path';
 import { parseCliArgs, wantsHelp } from 'tessera-learn/cli-args';
 import { validateProjectName, toTitleCase } from 'tessera-learn/project-name';
 import { copyTemplate } from 'tessera-learn/template-copy';
+// Outside this package, so they exist only in the repo: the build inlines them.
+import { packageManager } from '../../../package.json';
+import { peerDependencies } from '../../tessera-learn/package.json';
 
 const PKG_ROOT = resolve(import.meta.dirname, '..');
 
@@ -15,16 +18,6 @@ const ownPkg = JSON.parse(
 // version this CLI ships at always has a matching published tessera-learn to pin
 // into scaffolded workspaces.
 const TESSERA_VERSION = ownPkg.version;
-
-// Injected at build time from tessera-learn's svelte pin (see tsdown.config.ts).
-declare const __SVELTE_VERSION__: string | undefined;
-const SVELTE_VERSION =
-  typeof __SVELTE_VERSION__ !== 'undefined' ? __SVELTE_VERSION__ : '';
-
-// Injected at build time from the root package.json pnpm pin (see tsdown.config.ts).
-declare const __PACKAGE_MANAGER__: string | undefined;
-const PACKAGE_MANAGER =
-  typeof __PACKAGE_MANAGER__ !== 'undefined' ? __PACKAGE_MANAGER__ : '';
 
 // The first course every workspace ships with. `tessera new <name>` adds more.
 const SEED_COURSE = 'starter-course';
@@ -108,15 +101,13 @@ function main() {
     process.exit(1);
   }
 
-  mkdirSync(projectDir, { recursive: true });
-
   scaffold(projectDir, {
     PROJECT_NAME: name,
     PROJECT_TITLE: toTitleCase(SEED_COURSE),
     COURSE_ID: `urn:uuid:${randomUUID()}`,
     TESSERA_VERSION,
-    SVELTE_VERSION,
-    PACKAGE_MANAGER,
+    SVELTE_VERSION: peerDependencies.svelte,
+    PACKAGE_MANAGER: packageManager,
   });
 
   process.stdout.write(

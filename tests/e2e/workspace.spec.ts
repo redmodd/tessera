@@ -24,7 +24,14 @@ test.describe.configure({ mode: 'serial' });
 // build errors (non-zero exit); if it resolves, this string lands in the bundle.
 const SHARED_MARKER = 'SHARED_COMPONENT_MARKER';
 
-const STANDARDS = ['web', 'scorm12', 'scorm2004', 'cmi5', 'xapi'] as const;
+// The name each standard's export message leads with.
+const STANDARDS = {
+  web: 'Web',
+  scorm12: 'SCORM 1.2',
+  scorm2004: 'SCORM 2004',
+  cmi5: 'cmi5',
+  xapi: 'xAPI 1.0.3',
+};
 
 // Build the workspace tree under VARIANTS_ROOT (inside the repo so the symlinked
 // node_modules resolves svelte/tessera-learn the way a real course would).
@@ -67,17 +74,6 @@ function writeCourse(name: string, title: string, standard: string): void {
 
 <h1>${title}</h1>
 <Button>Continue</Button>`,
-  );
-}
-
-function rewriteStandard(name: string, standard: string): void {
-  const cfg = join(wsRoot, 'courses', name, 'course.config.js');
-  writeFileSync(
-    cfg,
-    readFileSync(cfg, 'utf-8').replace(
-      /export:\s*\{\s*standard:\s*['"][^'"]*['"]\s*\}/,
-      `export: { standard: '${standard}' }`,
-    ),
   );
 }
 
@@ -167,16 +163,16 @@ test.describe('Workspace — many courses, shared design system', () => {
     ).resolves.toBeDefined();
   });
 
-  for (const standard of STANDARDS) {
+  for (const [standard, name] of Object.entries(STANDARDS)) {
     test(`exports a $shared-importing course to ${standard}`, async () => {
-      rewriteStandard('alpha', standard);
+      writeCourse('alpha', 'Alpha Course', standard);
       const out = await runExport('alpha');
 
       const alpha = join(wsRoot, 'courses', 'alpha');
       expect(existsSync(join(alpha, 'dist', 'index.html'))).toBe(true);
       expect(bundleContains(alpha, SHARED_MARKER)).toBe(true);
+      expect(out).toContain(`✓ ${name} export:`);
       if (standard !== 'web') {
-        expect(out.toLowerCase()).toContain('export');
         expect(readdirSync(alpha).some((f) => f.endsWith('.zip'))).toBe(true);
       }
     });

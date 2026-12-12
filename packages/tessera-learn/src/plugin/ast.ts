@@ -517,7 +517,7 @@ interface CourseRuntimeExports {
 /**
  * Statically read the exports of `course.runtime.js`, or null when it doesn't
  * parse. `xapi` is read only from an `export const xapi = { ... }` literal that
- * that nothing else in the module references; any other form is `'unknown'`.
+ * nothing else in the module references; any other form is `'unknown'`.
  */
 export function readCourseRuntimeExports(
   jsSource: string,
@@ -767,7 +767,7 @@ function callGradedState(call: Node): 'graded' | 'none' | 'unknown' {
   const options = unwrapExpression((call.arguments as Node[])?.[0] ?? null);
   if (!options || options.type !== 'ObjectExpression') return 'unknown';
   let unknown = false;
-  for (const property of (options.properties as Node[]) ?? []) {
+  for (const property of options.properties as Node[]) {
     const key = propertyKey(property);
     if (key === null) unknown = true;
     if (key !== 'graded') continue;
