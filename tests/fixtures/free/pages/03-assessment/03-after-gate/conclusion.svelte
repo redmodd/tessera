@@ -1,6 +1,6 @@
 <script module>
   export const pageConfig = {
-    title: 'Conclusion',
+    title: 'Conclusion: Café 中文 🎓',
   };
 </script>
 

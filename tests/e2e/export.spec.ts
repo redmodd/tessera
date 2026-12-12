@@ -38,6 +38,9 @@ test.describe('Export — Serve Built Output', () => {
 
       // Sidebar present
       await expect(page.locator('.tessera-sidebar')).toBeVisible();
+      await expect(page.locator('.tessera-sidebar')).toContainText(
+        'Conclusion: Café 中文 🎓',
+      );
 
       // Navigation works
       const nextBtn = page.locator('.tessera-page-nav-btn', {

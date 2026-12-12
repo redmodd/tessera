@@ -1,4 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  onTestFinished,
+  vi,
+} from 'vitest';
 import {
   mkdirSync,
   writeFileSync,
@@ -10,9 +18,12 @@ import {
 } from 'node:fs';
 import { resolve } from 'node:path';
 import { EventEmitter } from 'node:events';
-import { normalizePath, resolveConfig, type Plugin } from 'vite';
+import { createServer, normalizePath, resolveConfig, type Plugin } from 'vite';
 import { tesseraPlugin } from '../src/plugin/index.js';
-import { resolveTesseraConfig } from '../src/plugin/inline-config.js';
+import {
+  buildInlineConfig,
+  resolveTesseraConfig,
+} from '../src/plugin/inline-config.js';
 import * as validationModule from '../src/plugin/validation.js';
 import { resolvedPlugins, type Command } from './helpers/plugin.js';
 import { tempDir, titledPage, writeLessonPage } from './helpers.js';
@@ -69,26 +80,51 @@ function writeConfig(standard: string) {
   );
 }
 
-describe('manifest virtual module encoding', () => {
-  it('round-trips non-ASCII page titles through the base64 decode', () => {
-    mkdirSync(resolve(projectRoot, 'pages', '01-intro'), { recursive: true });
+describe('manifest virtual module', () => {
+  it('reaches the browser unchanged by the dev transforms', async () => {
+    const titles = [
+      'Café 中文 🎓 Évaluation',
+      `import('./missing.svelte')`,
+      `import.meta.env.DEV import.meta.glob('./*.svelte')`,
+      `new URL('./missing.png', import.meta.url)`,
+    ];
+    writeConfig('web');
+    writeLessonPage(projectRoot);
+    const lesson = resolve(projectRoot, 'pages', '01-section', '01-lesson');
+    titles.forEach((title, i) =>
+      writeFileSync(resolve(lesson, `page-${i}.svelte`), titledPage('', title)),
+    );
+
+    const server = await createServer({
+      ...buildInlineConfig(projectRoot, projectRoot),
+      logLevel: 'silent',
+    });
+    onTestFinished(() => server.close());
+    const { code } = (await server.environments.client.transformRequest(
+      'virtual:tessera-manifest',
+    ))!;
+
+    const { default: manifest } = await import(
+      /* @vite-ignore */ `data:text/javascript,${encodeURIComponent(code)}`
+    );
+    expect(manifest.pages.map((p: { title: string }) => p.title)).toEqual(
+      expect.arrayContaining(titles),
+    );
+  });
+
+  it('writes an Infinity attempt limit as a number', () => {
+    const lesson = resolve(projectRoot, 'pages', '01-section', '01-lesson');
+    mkdirSync(lesson, { recursive: true });
     writeFileSync(
-      resolve(projectRoot, 'pages', '01-intro', 'welcome.svelte'),
+      resolve(lesson, 'quiz.svelte'),
       `<script module>
-export const pageConfig = { title: "Café 中文 🎓 Évaluation" }
-</script>
-<h1>Welcome</h1>`,
-      'utf-8',
+  export const pageConfig = { title: 'Quiz', quiz: { maxAttempts: Infinity } };
+</script>`,
     );
 
     const plugin = findPlugin('tessera:manifest');
-    const code = (plugin.load as any).handler.call({
-      addWatchFile() {},
-    }) as string;
-
-    const expr = code.replace(/^export default /, '').replace(/;$/, '');
-    const manifest = (0, eval)(expr) as { pages: { title: string }[] };
-    expect(manifest.pages[0].title).toBe('Café 中文 🎓 Évaluation');
+    const code = (plugin.load as any).handler.call({ addWatchFile() {} });
+    expect(code).toContain('"maxAttempts":1000000000');
   });
 });
 
