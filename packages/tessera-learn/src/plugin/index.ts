@@ -593,11 +593,12 @@ function tesseraExportPlugin(ctx: BuildContext): Plugin {
 // ---------- Manifest Plugin ----------
 
 // Replace Infinity with 1e9 since JSON.stringify writes it as null.
+// Parse at runtime since an object literal drops a `__proto__` key.
 function manifestModule(manifest: Manifest): string {
   const json = JSON.stringify(manifest, (_key, value) =>
     value === Infinity ? 1e9 : value,
   );
-  return `export default ${json};`;
+  return `export default JSON.parse(${JSON.stringify(json)});`;
 }
 
 function tesseraManifestPlugin(ctx: BuildContext): Plugin {

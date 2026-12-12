@@ -80,6 +80,13 @@ function writeConfig(standard: string) {
   );
 }
 
+async function importCode(code: string) {
+  const { default: value } = await import(
+    /* @vite-ignore */ `data:text/javascript,${encodeURIComponent(code)}`
+  );
+  return value;
+}
+
 describe('manifest virtual module', () => {
   it('reaches the browser unchanged by the dev transforms', async () => {
     const titles = [
@@ -104,15 +111,31 @@ describe('manifest virtual module', () => {
       'virtual:tessera-manifest',
     ))!;
 
-    const { default: manifest } = await import(
-      /* @vite-ignore */ `data:text/javascript,${encodeURIComponent(code)}`
-    );
+    const manifest = await importCode(code);
     expect(manifest.pages.map((p: { title: string }) => p.title)).toEqual(
       expect.arrayContaining(titles),
     );
   });
 
-  it('writes an Infinity attempt limit as a number', () => {
+  it('keeps a quiz pool named __proto__', async () => {
+    writeLessonPage(projectRoot);
+    writeFileSync(
+      resolve(projectRoot, 'pages', '01-section', '01-lesson', 'page.svelte'),
+      `<script module>
+  export const pageConfig = { title: 'Quiz', quiz: { draw: { '__proto__': 2, easy: 1 } } };
+</script>`,
+    );
+
+    const plugin = findPlugin('tessera:manifest');
+    const code = (plugin.load as any).handler.call({ addWatchFile() {} });
+    const manifest = await importCode(code);
+    expect(Object.entries(manifest.pages[0].quiz.draw)).toEqual([
+      ['__proto__', 2],
+      ['easy', 1],
+    ]);
+  });
+
+  it('writes an Infinity attempt limit as a number', async () => {
     const lesson = resolve(projectRoot, 'pages', '01-section', '01-lesson');
     mkdirSync(lesson, { recursive: true });
     writeFileSync(
@@ -124,7 +147,8 @@ describe('manifest virtual module', () => {
 
     const plugin = findPlugin('tessera:manifest');
     const code = (plugin.load as any).handler.call({ addWatchFile() {} });
-    expect(code).toContain('"maxAttempts":1000000000');
+    const manifest = await importCode(code);
+    expect(manifest.pages[0].quiz.maxAttempts).toBe(1e9);
   });
 });
 
