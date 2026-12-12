@@ -9,14 +9,12 @@ import type {
   DestinationOutcome,
 } from './types.js';
 import { uuidv4 } from './uuid.js';
-import { X_API_VERSION } from './version.js';
 import {
-  validatePartialStatement,
   validateAgent,
   validateAuthCredential,
   joinFieldError,
-  XAPIConfigError,
-} from './validation.js';
+} from './agent-rules.js';
+import { validatePartialStatement, XAPIConfigError } from './validation.js';
 import { RETRY_ATTEMPTS, backoffMs } from '../adapters/retry.js';
 import { httpOrigin } from '../standards.js';
 import { isRecord } from '../types.js';
@@ -146,6 +144,17 @@ export function lrsFetch(
   );
 }
 
+/** cmi5 v1 requires xAPI 1.0.x, so an LMS can reject a cmi5 launch that sends a 2.0 version header. */
+const X_API_VERSION = '1.0.3';
+
+/** `init` plus the xAPI version and, unless `token` is empty, the Basic credential. */
+export function lrsHeaders(token: string, init?: HeadersInit): Headers {
+  const headers = new Headers(init);
+  if (token) headers.set('Authorization', `Basic ${token}`);
+  headers.set('X-Experience-API-Version', X_API_VERSION);
+  return headers;
+}
+
 const isActivity = (a: unknown): a is { id: string } =>
   isRecord(a) && typeof a.id === 'string';
 
@@ -238,11 +247,9 @@ export class XAPIPublisher {
   // need recovery should reload the runtime.
   #authDead = false;
 
-  // Actor — object or resolver. Resolved during init and cached.
+  // Actor: object or resolver. Resolved and validated during init, then cached.
   readonly #actorValue: XAPIAgent | (() => XAPIAgent | Promise<XAPIAgent>);
   #cachedActor: XAPIAgent | null = null;
-  /** Why the actor is unusable, so post-init reads report the real cause. */
-  #actorError: string | null = null;
   #initPromise: Promise<void> | null = null;
 
   // Sequential send chain — chains promises so statements arrive at the
@@ -255,9 +262,6 @@ export class XAPIPublisher {
   #closed = false;
 
   constructor(opts: XAPIPublisherOptions) {
-    if (!opts.endpoint || typeof opts.endpoint !== 'string') {
-      throw new XAPIConfigError('XAPIPublisher: endpoint is required');
-    }
     if (!httpOrigin(opts.endpoint)) {
       throw new XAPIConfigError(
         'XAPIPublisher: endpoint must be an absolute http(s) URL',
@@ -278,9 +282,6 @@ export class XAPIPublisher {
     this.#sessionId = opts.sessionId ?? uuidv4();
     this.#unavailableReason = opts.unavailableReason ?? null;
 
-    if (typeof this.#actorValue !== 'function') {
-      this.#cachedActor = this.#actorValue;
-    }
     // Eagerly cache static auth (including the empty-string sentinel for
     // unauthenticated requests) so the hot send path stays synchronous up
     // to fetch().
@@ -292,37 +293,28 @@ export class XAPIPublisher {
   /**
    * Resolve actor (if function-form) and validate it. Idempotent.
    * Throws `XAPIConfigError` if the resolved actor fails the Identified
-   * Agent rule. CourseSession awaits init before registering the publisher
-   * so by the time `useXAPI()` returns non-null, init is complete.
+   * Agent rule.
    */
   init(): Promise<void> {
-    if (this.#initPromise) return this.#initPromise;
-    this.#initPromise = this.#runInit();
-    return this.#initPromise;
+    return (this.#initPromise ??= this.#runInit());
   }
 
   async #runInit(): Promise<void> {
-    if (this.#cachedActor === null && typeof this.#actorValue === 'function') {
-      let resolved: unknown;
+    let actor = this.#actorValue;
+    if (typeof actor === 'function') {
       try {
-        resolved = await this.#actorValue();
+        actor = await actor();
       } catch (err) {
         throw new XAPIConfigError(
           `xapi.actor resolver threw: ${errorMessage(err)}`,
         );
       }
-      const err = validateAgent(resolved);
-      if (err) throw this.#rejectActor(joinFieldError('xapi.actor', err));
-      this.#cachedActor = resolved as XAPIAgent;
-    } else if (this.#cachedActor) {
-      const err = validateAgent(this.#cachedActor);
-      if (err) {
-        this.#cachedActor = null;
-        throw this.#rejectActor(joinFieldError('xapi.actor', err));
-      }
-    } else {
-      throw new XAPIConfigError('xapi.actor is required');
     }
+    const invalid = validateAgent(actor);
+    if (invalid) {
+      throw new XAPIConfigError(joinFieldError('xapi.actor', invalid));
+    }
+    this.#cachedActor = actor;
     // Validate static auth eagerly. An empty string means unauthenticated, so
     // only non-empty values are run through the Basic/Bearer prefix checks.
     if (typeof this.#authValue === 'string' && this.#authValue.length > 0) {
@@ -331,17 +323,11 @@ export class XAPIPublisher {
     }
   }
 
-  #rejectActor(message: string): XAPIConfigError {
-    this.#actorError = message;
-    return new XAPIConfigError(message);
-  }
-
   /** Returns the cached actor. Must be called after `init()` resolves. */
   getActor(): XAPIAgent {
     if (!this.#cachedActor) {
       throw new XAPIConfigError(
-        this.#actorError ??
-          'XAPIPublisher.getActor() called before init() resolved. Await publisher.init() before reading the actor.',
+        'XAPIPublisher used before init() resolved. Await publisher.init() first.',
       );
     }
     return this.#cachedActor;
@@ -368,11 +354,6 @@ export class XAPIPublisher {
    * dedupe works across destinations).
    */
   buildStatement(partial: PartialStatement, opts?: { id?: string }): Statement {
-    if (!this.#cachedActor) {
-      throw new XAPIConfigError(
-        'XAPIPublisher used before init() resolved. Await publisher.init() first.',
-      );
-    }
     const object = partial.object ?? {
       id: this.#activityId,
       objectType: 'Activity',
@@ -397,7 +378,7 @@ export class XAPIPublisher {
     }
     if (this.#cmi5Mode) {
       context.extensions = {
-        ...(context.extensions ?? {}),
+        ...context.extensions,
         [CMI5_SESSIONID_EXT]: this.#sessionId,
       };
     }
@@ -409,7 +390,7 @@ export class XAPIPublisher {
 
     const statement: Statement = {
       id: opts?.id ?? uuidv4(),
-      actor: this.#cachedActor,
+      actor: this.getActor(),
       verb,
       object,
       context,
@@ -660,18 +641,10 @@ export class XAPIPublisher {
       }));
   }
 
-  #buildHeaders(token: string): Headers {
-    const headers = new Headers();
-    if (token) headers.set('Authorization', `Basic ${token}`);
-    headers.set('X-Experience-API-Version', X_API_VERSION);
-    headers.set('Content-Type', 'application/json');
-    return headers;
-  }
-
   #post(token: string, body: string, keepalive: boolean): Promise<Response> {
     return lrsFetch(this.#statementsUrl, {
       method: 'POST',
-      headers: this.#buildHeaders(token),
+      headers: lrsHeaders(token, { 'Content-Type': 'application/json' }),
       body,
       keepalive,
     });
@@ -726,17 +699,12 @@ export class XAPIPublisher {
 
   /** Only reached with function-form auth; the constructor caches static auth. */
   async #resolveAuth(): Promise<string> {
-    let resolved: unknown;
+    let resolved: string;
     try {
       resolved = await (this.#authValue as () => string | Promise<string>)();
     } catch (err) {
       throw new XAPIConfigError(
         `xapi.auth resolver threw: ${errorMessage(err)}`,
-      );
-    }
-    if (typeof resolved !== 'string' || !resolved) {
-      throw new XAPIConfigError(
-        'xapi.auth resolver must return a non-empty string',
       );
     }
     const err = validateAuthCredential(resolved);

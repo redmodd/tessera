@@ -248,6 +248,13 @@ describe('XAPIAdapter', () => {
     );
   });
 
+  it('rejects a launch actor that is an array', async () => {
+    setXAPILaunch({ actor: JSON.stringify([{ mbox: 'mailto:a@b.c' }]) });
+    await expect(new XAPIAdapter(createConfig()).init()).rejects.toThrow(
+      /launch parameter 'actor' is malformed \(actor must be an object\)/,
+    );
+  });
+
   it('rejects a launch actor left with no IFI, blaming the launch param', async () => {
     setXAPILaunch({
       actor: JSON.stringify({ objectType: 'Person', name: ['Learner Name'] }),

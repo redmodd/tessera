@@ -3,7 +3,7 @@ import type {
   SavedState,
   SuccessStatus,
 } from '../persistence.js';
-import type { CourseConfig, Verdict } from '../types.js';
+import { isRecord, type CourseConfig, type Verdict } from '../types.js';
 import {
   optionId,
   optionText,
@@ -18,9 +18,9 @@ import { BaseAdapter } from './base.js';
 import {
   XAPIPublisher,
   lrsFetch,
+  lrsHeaders,
   type XAPIPublisherOptions,
 } from '../xapi/publisher.js';
-import { X_API_VERSION } from '../xapi/version.js';
 import {
   validateAgent,
   validateAuthCredential,
@@ -61,11 +61,11 @@ function normalizeLaunchActor(parsed: Record<string, unknown>): XAPIAgent {
   if (Array.isArray(parsed.member) && parsed.member.length > 0) {
     out.member = parsed.member;
   }
-  if (out.account !== undefined) {
-    const acc = out.account as Record<string, unknown> | null;
+  if (isRecord(out.account)) {
+    const acc = out.account;
     out.account = {
-      homePage: acc?.homePage ?? acc?.accountServiceHomePage,
-      name: acc?.name ?? acc?.accountName,
+      homePage: acc.homePage ?? acc.accountServiceHomePage,
+      name: acc.name ?? acc.accountName,
     };
   }
   if (typeof out.name !== 'string') delete out.name;
@@ -533,10 +533,10 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
   #parseActorParam(raw: string): XAPIAgent {
     try {
       const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== 'object') {
+      if (!isRecord(parsed)) {
         throw new Error('actor must be an object');
       }
-      const actor = normalizeLaunchActor(parsed as Record<string, unknown>);
+      const actor = normalizeLaunchActor(parsed);
       const invalid = validateAgent(actor);
       if (invalid) throw new Error(joinFieldError('actor', invalid));
       return actor;
@@ -599,16 +599,13 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
     return `${this.endpoint}activities/state?${params.toString()}`;
   }
 
-  protected async xapiFetch(
+  protected xapiFetch(
     url: string,
-    options: RequestInit & { body?: string } = {},
+    options: RequestInit & { body?: string },
   ): Promise<Response> {
-    const headers = new Headers(options.headers);
-    headers.set('Authorization', `Basic ${this.#authToken}`);
-    headers.set('X-Experience-API-Version', X_API_VERSION);
     return lrsFetch(url, {
       ...options,
-      headers,
+      headers: lrsHeaders(this.#authToken, options.headers),
       keepalive: options.keepalive ?? this.publisher?.isUnloading() ?? false,
     });
   }

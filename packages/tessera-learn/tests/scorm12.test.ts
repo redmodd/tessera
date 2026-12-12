@@ -4,7 +4,7 @@ import {
   type SCORM12API,
 } from '../src/runtime/adapters/scorm12.js';
 import type { SavedState } from '../src/runtime/persistence.js';
-import { validateAgent } from '../src/runtime/xapi/validation.js';
+import { validateAgent } from '../src/runtime/xapi/agent-rules.js';
 import {
   createConfig,
   flush,

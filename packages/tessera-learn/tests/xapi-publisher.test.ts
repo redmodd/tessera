@@ -2,10 +2,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { XAPIPublisher, lrsFetch } from '../src/runtime/xapi/publisher.js';
 import {
-  XAPIConfigError,
-  XAPIStatementError,
   validateAgent,
   validateAuthCredential,
+} from '../src/runtime/xapi/agent-rules.js';
+import {
+  XAPIConfigError,
+  XAPIStatementError,
 } from '../src/runtime/xapi/validation.js';
 import { XAPIClient } from '../src/runtime/xapi/client.js';
 import type { XAPIAgent } from '../src/runtime/xapi/types.js';
@@ -91,19 +93,14 @@ describe('validateAuthCredential', () => {
 });
 
 describe('XAPIPublisher — construction', () => {
-  it.each(['ftp://x', 'http://'])(
-    'throws when endpoint %s is not an absolute http(s) URL',
+  it.each(['', 'ftp://x', 'http://'])(
+    'throws when endpoint %j is not an absolute http(s) URL',
     (endpoint) => {
       expect(() => new XAPIPublisher(basicOpts({ endpoint }))).toThrow(
         /http\(s\)/,
       );
     },
   );
-  it('throws when endpoint is missing', () => {
-    expect(() => new XAPIPublisher(basicOpts({ endpoint: '' as any }))).toThrow(
-      /endpoint/,
-    );
-  });
   it('normalizes endpoint trailing slash', async () => {
     mockFetch.mockResolvedValue(respond(204));
     const pub = await initPublisher({
@@ -196,10 +193,11 @@ describe('XAPIPublisher — buildStatement', () => {
       ],
     ).toBeDefined();
   });
-  it('throws when called before init resolves a function-form actor', () => {
-    const pub = new XAPIPublisher(
-      basicOpts({ actor: async () => ({ mbox: 'mailto:a@b.c' }) }),
-    );
+  it.each([
+    ['static', { mbox: 'mailto:a@b.c' }],
+    ['function-form', async () => ({ mbox: 'mailto:a@b.c' })],
+  ])('throws when called before init with a %s actor', (_form, actor) => {
+    const pub = new XAPIPublisher(basicOpts({ actor }));
     expect(() => pub.buildStatement({ verb: { id: 'http://verb/a' } })).toThrow(
       /init/,
     );
@@ -222,12 +220,12 @@ describe('XAPIPublisher — sendStatement validation', () => {
       }),
     ).rejects.toThrow(XAPIStatementError);
   });
-  it('rejects score.scaled out of range', async () => {
+  it.each([1.5, NaN, '0.5'])('rejects score.scaled %j', async (scaled) => {
     const pub = await initPublisher();
     await expect(
       pub.sendStatement({
         verb: { id: 'http://verb/a' },
-        result: { score: { scaled: 1.5 } },
+        result: { score: { scaled: scaled as number } },
       }),
     ).rejects.toThrow(XAPIStatementError);
   });
@@ -474,13 +472,22 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
     expect(r.destinations[0].error?.message).toMatch(/auth resolver/);
   });
 
-  it('rejects if the auth resolver returns the "Basic " prefix', async () => {
-    mockFetch.mockResolvedValue(respond(204));
-    const resolver = vi.fn().mockResolvedValue('Basic tok');
-    const pub = await initPublisher({ auth: resolver });
-    const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
-    expect(r.destinations[0].ok).toBe(false);
-  });
+  it.each([
+    [undefined, 'xapi.auth: must be a non-empty string'],
+    ['', 'xapi.auth: must be a non-empty string'],
+    ['Basic tok', 'xapi.auth: must be the Basic credential value only'],
+  ])(
+    'rejects without a request if the auth resolver returns %j',
+    async (credential, message) => {
+      const pub = await initPublisher({ auth: async () => credential as any });
+      const r = await pub.sendStatement(
+        { verb: { id: 'http://verb/a' } },
+        { retry: false },
+      );
+      expect(r.destinations[0].error?.message).toContain(message);
+      expect(mockFetch).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('XAPIPublisher — function-form actor', () => {
