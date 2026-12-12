@@ -61,8 +61,8 @@ function normalizeLaunchActor(parsed: Record<string, unknown>): XAPIAgent {
   if (Array.isArray(parsed.member) && parsed.member.length > 0) {
     out.member = parsed.member;
   }
-  if (out.account !== undefined) {
-    const acc = isRecord(out.account) ? out.account : {};
+  if (isRecord(out.account)) {
+    const acc = out.account;
     out.account = {
       homePage: acc.homePage ?? acc.accountServiceHomePage,
       name: acc.name ?? acc.accountName,
@@ -599,9 +599,9 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
     return `${this.endpoint}activities/state?${params.toString()}`;
   }
 
-  protected async xapiFetch(
+  protected xapiFetch(
     url: string,
-    options: RequestInit & { body?: string } = {},
+    options: RequestInit & { body?: string },
   ): Promise<Response> {
     return lrsFetch(url, {
       ...options,

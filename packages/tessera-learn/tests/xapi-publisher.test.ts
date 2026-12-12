@@ -93,19 +93,14 @@ describe('validateAuthCredential', () => {
 });
 
 describe('XAPIPublisher — construction', () => {
-  it.each(['ftp://x', 'http://'])(
-    'throws when endpoint %s is not an absolute http(s) URL',
+  it.each(['', 'ftp://x', 'http://'])(
+    'throws when endpoint %j is not an absolute http(s) URL',
     (endpoint) => {
       expect(() => new XAPIPublisher(basicOpts({ endpoint }))).toThrow(
         /http\(s\)/,
       );
     },
   );
-  it('throws when endpoint is missing', () => {
-    expect(() => new XAPIPublisher(basicOpts({ endpoint: '' as any }))).toThrow(
-      /endpoint/,
-    );
-  });
   it('normalizes endpoint trailing slash', async () => {
     mockFetch.mockResolvedValue(respond(204));
     const pub = await initPublisher({

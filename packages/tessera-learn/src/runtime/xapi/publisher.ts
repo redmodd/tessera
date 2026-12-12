@@ -9,7 +9,6 @@ import type {
   DestinationOutcome,
 } from './types.js';
 import { uuidv4 } from './uuid.js';
-import { X_API_VERSION } from './version.js';
 import {
   validateAgent,
   validateAuthCredential,
@@ -144,6 +143,9 @@ export function lrsFetch(
     },
   );
 }
+
+/** cmi5 v1 requires xAPI 1.0.x, so an LMS can reject a cmi5 launch that sends a 2.0 version header. */
+const X_API_VERSION = '1.0.3';
 
 /** `init` plus the xAPI version and, unless `token` is empty, the Basic credential. */
 export function lrsHeaders(token: string, init?: HeadersInit): Headers {
@@ -291,8 +293,7 @@ export class XAPIPublisher {
   /**
    * Resolve actor (if function-form) and validate it. Idempotent.
    * Throws `XAPIConfigError` if the resolved actor fails the Identified
-   * Agent rule. `buildXAPIClient` and the launch adapter await it before
-   * handing the publisher out, so `useXAPI()` never returns one mid-init.
+   * Agent rule.
    */
   init(): Promise<void> {
     return (this.#initPromise ??= this.#runInit());
