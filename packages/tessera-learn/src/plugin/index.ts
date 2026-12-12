@@ -645,14 +645,14 @@ function tesseraAdapterPlugin(ctx: BuildContext): Plugin {
       return `export { createAdapter } from 'tessera-learn/runtime/adapters/index.js';`;
     }
 
-    // The audit renders headless with no LMS in the frame chain; the SCORM/
-    // cmi5 adapters throw when their API is absent, so render with WebAdapter.
+    // The audit renders headless with no LMS, where a packaged standard's
+    // createAdapter throws, so render with WebAdapter.
     const profile = isAuditBuild() ? undefined : ctx.validatedConfig().profile;
     if (profile?.packaged) return generateLmsAdapterModule(profile.id);
     return `
 import { WebAdapter } from 'tessera-learn/runtime/adapters/web.js';
-export function createAdapter(config, options) {
-  return new WebAdapter(config, options?.manifest);
+export function createAdapter(config, manifest) {
+  return new WebAdapter(config, manifest);
 }
 `;
   });

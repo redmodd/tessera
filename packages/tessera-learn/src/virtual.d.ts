@@ -15,7 +15,7 @@ declare module 'virtual:tessera-adapter' {
   import type { CourseConfig, Manifest } from 'tessera-learn/runtime/types.js';
   export function createAdapter(
     config: CourseConfig,
-    options?: { manifest?: Manifest },
+    manifest?: Manifest,
   ): BaseAdapter;
 }
 

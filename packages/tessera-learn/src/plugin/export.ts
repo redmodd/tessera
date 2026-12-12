@@ -141,6 +141,12 @@ function formatSize(bytes: number): string {
 
 // ---------- Manifest Generators ----------
 
+type ManifestGenerator = (
+  config: ExportConfig,
+  outDir: string,
+  hasRequiredGradedPage: boolean,
+) => string;
+
 /** Per-version XML differences in imsmanifest.xml between SCORM 1.2 and 2004. */
 interface ScormManifestDialect {
   rootNs: string;
@@ -154,24 +160,22 @@ interface ScormManifestDialect {
   itemData(passingScore: number | null): string;
 }
 
-function generateScormManifest(
-  dialect: ScormManifestDialect,
-  config: ExportConfig,
-  outDir: string,
-): string {
-  const title = escapeXml(config.title);
-  const files = collectFiles(outDir);
-  const fileElements = files
-    .map((f) => `      <file href="${escapeXml(f)}" />`)
-    .join('\n');
-  const xmlns = Object.entries(dialect.xmlns)
-    .map(([prefix, uri]) => `\n  xmlns:${prefix}="${uri}"`)
-    .join('');
-  const itemData = dialect.itemData(
-    declaresPassMark(config) ? config.scoring.passingScore : null,
-  );
+const scormManifest =
+  (dialect: ScormManifestDialect): ManifestGenerator =>
+  (config, outDir) => {
+    const title = escapeXml(config.title);
+    const files = collectFiles(outDir);
+    const fileElements = files
+      .map((f) => `      <file href="${escapeXml(f)}" />`)
+      .join('\n');
+    const xmlns = Object.entries(dialect.xmlns)
+      .map(([prefix, uri]) => `\n  xmlns:${prefix}="${uri}"`)
+      .join('');
+    const itemData = dialect.itemData(
+      declaresPassMark(config) ? config.scoring.passingScore : null,
+    );
 
-  return `<?xml version="1.0" encoding="UTF-8"?>
+    return `<?xml version="1.0" encoding="UTF-8"?>
 <manifest identifier="tessera-course" version="1.0"
   xmlns="${dialect.rootNs}"${xmlns}
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -194,7 +198,7 @@ ${fileElements}
     </resource>
   </resources>
 </manifest>`;
-}
+  };
 
 export function generateCMI5Xml(
   config: ExportConfig,
@@ -312,17 +316,6 @@ function cleanOldZips(projectRoot: string, slug: string, keep: string): void {
     }
   } catch {}
 }
-
-type ManifestGenerator = (
-  config: ExportConfig,
-  outDir: string,
-  hasRequiredGradedPage: boolean,
-) => string;
-
-const scormManifest =
-  (dialect: ScormManifestDialect): ManifestGenerator =>
-  (config, outDir) =>
-    generateScormManifest(dialect, config, outDir);
 
 /** Manifest file and generator for each packaged standard. */
 export const LMS_MANIFESTS: Record<

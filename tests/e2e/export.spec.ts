@@ -1,37 +1,18 @@
 import { test, expect } from '@playwright/test';
-import { execFile } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { variantDir, viteBin } from './global-setup.js';
+import { variantDir } from './global-setup.js';
 import { startPreview, waitForServer } from './helpers.js';
 
 test.describe('Export — Serve Built Output', () => {
   test('built dist/ serves and course loads with navigation', async ({
     page,
   }) => {
-    const webDir = variantDir('free', 'web');
-
-    // Start vite preview, capture the child process
-    const previewProcess = execFile(
-      viteBin('free'),
-      ['preview', webDir, '--port', '5190', '--strictPort'],
-      { cwd: webDir, env: { ...process.env, TESSERA_STANDARD: '' } },
-    );
-
+    const url = 'http://localhost:5190';
+    const preview = startPreview('free', 'web', 5190);
     try {
-      // Poll until server is ready (up to 10s)
-      let ready = false;
-      for (let i = 0; i < 20; i++) {
-        try {
-          await page.goto('http://localhost:5190', { timeout: 2000 });
-          ready = true;
-          break;
-        } catch {
-          await new Promise((r) => setTimeout(r, 500));
-        }
-      }
-      expect(ready).toBe(true);
-
+      await waitForServer(page, url);
+      await page.goto(url);
       await page.waitForSelector('.tessera-content', { timeout: 10000 });
 
       // Course content loads
@@ -52,7 +33,7 @@ test.describe('Export — Serve Built Output', () => {
       // `expect` polls — no need to sleep before asserting visibility.
       await expect(page.locator('.tessera-content')).toBeVisible();
     } finally {
-      previewProcess.kill('SIGTERM');
+      preview.kill('SIGTERM');
     }
   });
 });
