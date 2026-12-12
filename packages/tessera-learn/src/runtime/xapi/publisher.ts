@@ -11,12 +11,11 @@ import type {
 import { uuidv4 } from './uuid.js';
 import { X_API_VERSION } from './version.js';
 import {
-  validatePartialStatement,
   validateAgent,
   validateAuthCredential,
   joinFieldError,
-  XAPIConfigError,
-} from './validation.js';
+} from './agent-rules.js';
+import { validatePartialStatement, XAPIConfigError } from './validation.js';
 import { RETRY_ATTEMPTS, backoffMs } from '../adapters/retry.js';
 import { httpOrigin } from '../standards.js';
 import { isRecord } from '../types.js';

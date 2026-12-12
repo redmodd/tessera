@@ -1,10 +1,5 @@
 import type { PartialStatement } from './types.js';
 import { errorMessage } from '../errors.js';
-export {
-  validateAgent,
-  validateAuthCredential,
-  joinFieldError,
-} from './agent-rules.js';
 
 /** Thrown for runtime-validation failures (auth/actor resolver misuse). */
 export class XAPIConfigError extends Error {

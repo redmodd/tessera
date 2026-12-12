@@ -31,11 +31,9 @@ export function validateAgent(actor: unknown): string | null {
   if (a.objectType !== undefined && a.objectType !== 'Agent') {
     return '.objectType must be "Agent"';
   }
-  let count = 0;
-  if (a.mbox !== undefined) count++;
-  if (a.mbox_sha1sum !== undefined) count++;
-  if (a.openid !== undefined) count++;
-  if (a.account !== undefined) count++;
+  const count = [a.mbox, a.mbox_sha1sum, a.openid, a.account].filter(
+    (v) => v !== undefined,
+  ).length;
   if (count === 0) {
     return 'must have one of mbox, mbox_sha1sum, openid, or account (Identified Agent rule)';
   }

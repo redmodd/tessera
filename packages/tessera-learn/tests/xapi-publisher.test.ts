@@ -2,10 +2,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { XAPIPublisher, lrsFetch } from '../src/runtime/xapi/publisher.js';
 import {
-  XAPIConfigError,
-  XAPIStatementError,
   validateAgent,
   validateAuthCredential,
+} from '../src/runtime/xapi/agent-rules.js';
+import {
+  XAPIConfigError,
+  XAPIStatementError,
 } from '../src/runtime/xapi/validation.js';
 import { XAPIClient } from '../src/runtime/xapi/client.js';
 import type { XAPIAgent } from '../src/runtime/xapi/types.js';
