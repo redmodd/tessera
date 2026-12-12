@@ -765,7 +765,7 @@ function useQuestionLocalNames(node: Node): string[] {
 
 function callGradedState(call: Node): 'graded' | 'none' | 'unknown' {
   const options = unwrapExpression((call.arguments as Node[])?.[0] ?? null);
-  if (!options || options.type !== 'ObjectExpression') return 'unknown';
+  if (options?.type !== 'ObjectExpression') return 'unknown';
   let unknown = false;
   for (const property of options.properties as Node[]) {
     const key = propertyKey(property);

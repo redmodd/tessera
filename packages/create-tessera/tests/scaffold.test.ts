@@ -5,12 +5,11 @@ import {
   mkdirSync,
   mkdtempSync,
   rmSync,
-  copyFileSync,
   cpSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { execFileSync, execSync } from 'node:child_process';
+import { execSync, spawnSync } from 'node:child_process';
 
 let testDir: string;
 
@@ -21,28 +20,13 @@ function readJson(...path: string[]) {
   return JSON.parse(readFileSync(resolve(...path), 'utf-8'));
 }
 
-function runCLI(
-  args: string,
-  cwd: string,
-  cli = CLI_PATH,
-): { stdout: string; stderr: string; output: string; exitCode: number } {
-  try {
-    const stdout = execFileSync(
-      'node',
-      [cli, ...args.split(/\s+/).filter(Boolean)],
-      { cwd, encoding: 'utf-8', timeout: 30000 },
-    );
-    return { stdout, stderr: '', output: stdout, exitCode: 0 };
-  } catch (err: any) {
-    const stdout = err.stdout?.toString() || '';
-    const stderr = err.stderr?.toString() || '';
-    return {
-      stdout,
-      stderr,
-      output: stdout + stderr,
-      exitCode: err.status ?? 1,
-    };
-  }
+function runCLI(args: string, cwd: string, cli = CLI_PATH) {
+  const { stdout, stderr, status } = spawnSync(
+    process.execPath,
+    [cli, ...args.split(/\s+/).filter(Boolean)],
+    { cwd, encoding: 'utf-8', timeout: 30000 },
+  );
+  return { stdout, stderr, output: stdout + stderr, exitCode: status };
 }
 
 beforeEach(() => {
@@ -50,7 +34,7 @@ beforeEach(() => {
   return () => rmSync(testDir, { recursive: true, force: true });
 });
 
-// Build CLI (and sync templates) before tests run.
+// Build CLI (and copy the course template) before tests run.
 execSync('pnpm build', {
   cwd: PKG_ROOT,
   stdio: 'ignore',
@@ -140,12 +124,9 @@ describe('create-tessera workspace scaffold', () => {
 
   it('scaffolds standalone when tessera-learn is not resolvable (published install)', () => {
     const cli = join(testDir, 'cli');
-    mkdirSync(join(cli, 'dist'), { recursive: true });
-    copyFileSync(CLI_PATH, join(cli, 'dist', 'index.js'));
-    copyFileSync(join(PKG_ROOT, 'package.json'), join(cli, 'package.json'));
-    cpSync(join(PKG_ROOT, 'templates'), join(cli, 'templates'), {
-      recursive: true,
-    });
+    for (const path of ['dist', 'templates', 'package.json']) {
+      cpSync(join(PKG_ROOT, path), join(cli, path), { recursive: true });
+    }
 
     const { output, exitCode } = runCLI(
       'ws',

@@ -59,7 +59,7 @@ function scaffold(dir: string, tokens: Tokens) {
   copyTemplate(resolve(PKG_ROOT, 'templates/workspace'), dir, tokens);
 
   copyTemplate(
-    resolve(PKG_ROOT, 'templates/course'),
+    resolve(PKG_ROOT, 'dist/course'),
     join(dir, 'courses', SEED_COURSE),
     tokens,
   );

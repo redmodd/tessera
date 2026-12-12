@@ -70,12 +70,12 @@ function writeCourse(name: string, title: string, standard: string): void {
 }
 
 async function runExport(course: string): Promise<string> {
-  const { stdout, stderr } = await execFileAsync(
+  const { stdout } = await execFileAsync(
     process.execPath,
     [tesseraCli('free'), 'export', course],
     { cwd: wsRoot, timeout: 60_000 },
   );
-  return stdout + stderr;
+  return stdout;
 }
 
 function bundleContains(courseRoot: string, needle: string): boolean {
