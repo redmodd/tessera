@@ -593,8 +593,11 @@ function tesseraExportPlugin(ctx: BuildContext): Plugin {
 // ---------- Manifest Plugin ----------
 
 // Parse at runtime since an object literal drops a `__proto__` key.
+// Leave `Infinity` out since JSON would write it as null.
 function manifestModule(manifest: Manifest): string {
-  const json = JSON.stringify(manifest);
+  const json = JSON.stringify(manifest, (_key, value) =>
+    value === Infinity ? undefined : value,
+  );
   return `export default JSON.parse(${JSON.stringify(json)});`;
 }
 

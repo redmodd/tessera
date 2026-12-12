@@ -139,7 +139,10 @@ describe('manifest virtual module', () => {
     const quiz = 'quiz: { graded: true, maxAttempts: Infinity }';
     writePage(quizPage(`weight: Infinity, ${quiz}`), 'a.svelte');
     writePage(quizPage(quiz), 'b.svelte');
-    const progress = new ProgressState(await loadManifest(), createConfig());
+    const manifest = await loadManifest();
+    expect(manifest.pages[0]).not.toHaveProperty('weight');
+    expect(manifest.pages[0].quiz).toEqual({ graded: true });
+    const progress = new ProgressState(manifest, createConfig());
     progress.quizCompleted(0, 100);
     progress.quizCompleted(1, 0);
     expect(progress.gradedScore.average).toBe(50);
