@@ -35,3 +35,10 @@ export function resolvedPlugins(
   (context.configResolved as any).call(context, resolvedConfig(root, command));
   return get;
 }
+
+export function loadModule(
+  plugin: Plugin,
+  addWatchFile = (_file: string) => {},
+): string {
+  return (plugin.load as any).handler.call({ addWatchFile });
+}

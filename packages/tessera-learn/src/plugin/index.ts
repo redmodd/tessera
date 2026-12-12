@@ -592,16 +592,13 @@ function tesseraExportPlugin(ctx: BuildContext): Plugin {
 
 // ---------- Manifest Plugin ----------
 
-// Encode as base64 to prevent Vite's import analysis from
-// scanning .svelte importPath strings as module imports.
-// Replace Infinity with 1e9 since JSON.stringify drops it.
+// Parse at runtime since an object literal drops a `__proto__` key.
+// Leave `Infinity` out since JSON would write it as null.
 function manifestModule(manifest: Manifest): string {
   const json = JSON.stringify(manifest, (_key, value) =>
-    value === Infinity ? 1e9 : value,
+    value === Infinity ? undefined : value,
   );
-  const b64 = Buffer.from(json).toString('base64');
-  // atob yields Latin1 bytes; decode through UTF-8 or non-ASCII titles ship as mojibake.
-  return `export default JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("${b64}"),(c)=>c.charCodeAt(0))));`;
+  return `export default JSON.parse(${JSON.stringify(json)});`;
 }
 
 function tesseraManifestPlugin(ctx: BuildContext): Plugin {

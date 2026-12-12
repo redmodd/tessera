@@ -4,7 +4,11 @@ import { resolve } from 'node:path';
 import { normalizePath, type HotUpdateOptions, type Plugin } from 'vite';
 import { virtualModule } from '../src/plugin/virtual-module.js';
 import { createOverridePlugin } from '../src/plugin/override-plugin.js';
-import { resolvedContext, resolvedPlugins } from './helpers/plugin.js';
+import {
+  loadModule,
+  resolvedContext,
+  resolvedPlugins,
+} from './helpers/plugin.js';
 import { tempDir } from './helpers.js';
 
 let projectRoot: string;
@@ -16,10 +20,6 @@ beforeEach(() => {
 
 function tesseraSubPlugin(name: string) {
   return resolvedPlugins(projectRoot)(name);
-}
-
-function load(plugin: Plugin, addWatchFile = (_file: string) => {}): string {
-  return (plugin.load as any).handler.call({ addWatchFile });
 }
 
 function fakeEnvironment({ name = 'client', loaded = true } = {}) {
@@ -67,7 +67,7 @@ describe('virtualModule', () => {
     const { filter } = plugin.load as any;
     expect(filter.id.test('\0virtual:x')).toBe(true);
     expect(filter.id.test('virtual:x')).toBe(false);
-    expect(load(plugin)).toBe('code');
+    expect(loadModule(plugin)).toBe('code');
   });
 
   function updated(
@@ -130,7 +130,7 @@ describe('entry plugin', () => {
     writeFileSync(resolve(projectRoot, 'styles', 'a.css'), '');
     writeFileSync(resolve(projectRoot, 'styles', 'notes.txt'), '');
 
-    const code = load(tesseraSubPlugin('tessera:entry'));
+    const code = loadModule(tesseraSubPlugin('tessera:entry'));
     const stylesheets = [...code.matchAll(/import '(.+)';/g)].map((m) =>
       m[1].split('/').pop(),
     );
@@ -163,7 +163,7 @@ describe('manifest plugin', () => {
   it('reloads only when a page change alters the manifest', () => {
     const environment = fakeEnvironment();
     const plugin = tesseraSubPlugin('tessera:manifest');
-    load(plugin);
+    loadModule(plugin);
 
     const introDir = resolve(projectRoot, 'pages', '01-intro');
     mkdirSync(introDir);
@@ -185,7 +185,7 @@ describe('manifest plugin', () => {
     );
     expect(environment.sent).toHaveLength(1);
 
-    load(plugin);
+    loadModule(plugin);
     hotUpdate(
       plugin,
       environment,
@@ -210,7 +210,9 @@ describe('manifest plugin', () => {
     writeFileSync(resolve(projectRoot, 'pages', '01-intro', '_meta.js'), '');
     writeFileSync(resolve(lessonDir, 'welcome.svelte'), '<h1>Hi</h1>');
     const watched: string[] = [];
-    load(tesseraSubPlugin('tessera:manifest'), (file) => watched.push(file));
+    loadModule(tesseraSubPlugin('tessera:manifest'), (file) =>
+      watched.push(file),
+    );
     expect(watched).toEqual([
       resolve(projectRoot, 'pages', '01-intro', '_meta.js'),
       resolve(lessonDir, 'welcome.svelte'),
@@ -224,9 +226,9 @@ describe('config plugin', () => {
     const plugin = tesseraSubPlugin('tessera:config');
 
     writeFileSync(configPath, `export default { title: 'First' };`);
-    expect(load(plugin)).toContain('"title":"First"');
+    expect(loadModule(plugin)).toContain('"title":"First"');
 
     writeFileSync(configPath, `export default { title: 'Second' };`);
-    expect(load(plugin)).toContain('"title":"Second"');
+    expect(loadModule(plugin)).toContain('"title":"Second"');
   });
 });

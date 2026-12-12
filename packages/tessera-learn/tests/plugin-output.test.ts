@@ -1,4 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  onTestFinished,
+  vi,
+} from 'vitest';
 import {
   mkdirSync,
   writeFileSync,
@@ -10,11 +18,14 @@ import {
 } from 'node:fs';
 import { resolve } from 'node:path';
 import { EventEmitter } from 'node:events';
-import { normalizePath, resolveConfig, type Plugin } from 'vite';
+import { createServer, normalizePath, resolveConfig, type Plugin } from 'vite';
 import { tesseraPlugin } from '../src/plugin/index.js';
-import { resolveTesseraConfig } from '../src/plugin/inline-config.js';
+import {
+  buildInlineConfig,
+  resolveTesseraConfig,
+} from '../src/plugin/inline-config.js';
 import * as validationModule from '../src/plugin/validation.js';
-import { resolvedPlugins, type Command } from './helpers/plugin.js';
+import { loadModule, resolvedPlugins, type Command } from './helpers/plugin.js';
 import { tempDir, titledPage, writeLessonPage } from './helpers.js';
 
 // svelte() keeps its options in a closure, so the wrapper records them to reach onwarn.
@@ -69,26 +80,62 @@ function writeConfig(standard: string) {
   );
 }
 
-describe('manifest virtual module encoding', () => {
-  it('round-trips non-ASCII page titles through the base64 decode', () => {
-    mkdirSync(resolve(projectRoot, 'pages', '01-intro'), { recursive: true });
+async function importCode(code: string) {
+  const url = `data:text/javascript,${encodeURIComponent(code)}`;
+  return (await import(/* @vite-ignore */ url)).default;
+}
+
+describe('manifest virtual module', () => {
+  function writePage(source: string) {
     writeFileSync(
-      resolve(projectRoot, 'pages', '01-intro', 'welcome.svelte'),
-      `<script module>
-export const pageConfig = { title: "Café 中文 🎓 Évaluation" }
-</script>
-<h1>Welcome</h1>`,
-      'utf-8',
+      resolve(projectRoot, 'pages', '01-section', '01-lesson', 'page.svelte'),
+      source,
     );
+  }
 
-    const plugin = findPlugin('tessera:manifest');
-    const code = (plugin.load as any).handler.call({
-      addWatchFile() {},
-    }) as string;
+  const quizPage = (fields: string) =>
+    `<script module>\n  export const pageConfig = { title: 'Quiz', ${fields} };\n</script>`;
 
-    const expr = code.replace(/^export default /, '').replace(/;$/, '');
-    const manifest = (0, eval)(expr) as { pages: { title: string }[] };
-    expect(manifest.pages[0].title).toBe('Café 中文 🎓 Évaluation');
+  const loadManifest = () =>
+    importCode(loadModule(findPlugin('tessera:manifest')));
+
+  beforeEach(() => writeLessonPage(projectRoot));
+
+  it('reaches the browser unchanged by the dev transforms', async () => {
+    const title = `Café 中文 🎓 import('./missing.svelte') import.meta.env.DEV import.meta.glob('./*.svelte') new URL('./missing.png', import.meta.url)`;
+    writeConfig('web');
+    writePage(titledPage('', title));
+
+    const server = await createServer({
+      ...buildInlineConfig(projectRoot, projectRoot),
+      logLevel: 'silent',
+    });
+    onTestFinished(() => server.close());
+    const { code } = (await server.environments.client.transformRequest(
+      'virtual:tessera-manifest',
+    ))!;
+
+    expect((await importCode(code)).pages[0].title).toBe(title);
+  });
+
+  it('keeps a quiz pool named __proto__', async () => {
+    writePage(quizPage(`quiz: { draw: { '__proto__': 2, easy: 1 } }`));
+    const manifest = await loadManifest();
+    expect(Object.entries(manifest.pages[0].quiz.draw)).toEqual([
+      ['__proto__', 2],
+      ['easy', 1],
+    ]);
+  });
+
+  it('leaves out an infinite weight and attempt limit', async () => {
+    writePage(
+      quizPage(
+        'weight: Infinity, quiz: { graded: true, maxAttempts: Infinity }',
+      ),
+    );
+    const [page] = (await loadManifest()).pages;
+    expect(page).not.toHaveProperty('weight');
+    expect(page.quiz).toEqual({ graded: true });
   });
 });
 
@@ -208,9 +255,7 @@ describe('export packaging gate', () => {
     const exporter = get('tessera:export');
     const validation = get('tessera:validation');
     buildStart(entry);
-    (get('tessera:manifest').load as any).handler.call({
-      addWatchFile() {},
-    });
+    loadModule(get('tessera:manifest'));
     return { entry, exporter, validation, get };
   }
 
@@ -411,8 +456,7 @@ describe('export packaging gate', () => {
     seedStaleDist();
     const { entry, exporter, validation, get } = buildPlugins();
     writeConfigSource(editedConfig);
-    const load = (name: string): string =>
-      (get(name).load as any).handler.call({ addWatchFile() {} });
+    const load = (name: string) => loadModule(get(name));
     expect(load('tessera:adapter')).toContain('SCORM12Adapter');
     expect(load('tessera:config')).toContain('"title":"Validated"');
     expect(load('tessera:config')).toContain('"standard":"scorm12"');
@@ -583,8 +627,7 @@ describe('sources changed after validation', () => {
 describe('xapi setup virtual module', () => {
   function loadSetup(body: string): string {
     writeConfigSource(`export default ${body};`);
-    const plugin = validatedBuild()('tessera:xapi-setup');
-    return (plugin.load as any).handler.call({});
+    return loadModule(validatedBuild()('tessera:xapi-setup'));
   }
 
   const real = `export { buildXAPIClient }`;
