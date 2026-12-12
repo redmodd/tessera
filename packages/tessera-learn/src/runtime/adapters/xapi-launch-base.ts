@@ -3,7 +3,7 @@ import type {
   SavedState,
   SuccessStatus,
 } from '../persistence.js';
-import type { CourseConfig, Verdict } from '../types.js';
+import { isRecord, type CourseConfig, type Verdict } from '../types.js';
 import {
   optionId,
   optionText,
@@ -533,10 +533,10 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
   #parseActorParam(raw: string): XAPIAgent {
     try {
       const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== 'object') {
+      if (!isRecord(parsed)) {
         throw new Error('actor must be an object');
       }
-      const actor = normalizeLaunchActor(parsed as Record<string, unknown>);
+      const actor = normalizeLaunchActor(parsed);
       const invalid = validateAgent(actor);
       if (invalid) throw new Error(joinFieldError('actor', invalid));
       return actor;

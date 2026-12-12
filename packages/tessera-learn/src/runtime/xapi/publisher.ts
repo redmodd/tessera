@@ -323,7 +323,7 @@ export class XAPIPublisher {
   getActor(): XAPIAgent {
     if (!this.#cachedActor) {
       throw new XAPIConfigError(
-        'XAPIPublisher.getActor() called before init() resolved. Await publisher.init() before reading the actor.',
+        'XAPIPublisher used before init() resolved. Await publisher.init() first.',
       );
     }
     return this.#cachedActor;
@@ -350,11 +350,7 @@ export class XAPIPublisher {
    * dedupe works across destinations).
    */
   buildStatement(partial: PartialStatement, opts?: { id?: string }): Statement {
-    if (!this.#cachedActor) {
-      throw new XAPIConfigError(
-        'XAPIPublisher used before init() resolved. Await publisher.init() first.',
-      );
-    }
+    const actor = this.getActor();
     const object = partial.object ?? {
       id: this.#activityId,
       objectType: 'Activity',
@@ -391,7 +387,7 @@ export class XAPIPublisher {
 
     const statement: Statement = {
       id: opts?.id ?? uuidv4(),
-      actor: this.#cachedActor,
+      actor,
       verb,
       object,
       context,

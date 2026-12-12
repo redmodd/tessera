@@ -37,24 +37,14 @@ export function validatePartialStatement(partial: PartialStatement): void {
       partial,
     );
   }
-  if (
-    !partial.verb ||
-    typeof partial.verb !== 'object' ||
-    typeof partial.verb.id !== 'string' ||
-    !partial.verb.id
-  ) {
+  if (typeof partial.verb?.id !== 'string' || !partial.verb.id) {
     throw new XAPIStatementError(
       'sendStatement: verb.id is required and must be a non-empty string',
       partial,
     );
   }
   if (partial.object !== undefined) {
-    if (
-      !partial.object ||
-      typeof partial.object !== 'object' ||
-      typeof partial.object.id !== 'string' ||
-      !partial.object.id
-    ) {
+    if (typeof partial.object?.id !== 'string' || !partial.object.id) {
       throw new XAPIStatementError(
         'sendStatement: object.id must be a non-empty string when object is supplied',
         partial,
