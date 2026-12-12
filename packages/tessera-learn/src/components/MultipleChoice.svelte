@@ -48,27 +48,17 @@
     }),
   );
 
-  function handleSelect(optIndex) {
-    if (q.locked) return;
-    selectedOption = optIndex;
-    q.setAnswer(optIndex);
-  }
-
   // Enter picks the focused option as Space does, matching screen reader
   // browse modes that activate a radio on Enter.
-  function selectOnEnter(e, optIndex) {
+  function selectOnEnter(e) {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    handleSelect(optIndex);
-  }
-
-  function isCorrectOption(optIndex) {
-    return optIndex === correct;
+    e.currentTarget.click();
   }
 
   function getOptionClass(optIndex) {
     if (!q.feedbackVisible) return '';
-    if (isCorrectOption(optIndex)) return 'correct';
+    if (optIndex === correct) return 'correct';
     if (optIndex === selectedOption) return 'incorrect';
     return '';
   }
@@ -96,10 +86,10 @@
           id={optionId}
           name={groupId}
           value={i}
-          checked={isSelected}
+          bind:group={selectedOption}
           disabled={q.locked}
-          onchange={() => handleSelect(i)}
-          onkeydown={(e) => selectOnEnter(e, i)}
+          onchange={() => q.setAnswer(i)}
+          onkeydown={selectOnEnter}
         />
         <span class="tessera-mc-radio-custom"></span>
         <span class="tessera-mc-option-text">{option}</span>
@@ -258,12 +248,6 @@
       outline: var(--tessera-focus-outline);
       outline-offset: 2px;
       box-shadow: var(--tessera-focus-halo);
-    }
-
-    @media (max-width: 640px) {
-      .tessera-mc-option {
-        padding: var(--tessera-spacing-md);
-      }
     }
   }
 </style>

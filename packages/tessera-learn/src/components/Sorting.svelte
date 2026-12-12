@@ -58,10 +58,7 @@
         const left = indexOptions(items);
         return {
           type: 'matching',
-          response: [...placements.entries()].map(([i, t]) => [
-            String(i),
-            String(t),
-          ]),
+          response: [...placements].map(([i, t]) => [String(i), String(t)]),
           correct: left.map(({ id }, i) => [id, String(correct[i])]),
           optionPairs: {
             left,
@@ -84,31 +81,17 @@
   const inQuiz = q.mode === 'quiz';
   initQueue();
 
-  let currentItemIdx = $derived(queue.length > 0 ? queue[0] : null);
-
-  function getItemsForTarget(targetIdx) {
-    const result = [];
-    for (const [itemIdx, tIdx] of placements) {
-      if (tIdx === targetIdx) result.push(itemIdx);
-    }
-    return result;
-  }
-
-  function isCorrectPlacement(itemIdx) {
-    return placements.get(itemIdx) === correct[itemIdx];
-  }
+  let currentItemIdx = $derived(queue[0] ?? null);
 
   function placeCard(targetIdx) {
     if (q.locked || currentItemIdx === null) return;
-    const itemIdx = queue[0];
-    placements.set(itemIdx, targetIdx);
+    placements.set(currentItemIdx, targetIdx);
     queue = queue.slice(1);
     cardSelected = false;
     q.setAnswer(new Map(placements));
   }
 
   async function returnCard(itemIdx) {
-    if (q.locked) return;
     placements.delete(itemIdx);
     queue = [itemIdx, ...queue];
     cardSelected = false;
@@ -146,8 +129,7 @@
 
   function onDrop(e, targetIdx) {
     e.preventDefault();
-    isDragging = false;
-    dragOver = null;
+    onDragEnd();
     placeCard(targetIdx);
   }
 </script>
@@ -208,13 +190,9 @@
 
   <!-- Drop targets. WebKit drops list semantics under list-style: none, so
        the role stays explicit. -->
-  <ul
-    class="tessera-sorting-targets"
-    class:targets-active={cardSelected && !q.locked}
-    role="list"
-  >
+  <ul class="tessera-sorting-targets" role="list">
     {#each targets as targetLabel, targetIdx (targetIdx)}
-      {@const targetItems = getItemsForTarget(targetIdx)}
+      {@const targetItems = [...placements].filter(([, t]) => t === targetIdx)}
       <li
         class="tessera-sorting-target"
         class:drag-over={dragOver === targetIdx}
@@ -239,8 +217,8 @@
         </button>
         {#if targetItems.length > 0}
           <div class="tessera-sorting-target-items">
-            {#each targetItems as itemIdx (itemIdx)}
-              {@const ok = isCorrectPlacement(itemIdx)}
+            {#each targetItems as [itemIdx] (itemIdx)}
+              {@const ok = correct[itemIdx] === targetIdx}
               <div
                 class="tessera-sorting-placed-item"
                 class:correct={q.feedbackVisible && ok}
@@ -579,7 +557,6 @@
       }
 
       .tessera-sorting-card {
-        min-width: 140px;
         font-size: 0.9375rem;
       }
     }

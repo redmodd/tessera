@@ -47,16 +47,7 @@
     }),
   );
 
-  const inQuiz = q.mode === 'quiz';
-
-  function handleInput(e) {
-    if (q.locked) return;
-    inputValue = e.target.value;
-    q.setAnswer(inputValue);
-  }
-
   function handleKeydown(e) {
-    if (inQuiz || q.submitted) return;
     if (e.key === 'Enter' && q.answerComplete) q.submit();
   }
 </script>
@@ -70,8 +61,8 @@
     class="tessera-fitb-input"
     class:correct={q.feedbackVisible && q.correct}
     class:incorrect={q.feedbackVisible && !q.correct}
-    value={inputValue}
-    oninput={handleInput}
+    bind:value={inputValue}
+    oninput={() => q.setAnswer(inputValue)}
     onkeydown={handleKeydown}
     disabled={q.locked}
     placeholder="Type your answer..."

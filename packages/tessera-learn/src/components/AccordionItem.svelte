@@ -7,6 +7,7 @@
    * @prop {import('svelte').Snippet} [children] - Panel content
    */
   import { getAccordionContext } from './Accordion.svelte';
+  import Chevron from './Chevron.svelte';
 
   let { title, children } = $props();
   const id = $props.id();
@@ -27,17 +28,7 @@
     onclick={() => accordion.toggle(id)}
   >
     <span class="tessera-accordion-trigger-text">{title}</span>
-    <svg
-      class="tessera-accordion-chevron"
-      class:open={isOpen}
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      aria-hidden="true"
-    >
-      <path d="M4 6l4 4 4-4" />
-    </svg>
+    <Chevron />
   </button>
 
   <div
@@ -68,6 +59,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: var(--tessera-spacing-md);
       width: 100%;
       padding: var(--tessera-spacing-md) var(--tessera-spacing-lg);
       font-size: 1rem;
@@ -106,14 +98,7 @@
       min-width: 0;
     }
 
-    .tessera-accordion-chevron {
-      width: 16px;
-      height: 16px;
-      flex-shrink: 0;
-      transition: transform var(--tessera-transition-fast);
-    }
-
-    .tessera-accordion-chevron.open {
+    .tessera-accordion-trigger[aria-expanded='true'] :global(svg) {
       transform: rotate(180deg);
     }
 

@@ -1,12 +1,10 @@
 <script>
   import ResultIcon from './ResultIcon.svelte';
-  let { message = 'You already got this one right — click Next to continue.' } =
-    $props();
 </script>
 
 <div class="tessera-quiz-locked-banner">
   <ResultIcon kind="correct" />
-  {message}
+  You already got this one right. Click Next to continue.
 </div>
 
 <style>
@@ -23,10 +21,6 @@
       color: var(--tessera-success);
       font-size: 0.9375rem;
       font-weight: 500;
-    }
-
-    .tessera-quiz-locked-banner :global(svg) {
-      flex-shrink: 0;
     }
   }
 </style>

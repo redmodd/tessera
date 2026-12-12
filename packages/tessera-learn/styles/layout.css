@@ -95,6 +95,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: var(--tessera-spacing-sm);
     width: 100%;
     padding: var(--tessera-spacing-sm) var(--tessera-spacing-lg);
     font-size: 0.75rem;
@@ -105,6 +106,7 @@
     background: none;
     border: none;
     cursor: pointer;
+    text-align: left;
     transition: color var(--tessera-transition-fast);
   }
 
@@ -119,13 +121,7 @@
     color: var(--tessera-text);
   }
 
-  .tessera-nav-section-chevron {
-    width: 16px;
-    height: 16px;
-    transition: transform var(--tessera-transition-fast);
-  }
-
-  .tessera-nav-section-chevron.collapsed {
+  .tessera-nav-section-title[aria-expanded='false'] svg {
     transform: rotate(-90deg);
   }
 

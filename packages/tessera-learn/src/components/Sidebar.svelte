@@ -1,6 +1,7 @@
 <script>
   import { SvelteSet } from 'svelte/reactivity';
   import { useCourse, useNavigation } from '../runtime/hooks.svelte.js';
+  import Chevron from './Chevron.svelte';
 
   /** @type {{ onclose?: () => void }} */
   let { onclose } = $props();
@@ -10,17 +11,13 @@
   const collapsedSections = new SvelteSet();
 
   function toggleSection(slug) {
-    if (collapsedSections.has(slug)) {
-      collapsedSections.delete(slug);
-    } else {
-      collapsedSections.add(slug);
-    }
+    if (!collapsedSections.delete(slug)) collapsedSections.add(slug);
   }
 
   function handlePageClick(index) {
     if (!nav.canAccessIndex(index)) return;
     nav.goToIndex(index);
-    if (onclose) onclose();
+    onclose?.();
   }
 </script>
 
@@ -40,17 +37,7 @@
         aria-expanded={!collapsedSections.has(section.slug)}
       >
         <span>{section.title}</span>
-        <svg
-          class="tessera-nav-section-chevron"
-          class:collapsed={collapsedSections.has(section.slug)}
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          aria-hidden="true"
-        >
-          <path d="M4 6l4 4 4-4" />
-        </svg>
+        <Chevron />
       </button>
 
       {#if !collapsedSections.has(section.slug)}
@@ -62,7 +49,6 @@
             {@const locked = !nav.canAccessIndex(page.index)}
             <button
               class="tessera-nav-page"
-              class:locked
               aria-current={page.index === nav.currentPageIndex
                 ? 'page'
                 : undefined}

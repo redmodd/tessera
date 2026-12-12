@@ -18,8 +18,3 @@ export function resolveVideoEmbedUrl(src: string): string | null {
 
   return null;
 }
-
-/** True when the component will render an iframe embed rather than <video>. */
-export function isVideoEmbed(src: string): boolean {
-  return resolveVideoEmbedUrl(src) !== null;
-}

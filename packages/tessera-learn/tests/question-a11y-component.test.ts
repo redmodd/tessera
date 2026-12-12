@@ -388,6 +388,22 @@ describe('standalone feedback', () => {
     expect(target.querySelector('.tessera-question-result')).toBe(null);
   });
 
+  it('ignores Enter on a MultipleChoice option once it is locked', () => {
+    const widget = mountWidget(MultipleChoice, {
+      options: ['3', '4'],
+      correct: 1,
+    });
+    submitOption(widget, 0);
+    const radios = widget.target.querySelectorAll<HTMLInputElement>('input');
+    radios[1].dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    flushSync();
+
+    expect(radios[0].checked).toBe(true);
+    expect(radios[1].checked).toBe(false);
+  });
+
   it('states the MultipleChoice result once and moves focus to it', async () => {
     const widget = mountWidget(MultipleChoice, {
       options: ['3', '4'],

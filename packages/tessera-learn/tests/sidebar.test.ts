@@ -82,7 +82,7 @@ describe('Sidebar', () => {
     });
 
     const buttons = target.querySelectorAll('.tessera-nav-page');
-    expect(buttons[0].classList.contains('locked')).toBe(false);
-    expect(buttons[1].classList.contains('locked')).toBe(true);
+    expect(buttons[0].getAttribute('aria-disabled')).toBe(null);
+    expect(buttons[1].getAttribute('aria-disabled')).toBe('true');
   });
 });
