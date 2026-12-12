@@ -4,7 +4,7 @@
 // installable, validatable, buildable project — not just text.
 //
 // tessera-learn is packed from this repo and installed over the scaffolded
-// `^0.0.x` pin, so the e2e validates the in-repo framework regardless of what is
+// version pin, so the e2e validates the in-repo framework regardless of what is
 // published (and works on an unpublished version bump). pnpm 10 no longer links
 // workspace packages across a semver range by default, which is why we pack.
 import { execSync } from 'node:child_process';

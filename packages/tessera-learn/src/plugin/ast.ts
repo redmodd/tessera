@@ -650,10 +650,8 @@ function objectLiteralEntries(
 
 function propertyKey(property: Node): string | null {
   if (property.type !== 'Property' || property.computed) return null;
-  const key = property.key as Node | undefined;
-  if (key?.type === 'Identifier') return key.name as string;
-  if (key?.type === 'Literal') return String(key.value);
-  return null;
+  const key = property.key as Node;
+  return key.type === 'Identifier' ? (key.name as string) : String(key.value);
 }
 
 const MODULE_SCRIPT_OPEN_RE = /<script\s+module[^>]*>/;

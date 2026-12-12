@@ -4,10 +4,7 @@ import { resolve, join } from 'node:path';
 import { parseCliArgs, wantsHelp } from 'tessera-learn/cli-args';
 import { validateProjectName, toTitleCase } from 'tessera-learn/project-name';
 import { copyTemplate } from 'tessera-learn/template-copy';
-// create-tessera and tessera-learn release in lockstep via the changesets
-// `fixed` group (not `linked`, which would not co-publish tessera-learn), so the
-// version this CLI ships at always has a matching published tessera-learn to pin
-// into scaffolded workspaces.
+// Releases in lockstep with tessera-learn, so this is also the version to pin.
 import { version } from '../package.json';
 // Outside this package, so they exist only in the repo: the build inlines them.
 import { packageManager } from '../../../package.json';

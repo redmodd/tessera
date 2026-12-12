@@ -20,11 +20,11 @@ function readJson(...path: string[]) {
   return JSON.parse(readFileSync(resolve(...path), 'utf-8'));
 }
 
-function runCLI(args: string, cwd: string, cli = CLI_PATH) {
+function runCLI(args: string[], cli = CLI_PATH) {
   const { stdout, stderr, status } = spawnSync(
     process.execPath,
-    [cli, ...args.split(/\s+/).filter(Boolean)],
-    { cwd, encoding: 'utf-8', timeout: 30000 },
+    [cli, ...args],
+    { cwd: testDir, encoding: 'utf-8', timeout: 30000 },
   );
   return { stdout, stderr, output: stdout + stderr, exitCode: status };
 }
@@ -44,32 +44,32 @@ const SEED = 'courses/starter-course';
 
 describe('create-tessera workspace scaffold', () => {
   it('prints usage when no arguments provided', () => {
-    const { output, exitCode } = runCLI('', testDir);
+    const { output, exitCode } = runCLI([]);
     expect(exitCode).toBe(1);
     expect(output).toContain('Usage:');
   });
 
   it('prints usage with --help', () => {
-    const { stdout, exitCode } = runCLI('--help', testDir);
+    const { stdout, exitCode } = runCLI(['--help']);
     expect(exitCode).toBe(0);
     expect(stdout).toContain('Usage:');
   });
 
   it('errors when directory already exists', () => {
     mkdirSync(resolve(testDir, 'existing-dir'));
-    const { stderr, exitCode } = runCLI('existing-dir', testDir);
+    const { stderr, exitCode } = runCLI(['existing-dir']);
     expect(exitCode).toBe(1);
     expect(stderr).toContain('already exists');
   });
 
   it('errors on unknown flags', () => {
-    const { stderr, exitCode } = runCLI('--version', testDir);
+    const { stderr, exitCode } = runCLI(['--version']);
     expect(exitCode).toBe(1);
     expect(stderr).toContain('Unknown option');
   });
 
   it('emits the workspace shell at the root', () => {
-    runCLI('my-courses', testDir);
+    runCLI(['my-courses']);
     const ws = resolve(testDir, 'my-courses');
     expect(existsSync(resolve(ws, 'package.json'))).toBe(true);
     expect(existsSync(resolve(ws, '.gitignore'))).toBe(true);
@@ -85,7 +85,7 @@ describe('create-tessera workspace scaffold', () => {
   });
 
   it('lands the first course under courses/starter-course', () => {
-    runCLI('my-courses', testDir);
+    runCLI(['my-courses']);
     const ws = resolve(testDir, 'my-courses');
     expect(existsSync(resolve(ws, SEED, 'course.config.js'))).toBe(true);
     expect(existsSync(resolve(ws, SEED, 'layout.svelte'))).toBe(true);
@@ -96,7 +96,7 @@ describe('create-tessera workspace scaffold', () => {
   });
 
   it('uses pass-through root scripts so an explicit course is forwarded', () => {
-    runCLI('my-courses', testDir);
+    runCLI(['my-courses']);
     const pkg = readJson(testDir, 'my-courses', 'package.json');
     expect(pkg.name).toBe('my-courses');
     expect(pkg.private).toBe(true);
@@ -112,7 +112,7 @@ describe('create-tessera workspace scaffold', () => {
   });
 
   it('pins the tessera-learn, svelte and pnpm versions this repo uses', () => {
-    runCLI('my-courses', testDir);
+    runCLI(['my-courses']);
     const pkg = readJson(testDir, 'my-courses', 'package.json');
     const own = readJson(PKG_ROOT, 'package.json');
     const framework = readJson(PKG_ROOT, '..', 'tessera-learn', 'package.json');
@@ -128,16 +128,12 @@ describe('create-tessera workspace scaffold', () => {
       cpSync(join(PKG_ROOT, path), join(cli, path), { recursive: true });
     }
 
-    const { output, exitCode } = runCLI(
-      'ws',
-      testDir,
-      join(cli, 'dist', 'index.js'),
-    );
+    const { output, exitCode } = runCLI(['ws'], join(cli, 'dist', 'index.js'));
     expect(exitCode, output).toBe(0);
   });
 
   it('scaffolds AGENTS.md as a root pointer, not a copy of the guide', () => {
-    runCLI('my-courses', testDir);
+    runCLI(['my-courses']);
     const ws = resolve(testDir, 'my-courses');
     const agents = readFileSync(resolve(ws, 'AGENTS.md'), 'utf-8');
     expect(agents).toContain('@./node_modules/tessera-learn/AGENTS.md');
@@ -148,7 +144,7 @@ describe('create-tessera workspace scaffold', () => {
   });
 
   it('scaffolds a human-facing README headed by the workspace name, not the guide', () => {
-    runCLI('my-courses', testDir);
+    runCLI(['my-courses']);
     const readme = readFileSync(
       resolve(testDir, 'my-courses', 'README.md'),
       'utf-8',
@@ -161,7 +157,7 @@ describe('create-tessera workspace scaffold', () => {
   });
 
   it('derives the seed course title from the course name', () => {
-    runCLI('my-courses', testDir);
+    runCLI(['my-courses']);
     const config = readFileSync(
       resolve(testDir, 'my-courses', SEED, 'course.config.js'),
       'utf-8',
@@ -170,7 +166,7 @@ describe('create-tessera workspace scaffold', () => {
   });
 
   it('mints a unique urn:uuid id for the seed course', () => {
-    runCLI('my-courses', testDir);
+    runCLI(['my-courses']);
     const config = readFileSync(
       resolve(testDir, 'my-courses', SEED, 'course.config.js'),
       'utf-8',
@@ -180,7 +176,7 @@ describe('create-tessera workspace scaffold', () => {
   });
 
   it('leads the "Next steps" hint with pnpm and shows how to add courses', () => {
-    const { stdout } = runCLI('pnpm-courses', testDir);
+    const { stdout } = runCLI(['pnpm-courses']);
     expect(stdout).toContain('pnpm install');
     expect(stdout).toContain('pnpm dev starter-course');
     expect(stdout).toContain('tessera new');
