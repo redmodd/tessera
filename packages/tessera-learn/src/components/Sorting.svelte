@@ -140,7 +140,7 @@
   role="group"
   aria-labelledby={questionId}
 >
-  <p id={questionId} class="tessera-sorting-question">{question}</p>
+  <p id={questionId} class="tessera-question-text">{question}</p>
 
   <!-- Card deck: shows the current card to be placed -->
   {#if !q.locked}
@@ -228,7 +228,7 @@
                 {#if !q.locked}
                   <button
                     type="button"
-                    class="tessera-sorting-remove"
+                    class="tessera-sorting-remove tessera-question-remove"
                     aria-label="Return '{items[itemIdx]}' to deck"
                     onclick={() => returnCard(itemIdx)}
                   >
@@ -258,12 +258,10 @@
     {incorrectFeedback}
   >
     {#if !q.correct}
-      <div class="tessera-sorting-correct-list">
-        <p class="tessera-sorting-correct-title">Correct arrangement:</p>
+      <div class="tessera-question-answers">
+        <p class="tessera-question-answers-title">Correct arrangement:</p>
         {#each items as item, i (i)}
-          <p class="tessera-sorting-correct-item">
-            {item} → {targets[correct[i]]}
-          </p>
+          <p>{item} → {targets[correct[i]]}</p>
         {/each}
       </div>
     {/if}
@@ -272,13 +270,6 @@
 
 <style>
   @layer tessera {
-    .tessera-sorting-question {
-      font-size: 1.125rem;
-      font-weight: 600;
-      margin-bottom: var(--tessera-spacing-lg);
-      color: var(--tessera-text);
-    }
-
     /* --- Deck --- */
 
     .tessera-sorting-deck {
@@ -448,14 +439,14 @@
     .tessera-sorting-target-items {
       display: flex;
       flex-direction: column;
-      gap: var(--tessera-spacing-xs, 4px);
+      gap: var(--tessera-spacing-xs);
       padding: var(--tessera-spacing-sm);
     }
 
     .tessera-sorting-placed-item {
       display: flex;
       align-items: center;
-      gap: var(--tessera-spacing-xs, 4px);
+      gap: var(--tessera-spacing-xs);
       padding: 6px var(--tessera-spacing-sm);
       background: var(--tessera-bg);
       border: 1px solid var(--tessera-border);
@@ -467,14 +458,9 @@
         background 0.15s;
     }
 
-    .tessera-sorting-placed-item.correct {
-      border-color: var(--tessera-success);
-      background: var(--tessera-success-bg);
-    }
-
-    .tessera-sorting-placed-item.incorrect {
-      border-color: var(--tessera-error);
-      background: var(--tessera-error-bg);
+    .tessera-sorting-placed-item:is(.correct, .incorrect) {
+      border-color: var(--result-color);
+      background: var(--result-bg);
     }
 
     .tessera-sorting-item-text {
@@ -485,55 +471,13 @@
 
     .tessera-sorting-item-icon {
       flex-shrink: 0;
-      font-size: 0.875rem;
-    }
-
-    .tessera-sorting-placed-item.correct .tessera-sorting-item-icon {
-      color: var(--tessera-success);
-    }
-
-    .tessera-sorting-placed-item.incorrect .tessera-sorting-item-icon {
-      color: var(--tessera-error);
+      color: var(--result-color);
     }
 
     .tessera-sorting-remove {
-      flex-shrink: 0;
-      margin-left: auto;
-      background: none;
-      border: none;
-      font-size: 1.1rem;
-      line-height: 1;
-      color: var(--tessera-text-light);
       cursor: pointer;
-      padding: 0 2px;
-      min-width: 20px;
-      min-height: 20px;
-      border-radius: 3px;
       /* Lifts the button above the target's stretched click area. */
       position: relative;
-    }
-
-    .tessera-sorting-remove:hover {
-      color: var(--tessera-error);
-      background: color-mix(in srgb, var(--tessera-error) 10%, transparent);
-    }
-
-    /* --- Feedback --- */
-
-    .tessera-sorting-correct-list {
-      margin: var(--tessera-spacing-sm) 0;
-      font-size: 0.875rem;
-      color: var(--tessera-text-light);
-    }
-
-    .tessera-sorting-correct-title {
-      font-weight: 600;
-      margin-bottom: 4px;
-      color: var(--tessera-text);
-    }
-
-    .tessera-sorting-correct-item {
-      margin: 2px 0;
     }
 
     /* --- Mobile --- */

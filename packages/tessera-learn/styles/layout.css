@@ -408,6 +408,63 @@
     color: var(--tessera-on-primary);
   }
 
+  /* ---- Questions ---- */
+  .tessera-question-text {
+    display: block;
+    margin-bottom: var(--tessera-spacing-lg);
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--tessera-text);
+  }
+
+  /* Widget styles load later and outrank a border or background set here, so
+     each widget applies these itself. */
+  .correct {
+    --result-color: var(--tessera-success);
+    --result-bg: var(--tessera-success-bg);
+  }
+
+  .incorrect {
+    --result-color: var(--tessera-error);
+    --result-bg: var(--tessera-error-bg);
+  }
+
+  .tessera-question-remove {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-width: 24px;
+    min-height: 24px;
+    margin-left: auto;
+    font-size: 1.25rem;
+    line-height: 1;
+    color: var(--tessera-text-light);
+    background: none;
+    border: none;
+    border-radius: 4px;
+  }
+
+  .tessera-question-remove:hover {
+    color: var(--tessera-error);
+    background: color-mix(in srgb, var(--tessera-error) 10%, transparent);
+  }
+
+  .tessera-question-answers {
+    margin: var(--tessera-spacing-sm) 0;
+    font-size: 0.875rem;
+    color: var(--tessera-text-light);
+  }
+
+  .tessera-question-answers p {
+    margin: 2px 0;
+  }
+
+  .tessera-question-answers .tessera-question-answers-title {
+    margin-bottom: var(--tessera-spacing-xs);
+    font-weight: 600;
+  }
+
   /* ---- Error Page / Launch Error / Session Ended ---- */
   .tessera-error,
   .tessera-session-ended {

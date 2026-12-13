@@ -66,7 +66,7 @@
 </script>
 
 <QuestionShell {q} class="tessera-mc">
-  <p class="tessera-mc-question" id="{groupId}-label">{question}</p>
+  <p class="tessera-question-text" id="{groupId}-label">{question}</p>
 
   <div
     class="tessera-mc-options"
@@ -126,13 +126,6 @@
 
 <style>
   @layer tessera {
-    .tessera-mc-question {
-      font-size: 1.125rem;
-      font-weight: 600;
-      margin-bottom: var(--tessera-spacing-lg);
-      color: var(--tessera-text);
-    }
-
     .tessera-mc-options {
       display: flex;
       flex-direction: column;
@@ -164,14 +157,9 @@
       background: var(--tessera-primary-bg);
     }
 
-    .tessera-mc-option.correct {
-      border-color: var(--tessera-success);
-      background: var(--tessera-success-bg);
-    }
-
-    .tessera-mc-option.incorrect {
-      border-color: var(--tessera-error);
-      background: var(--tessera-error-bg);
+    .tessera-mc-option:is(.correct, .incorrect) {
+      border-color: var(--result-color);
+      background: var(--result-bg);
     }
 
     .tessera-mc-option input {
@@ -203,13 +191,10 @@
       background: currentcolor;
     }
 
-    .tessera-mc-option.correct :is(input, .tessera-mc-option-icon) {
+    .tessera-mc-option:is(.correct, .incorrect)
+      :is(input, .tessera-mc-option-icon) {
       border-color: currentcolor;
-      color: var(--tessera-success);
-    }
-
-    .tessera-mc-option.incorrect :is(input, .tessera-mc-option-icon) {
-      color: var(--tessera-error);
+      color: var(--result-color);
     }
 
     .tessera-mc-option-icon {
@@ -239,12 +224,8 @@
       line-height: 1.4;
     }
 
-    .tessera-mc-feedback.correct {
-      color: var(--tessera-success);
-    }
-
-    .tessera-mc-feedback.incorrect {
-      color: var(--tessera-error);
+    .tessera-mc-feedback:is(.correct, .incorrect) {
+      color: var(--result-color);
     }
   }
 </style>

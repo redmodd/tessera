@@ -269,9 +269,9 @@ describe('FillInTheBlank normalizes the response at the boundary', () => {
   it('shows and reports a single answer string as one answer', async () => {
     const { target, reports } = await answerAndSubmit('Paris', 'Lyon');
 
-    expect(
-      target.querySelector('.tessera-fitb-correct-answer')?.textContent,
-    ).toBe('Correct answer: Paris');
+    expect(target.querySelector('.tessera-question-answers')?.textContent).toBe(
+      'Correct answer: Paris',
+    );
     expect(reports[0][1]).toMatchObject({ correct: ['Paris'] });
   });
 
@@ -281,9 +281,9 @@ describe('FillInTheBlank normalizes the response at the boundary', () => {
       'Lyon',
     );
 
-    expect(
-      target.querySelector('.tessera-fitb-correct-answer')?.textContent,
-    ).toBe('Correct answers: Paris, Lutetia');
+    expect(target.querySelector('.tessera-question-answers')?.textContent).toBe(
+      'Correct answers: Paris, Lutetia',
+    );
     expect(reports[0][1]).toMatchObject({ correct: ['Paris', 'Lutetia'] });
   });
 });
