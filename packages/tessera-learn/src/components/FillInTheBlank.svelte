@@ -90,7 +90,6 @@
       font-size: 1.125rem;
       font-weight: 600;
       margin-bottom: var(--tessera-spacing-lg);
-      color: var(--tessera-text);
     }
 
     .tessera-fitb-input {
@@ -101,7 +100,6 @@
       border: 2px solid var(--tessera-border);
       border-radius: 6px;
       font-size: 1rem;
-      color: var(--tessera-text);
       background: var(--tessera-bg);
       transition: border-color 0.2s;
       min-height: 44px;

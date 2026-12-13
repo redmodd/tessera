@@ -127,7 +127,6 @@
       font-size: 1.125rem;
       font-weight: 600;
       margin-bottom: var(--tessera-spacing-lg);
-      color: var(--tessera-text);
     }
 
     .tessera-mc-options {
