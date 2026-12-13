@@ -397,8 +397,7 @@ test.describe('Quiz — Accessibility', () => {
     await expect(radios.nth(0)).toHaveCSS('outline-style', 'solid');
 
     // Click the circle itself, not the option text beside it.
-    await radios.nth(1).click();
-    await expect(radios.nth(1)).toBeChecked();
+    await radios.nth(1).check();
 
     await primaryBtn(page).click();
     await expect(radios.nth(3)).toBeDisabled();
@@ -416,20 +415,21 @@ test.describe('Quiz — Accessibility', () => {
     test.skip(browserName === 'webkit', 'WebKit has no forced colors mode');
     await page.emulateMedia({ forcedColors: 'active' });
     await navigateToPage(page, 'Graded Assessment');
-    const option = page.locator('.tessera-mc-option').first();
-    const shot = () => option.screenshot({ animations: 'disabled' });
-    const unselected = await shot();
-    await option.click();
-    await expect(option.getByRole('radio')).toBeChecked();
-    expect((await shot()).equals(unselected)).toBe(false);
+    const radio = page.locator('.tessera-mc').getByRole('radio').first();
+    const expectDot = () =>
+      expect(radio).toHaveCSS('background-color', 'rgb(0, 0, 0)', {
+        pseudo: 'after',
+      });
+    await radio.check();
+    await expectDot();
 
     await primaryBtn(page).click();
     const marked = page
       .locator('.tessera-mc-option')
       .filter({ has: page.locator('svg:visible') });
     await expect(marked).toContainText(['(incorrect)', '(correct)']);
-    await page.emulateMedia({ forcedColors: 'none' });
-    await expect(marked).toHaveCount(0);
+    // Firefox grays out locked radios.
+    await expectDot();
   });
 
   test('Matching passes axe audit before and after submit', async ({

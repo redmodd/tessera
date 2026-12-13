@@ -203,17 +203,16 @@
       background: currentcolor;
     }
 
-    .tessera-mc-option.correct input {
+    .tessera-mc-option.correct :is(input, .tessera-mc-option-icon) {
       border-color: currentcolor;
       color: var(--tessera-success);
     }
 
-    .tessera-mc-option.incorrect input {
+    .tessera-mc-option.incorrect :is(input, .tessera-mc-option-icon) {
       color: var(--tessera-error);
     }
 
     .tessera-mc-option-icon {
-      display: none;
       align-self: center;
     }
 
@@ -222,14 +221,12 @@
       .tessera-mc-option input:checked::after {
         background: CanvasText;
       }
-
-      .tessera-mc-option-icon {
-        display: block;
-      }
     }
 
     .tessera-mc-option-text {
       flex: 1;
+      min-width: 0;
+      overflow-wrap: break-word;
       line-height: 1.5;
       color: var(--tessera-text);
     }
