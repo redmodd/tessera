@@ -173,7 +173,7 @@ export async function answerGradedQuiz(
   page: Page,
   { q1Correct = true } = {},
 ): Promise<void> {
-  const primary = page.locator('.tessera-quiz-nav .tessera-btn-primary');
+  const primary = primaryBtn(page);
 
   await page
     .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
@@ -191,7 +191,7 @@ export async function answerGradedQuiz(
 
 /** Retry the `free` graded quiz, answering Q1 wrong again. */
 export async function retryGradedQuizWithQ1Wrong(page: Page): Promise<void> {
-  const primary = page.locator('.tessera-quiz-nav .tessera-btn-primary');
+  const primary = primaryBtn(page);
   const progress = page.locator('.tessera-quiz-progress-text');
 
   await page.locator('.tessera-quiz-btn', { hasText: 'Retry' }).click();
@@ -212,7 +212,7 @@ export async function retryGradedQuizWithQ1Wrong(page: Page): Promise<void> {
 
 /** Answer Q2 and Q3 of the `free` graded quiz correctly, stopping once See Results is visible. */
 export async function answerGradedQuizAfterQ1(page: Page): Promise<void> {
-  const primary = page.locator('.tessera-quiz-nav .tessera-btn-primary');
+  const primary = primaryBtn(page);
 
   await page
     .locator('.tessera-quiz-question-wrapper.active input[type="text"]')

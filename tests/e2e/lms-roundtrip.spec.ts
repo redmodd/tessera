@@ -21,6 +21,7 @@ import {
   interactionWrites,
   navigateToPage,
   openQuiz,
+  primaryBtn,
   reportedQuestionCount,
   retryGradedQuizWithQ1Wrong,
   scormData,
@@ -329,7 +330,7 @@ test.describe.serial('LMS round-trip — SCORM 1.2', () => {
     await page.waitForTimeout(300);
     expect(await interactionWrites(page)).toEqual([]);
 
-    const primary = page.locator('.tessera-quiz-nav .tessera-btn-primary');
+    const primary = primaryBtn(page);
     await primary.click(); // immediate feedback
     await expect
       .poll(() => interactionWrites(page).then((w) => w.length), {
@@ -1290,7 +1291,7 @@ test.describe.serial('LMS round-trip — xAPI', () => {
     await page.waitForTimeout(300);
     expect(answeredSoFar()).toEqual([]);
 
-    const primary = page.locator('.tessera-quiz-nav .tessera-btn-primary');
+    const primary = primaryBtn(page);
     await primary.click();
     await expect.poll(() => answeredSoFar().length, { timeout: 5000 }).toBe(1);
     await expect(primary).toHaveText('Next Question');

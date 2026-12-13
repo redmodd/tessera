@@ -18,6 +18,7 @@ import {
   interactionWrites,
   navigateToPage,
   openQuiz,
+  primaryBtn,
   reportedQuestionCount,
   retryGradedQuizWithQ1Wrong,
   scormData,
@@ -66,7 +67,7 @@ test.describe.serial('quiz reporting timing — review and never', () => {
   }) => {
     await launchQuiz(page, BASE, 'Review Timing Quiz');
 
-    const primary = page.locator('.tessera-quiz-nav .tessera-btn-primary');
+    const primary = primaryBtn(page);
 
     // Q1 — MultipleChoice, "Mercury" is index 1.
     await page
@@ -111,7 +112,7 @@ test.describe.serial('quiz reporting timing — review and never', () => {
   }) => {
     await launchQuiz(page, BASE, 'Never Timing Quiz');
 
-    const primary = page.locator('.tessera-quiz-nav .tessera-btn-primary');
+    const primary = primaryBtn(page);
 
     // Q1 — "7 continents" is index 2. Never mode offers no reveal, so the
     // button stays Next rather than becoming a mid-quiz Submit.
@@ -148,7 +149,7 @@ test.describe.serial('quiz reporting timing — review and never', () => {
     // white-screens the page instead of rendering it.
     await expect(page.locator('.tessera-quiz-question-wrapper')).toHaveCount(2);
 
-    const primary = page.locator('.tessera-quiz-nav .tessera-btn-primary');
+    const primary = primaryBtn(page);
 
     await page
       .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
@@ -289,7 +290,7 @@ for (const mode of BANK_MODES) {
       await openQuiz(page, 'Bank Quiz');
       const heading = page.locator('.tessera-content h1');
       const active = page.locator('.tessera-quiz-question-wrapper.active');
-      const primary = page.locator('.tessera-quiz-nav .tessera-btn-primary');
+      const primary = primaryBtn(page);
       const idOf = (text: string) => `bank_${text.match(/\d/)?.[0] ?? 'intro'}`;
       const drawn = () =>
         page
@@ -542,7 +543,7 @@ test.describe.serial('per-page weights in the course rollup', () => {
       .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
       .nth(optionIndex)
       .click();
-    await page.locator('.tessera-quiz-nav .tessera-btn-primary').click();
+    await primaryBtn(page).click();
   }
 
   async function courseScore(page: Page) {

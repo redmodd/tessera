@@ -4,6 +4,7 @@ import {
   answerGradedQuiz,
   expectAxeClean,
   navigateToPage,
+  primaryBtn,
   waitForTesseraContent,
 } from './helpers.js';
 
@@ -380,7 +381,7 @@ test.describe('Navigation — Keyboard Shortcuts', () => {
     page,
   }) => {
     await navigateToPage(page, 'Graded Assessment');
-    const primary = page.locator('.tessera-quiz-nav .tessera-btn-primary');
+    const primary = primaryBtn(page);
     await page
       .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
       .nth(1)
@@ -407,9 +408,7 @@ test.describe('Navigation — Keyboard Shortcuts', () => {
       .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option input')
       .nth(1)
       .dispatchEvent('click');
-    await page
-      .locator('.tessera-quiz-nav .tessera-btn-primary')
-      .dispatchEvent('click');
+    await primaryBtn(page).dispatchEvent('click');
     await expect(progress).toHaveAccessibleName('Question 2 of 2');
     await expect(progress).toBeFocused();
     expect(await arrowCancelled(progress)).toBe(false);

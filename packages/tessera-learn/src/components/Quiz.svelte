@@ -16,7 +16,8 @@
   // The button the learner pressed is disabled or gone once the question or
   // phase changes, so focus moves to what replaced it. Arrow keys stay in the
   // quiz from there, even on what a page change focused first.
-  async function focusPhase() {
+  async function goTo(i) {
+    index = i;
     await tick();
     const node = handle.state === 'submitted' ? resultsEl : progressEl;
     node?.removeAttribute('data-tessera-page-focus');
@@ -44,7 +45,7 @@
     if (reviewing) {
       return isLastQuestion
         ? { label: 'Done', onclick: () => changePhase('exitReview') }
-        : { label: 'Next', onclick: () => move(1) };
+        : { label: 'Next', onclick: () => goTo(index + 1) };
     }
     if (needsReveal) return { label: 'Submit', onclick: revealCurrent };
     if (isLastQuestion) {
@@ -56,15 +57,10 @@
     }
     return {
       label: currentQuestion.feedbackVisible ? 'Next Question' : 'Next',
-      onclick: () => move(1),
+      onclick: () => goTo(index + 1),
       disabled: !answered,
     };
   });
-
-  function move(delta) {
-    index += delta;
-    focusPhase();
-  }
 
   function revealCurrent() {
     currentQuestion.commit();
@@ -73,8 +69,7 @@
 
   function changePhase(action) {
     handle[action]();
-    index = 0;
-    focusPhase();
+    goTo(0);
   }
 </script>
 
@@ -142,7 +137,7 @@
         type="button"
         class="tessera-quiz-btn tessera-btn-secondary"
         disabled={index === 0}
-        onclick={() => move(-1)}
+        onclick={() => goTo(index - 1)}
       >
         Back
       </button>
@@ -232,7 +227,7 @@
       color: inherit;
     }
 
-    .tessera-quiz-progress :global(.tessera-progress-track) {
+    .tessera-quiz-progress .tessera-progress-track {
       flex: 1;
     }
 

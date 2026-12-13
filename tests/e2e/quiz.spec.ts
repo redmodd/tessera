@@ -24,21 +24,15 @@ async function checkThenContinue(page: Page, isLast: boolean) {
   const feedback = page.locator(
     '.tessera-quiz-question-wrapper.active .tessera-question-review',
   );
-  if (isLast) {
-    await expect(btn).toHaveText('Submit');
-    await btn.click();
-    await expect(btn).toHaveText('See Results');
-    await expect(feedback).toBeFocused();
-  } else {
-    await expect(btn).toHaveText('Submit');
-    await btn.click();
-    await expect(btn).toHaveText('Next Question');
-    await expect(feedback).toBeFocused();
-    await btn.click();
-    await expect(
-      page.getByRole('heading', { name: /^Question \d+ of \d+$/ }),
-    ).toBeFocused();
-  }
+  await expect(btn).toHaveText('Submit');
+  await btn.click();
+  await expect(btn).toHaveText(isLast ? 'See Results' : 'Next Question');
+  await expect(feedback).toBeFocused();
+  if (isLast) return;
+  await btn.click();
+  await expect(
+    page.getByRole('heading', { name: /^Question \d+ of \d+$/ }),
+  ).toBeFocused();
 }
 
 async function completeGradedQuiz(
@@ -631,20 +625,15 @@ test.describe('Quiz — adjacent quiz pages', () => {
 
     await navigateToPage(page, 'Practice Quiz');
     await page.waitForSelector('.tessera-quiz', { timeout: 10000 });
-    const progress = page.locator('.tessera-quiz-progress-text');
-    await expect(progress).toContainText('Question 1 of 2');
-    await answerMultipleChoice(page, 1);
-    await primaryBtn(page).click();
-    await expect(progress).toContainText('Question 2 of 2');
-    await answerFillInTheBlank(page, 'H2O');
-    await primaryBtn(page).click();
-    await expect(page.locator('.tessera-quiz-results')).toBeVisible();
+    await completePracticeQuiz(page, { mc: 1, fill: 'H2O' });
 
     await navigateToPage(page, 'Graded Assessment');
     await page.waitForSelector('.tessera-quiz', { timeout: 10000 });
 
     await expect(page.locator('.tessera-quiz-results')).toHaveCount(0);
-    await expect(progress).toContainText('Question 1 of 3');
+    await expect(page.locator('.tessera-quiz-progress-text')).toContainText(
+      'Question 1 of 3',
+    );
   });
 });
 
@@ -664,21 +653,7 @@ test.describe('Quiz — Practice', () => {
   });
 
   test('practice quiz allows unlimited retries', async ({ page }) => {
-    const progress = page.locator('.tessera-quiz-progress-text');
-
-    // Practice quiz is in review feedback mode — primary button is "Next"
-    // until the last question, when it switches to "Submit".
-    await expect(progress).toContainText('Question 1 of 2');
-    await answerMultipleChoice(page, 0);
-    await primaryBtn(page).click();
-
-    await expect(progress).toContainText('Question 2 of 2');
-    await answerFillInTheBlank(page, 'wrong');
-
-    await expect(primaryBtn(page)).toHaveText('Submit');
-    await primaryBtn(page).click();
-
-    await expect(page.locator('.tessera-quiz-results')).toBeVisible();
+    await completePracticeQuiz(page, { mc: 0, fill: 'wrong' });
 
     const retryBtn = page.locator('.tessera-quiz-btn', { hasText: 'Retry' });
     await expect(retryBtn).toBeVisible();
