@@ -386,6 +386,44 @@ test.describe('Quiz — Accessibility', () => {
     }
   });
 
+  test('MultipleChoice draws its own radio, focus ring included', async ({
+    page,
+  }) => {
+    await navigateToPage(page, 'Graded Assessment');
+    const radios = page.locator('.tessera-mc').getByRole('radio');
+    // Safari shows no ring on focus() unless the last input was a key.
+    await page.keyboard.press('Tab');
+    await radios.nth(0).focus();
+    await expect(radios.nth(0)).toHaveCSS('outline-style', 'solid');
+
+    // Click the circle itself, not the option text beside it.
+    await radios.nth(1).click();
+    await expect(radios.nth(1)).toBeChecked();
+
+    await primaryBtn(page).click();
+    await expect(radios.nth(3)).toBeDisabled();
+    // Firefox tints disabled radios white by default.
+    await expect(radios.nth(3)).toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)',
+    );
+  });
+
+  test('the selected MultipleChoice option shows in forced colors', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName === 'webkit', 'WebKit has no forced colors mode');
+    await page.emulateMedia({ forcedColors: 'active' });
+    await navigateToPage(page, 'Graded Assessment');
+    const option = page.locator('.tessera-mc-option').first();
+    const shot = () => option.screenshot({ animations: 'disabled' });
+    const unselected = await shot();
+    await option.click();
+    await expect(option.getByRole('radio')).toBeChecked();
+    expect((await shot()).equals(unselected)).toBe(false);
+  });
+
   test('Matching passes axe audit before and after submit', async ({
     page,
   }) => {
