@@ -340,14 +340,13 @@ test.describe.serial('LMS round-trip — SCORM 1.2', () => {
     await primary.click(); // continue
 
     await answerGradedQuizAfterQ1(page);
-    const submit = page.locator('.tessera-quiz-btn-submit');
 
     // Every answer was revealed, so every answer is already reported.
     await expect
       .poll(() => reportedQuestionCount(page), { timeout: 5000 })
       .toBe(3);
 
-    await submit.click();
+    await primary.click();
     await page.waitForSelector('.tessera-quiz-results', { timeout: 5000 });
 
     await expect
@@ -1298,12 +1297,11 @@ test.describe.serial('LMS round-trip — xAPI', () => {
     await primary.click();
 
     await answerGradedQuizAfterQ1(page);
-    const submit = page.locator('.tessera-quiz-btn-submit');
 
     // Every answer was revealed, so every answer is already reported.
     await expect.poll(() => answeredSoFar().length, { timeout: 5000 }).toBe(3);
 
-    await submit.click();
+    await primary.click();
     await page.waitForSelector('.tessera-quiz-results', { timeout: 5000 });
 
     await waitForStatement(statements, 'scored');

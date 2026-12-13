@@ -720,33 +720,20 @@ describe('custom widget in a quiz', () => {
       (el.textContent ?? '').replace(/\s+/g, ' ').trim(),
     );
 
-  function submitBoth(correct: (number | undefined)[]) {
-    const { target, button, click } = mountWidget(
-      CustomChoiceQuiz,
-      { correct },
-      {},
-    );
+  function submitBoth(correct: (number | undefined)[], quiz: QuizConfig = {}) {
+    const mounted = mountWidget(CustomChoiceQuiz, { correct }, quiz);
+    const { target, button, click } = mounted;
     flushSync();
     click(firstOption(target));
     click(button('Next'));
     click(firstOption(target));
     click(button('Submit'));
-    return target;
+    return mounted;
   }
 
   it('starts the review and the next attempt at the first question', () => {
-    const { target, button, click } = mountWidget(
-      CustomChoiceQuiz,
-      {},
-      { maxAttempts: 2 },
-    );
-    flushSync();
-    const progress = () => textIn(target, '.tessera-quiz-progress-desktop');
-    click(firstOption(target));
-    click(button('Next'));
-    click(firstOption(target));
-    click(button('Submit'));
-
+    const { target, button, click } = submitBoth([1, 0], { maxAttempts: 2 });
+    const progress = () => textIn(target, '.tessera-quiz-progress-text');
     click(button('Review Answers'));
     expect(progress()).toEqual(['Review: Question 1 of 2']);
     click(button('Next'));
@@ -757,7 +744,7 @@ describe('custom widget in a quiz', () => {
   });
 
   it('counts only questions with a correct answer in the results', () => {
-    const target = submitBoth([1, undefined]);
+    const { target } = submitBoth([1, undefined]);
     expect(textIn(target, '.tessera-quiz-score-value')).toEqual(['0%']);
     expect(textIn(target, '.tessera-quiz-results-detail')).toEqual([
       'You answered 0 of 1 question correctly.',
@@ -765,7 +752,7 @@ describe('custom widget in a quiz', () => {
   });
 
   it('shows no score when no question has a correct answer', () => {
-    const target = submitBoth([undefined, undefined]);
+    const { target } = submitBoth([undefined, undefined]);
     expect(textIn(target, '.tessera-quiz-score')).toEqual([]);
     expect(textIn(target, '.tessera-quiz-results-detail')).toEqual([
       'Your answers have been submitted.',

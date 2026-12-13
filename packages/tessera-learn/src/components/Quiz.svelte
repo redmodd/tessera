@@ -34,29 +34,23 @@
 
   let reviewing = $derived(handle.state === 'reviewing');
   let isLastQuestion = $derived(index >= totalQuestions - 1);
-  let answered = $derived(
-    !!currentQuestion &&
-      (currentQuestion.answerComplete || currentQuestion.isLockedCorrect),
-  );
+  let answered = $derived(currentQuestion?.answerComplete);
   let needsReveal = $derived(
-    isImmediateMode &&
-      answered &&
-      !currentQuestion.isLockedCorrect &&
-      !currentQuestion.feedbackVisible,
+    isImmediateMode && answered && !currentQuestion.locked,
   );
 
   // One button for every question: replacing it would drop the learner's focus.
   let forward = $derived.by(() => {
     if (reviewing) {
       return isLastQuestion
-        ? { label: 'Done', onclick: handleExitReview }
+        ? { label: 'Done', onclick: () => changePhase('exitReview') }
         : { label: 'Next', onclick: () => move(1) };
     }
     if (needsReveal) return { label: 'Submit', onclick: revealCurrent };
     if (isLastQuestion) {
       return {
         label: isImmediateMode && answered ? 'See Results' : 'Submit',
-        onclick: handleSubmit,
+        onclick: () => changePhase('submit'),
         disabled: !handle.canSubmit,
       };
     }
@@ -77,24 +71,8 @@
     handle.revealFeedback(currentQuestion);
   }
 
-  function handleSubmit() {
-    handle.submit();
-    focusPhase();
-  }
-
-  function handleStartReview() {
-    index = 0;
-    handle.startReview();
-    focusPhase();
-  }
-
-  function handleExitReview() {
-    handle.exitReview();
-    focusPhase();
-  }
-
-  function handleRetry() {
-    handle.retry();
+  function changePhase(action) {
+    handle[action]();
     index = 0;
     focusPhase();
   }
@@ -122,19 +100,13 @@
   </div>
 
   {#if handle.state !== 'submitted'}
-    {@const prefix = reviewing ? 'Review: ' : ''}
     <div class="tessera-quiz-progress">
       <h2
         class="tessera-quiz-progress-text"
         tabindex="-1"
         bind:this={progressEl}
       >
-        <span class="tessera-quiz-progress-desktop">
-          {prefix}Question {index + 1} of {totalQuestions}
-        </span>
-        <span class="tessera-quiz-progress-mobile" aria-hidden="true">
-          {prefix}{index + 1}/{totalQuestions}
-        </span>
+        {reviewing ? 'Review: ' : ''}Question {index + 1} of {totalQuestions}
       </h2>
       {#if !reviewing}
         <div class="tessera-progress-track">
@@ -161,7 +133,6 @@
       <button
         type="button"
         class="tessera-quiz-btn tessera-btn-primary"
-        class:tessera-quiz-btn-submit={forward.onclick === handleSubmit}
         disabled={forward.disabled}
         onclick={forward.onclick}
       >
@@ -177,7 +148,6 @@
       </button>
     </div>
   {:else}
-    <!-- Results phase -->
     <div class="tessera-quiz-results">
       <!-- Named by its text so focus reads the score, not just the heading. -->
       <div
@@ -213,7 +183,7 @@
           <button
             type="button"
             class="tessera-quiz-btn tessera-btn-secondary"
-            onclick={handleStartReview}
+            onclick={() => changePhase('startReview')}
           >
             Review Answers
           </button>
@@ -222,7 +192,7 @@
           <button
             type="button"
             class="tessera-quiz-btn tessera-btn-primary"
-            onclick={handleRetry}
+            onclick={() => changePhase('retry')}
           >
             Retry Quiz
           </button>
@@ -260,11 +230,6 @@
       margin: 0;
       font: inherit;
       color: inherit;
-      white-space: nowrap;
-    }
-
-    .tessera-quiz-progress-mobile {
-      display: none;
     }
 
     .tessera-quiz-progress :global(.tessera-progress-track) {
@@ -363,22 +328,6 @@
 
     /* Mobile */
     @media (max-width: 640px) {
-      /* Screen readers keep the full text; "2/3" can be read as a fraction. */
-      .tessera-quiz-progress-desktop {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        padding: 0;
-        margin: -1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-        border: 0;
-      }
-      .tessera-quiz-progress-mobile {
-        display: inline;
-      }
-
       .tessera-quiz-nav {
         position: sticky;
         bottom: 0;

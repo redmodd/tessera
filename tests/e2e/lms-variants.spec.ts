@@ -93,12 +93,11 @@ test.describe.serial('quiz reporting timing — review and never', () => {
     // a reveal, and must not report anything on its own.
     await answerMatching(page, { '1': 'One', '2': 'Two', '3': 'Three' });
 
-    const submit = page.locator('.tessera-quiz-btn-submit');
-    await submit.waitFor({ state: 'visible', timeout: 5000 });
+    await expect(primary).toHaveText('Submit');
     await page.waitForTimeout(300);
     expect(await interactionWrites(page)).toEqual([]);
 
-    await submit.click();
+    await primary.click();
     await page.waitForSelector('.tessera-quiz-results', { timeout: 5000 });
 
     // One index per question, all of them written by the single Submit.
@@ -127,12 +126,11 @@ test.describe.serial('quiz reporting timing — review and never', () => {
       .locator('.tessera-quiz-question-wrapper.active input[type="text"]')
       .fill('Tokyo');
 
-    const submit = page.locator('.tessera-quiz-btn-submit');
-    await submit.waitFor({ state: 'visible', timeout: 5000 });
+    await expect(primary).toHaveText('Submit');
     await page.waitForTimeout(300);
     expect(await interactionWrites(page)).toEqual([]);
 
-    await submit.click();
+    await primary.click();
     await page.waitForSelector('.tessera-quiz-results', { timeout: 5000 });
 
     await expect
@@ -164,9 +162,8 @@ test.describe.serial('quiz reporting timing — review and never', () => {
       .click();
     await primary.click();
 
-    const submit = page.locator('.tessera-quiz-btn-submit');
-    await submit.waitFor({ state: 'visible', timeout: 5000 });
-    await submit.click();
+    await expect(primary).toHaveText('See Results');
+    await primary.click();
     await page.waitForSelector('.tessera-quiz-results', { timeout: 5000 });
 
     // Second registration is renamed, so the two answers land in their own
@@ -545,7 +542,7 @@ test.describe.serial('per-page weights in the course rollup', () => {
       .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
       .nth(optionIndex)
       .click();
-    await page.locator('.tessera-quiz-btn-submit').click();
+    await page.locator('.tessera-quiz-nav .tessera-btn-primary').click();
   }
 
   async function courseScore(page: Page) {

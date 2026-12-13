@@ -27,7 +27,7 @@ async function checkThenContinue(page: Page, isLast: boolean) {
   if (isLast) {
     await expect(btn).toHaveText('Submit');
     await btn.click();
-    await expect(page.locator('.tessera-quiz-btn-submit')).toBeVisible();
+    await expect(btn).toHaveText('See Results');
     await expect(feedback).toBeFocused();
   } else {
     await expect(btn).toHaveText('Submit');
@@ -53,7 +53,7 @@ async function completeGradedQuiz(
     matchMap?: Record<string, string>;
   } = {},
 ) {
-  const progress = page.locator('.tessera-quiz-progress-desktop').first();
+  const progress = page.locator('.tessera-quiz-progress-text');
 
   // Q1: MultipleChoice
   await expect(progress).toContainText('Question 1 of 3');
@@ -71,7 +71,7 @@ async function completeGradedQuiz(
   await checkThenContinue(page, true);
 
   // Submit and wait for the results panel.
-  await page.locator('.tessera-quiz-btn-submit').click();
+  await primaryBtn(page).click();
   await expect(page.locator('.tessera-quiz-results')).toBeVisible();
   await expect(
     page.getByRole('group', { name: /^Quiz Results\s*[\d.]+%/ }),
@@ -167,9 +167,9 @@ test.describe('Quiz — Graded Assessment', () => {
     await retryBtn.click();
 
     // Back to question 1 — wait for the progress text to reflect it.
-    await expect(
-      page.locator('.tessera-quiz-progress-desktop').first(),
-    ).toContainText('Question 1 of 3');
+    await expect(page.locator('.tessera-quiz-progress-text')).toContainText(
+      'Question 1 of 3',
+    );
   });
 
   test('maxAttempts exhausted — retry button disappears', async ({ page }) => {
@@ -189,9 +189,9 @@ test.describe('Quiz — Graded Assessment', () => {
         await expect(retryBtn).toBeVisible();
         await retryBtn.click();
         // Wait for the quiz to be back at question 1 before the next attempt.
-        await expect(
-          page.locator('.tessera-quiz-progress-desktop').first(),
-        ).toContainText('Question 1 of 3');
+        await expect(page.locator('.tessera-quiz-progress-text')).toContainText(
+          'Question 1 of 3',
+        );
       }
     }
 
@@ -317,7 +317,7 @@ test.describe('Quiz — Graded Assessment', () => {
     await waitForTesseraContent(page);
     await page.locator('.tessera-quiz-btn', { hasText: 'Retry' }).click();
 
-    const progress = page.locator('.tessera-quiz-progress-desktop').first();
+    const progress = page.locator('.tessera-quiz-progress-text');
     const active = page.locator('.tessera-quiz-question-wrapper.active');
     await expect(progress).toContainText('Question 1 of 3');
     await answerMultipleChoice(page, 1);
@@ -330,7 +330,7 @@ test.describe('Quiz — Graded Assessment', () => {
 
     await expect(progress).toContainText('Question 3 of 3');
     await expect(active.locator('.tessera-quiz-locked-banner')).toBeVisible();
-    await page.locator('.tessera-quiz-btn-submit').click();
+    await primaryBtn(page).click();
     await expect(page.locator('.tessera-quiz-score-value')).toHaveText('100%');
   });
 });
@@ -631,13 +631,13 @@ test.describe('Quiz — adjacent quiz pages', () => {
 
     await navigateToPage(page, 'Practice Quiz');
     await page.waitForSelector('.tessera-quiz', { timeout: 10000 });
-    const progress = page.locator('.tessera-quiz-progress-desktop').first();
+    const progress = page.locator('.tessera-quiz-progress-text');
     await expect(progress).toContainText('Question 1 of 2');
     await answerMultipleChoice(page, 1);
     await primaryBtn(page).click();
     await expect(progress).toContainText('Question 2 of 2');
     await answerFillInTheBlank(page, 'H2O');
-    await page.locator('.tessera-quiz-btn-submit').click();
+    await primaryBtn(page).click();
     await expect(page.locator('.tessera-quiz-results')).toBeVisible();
 
     await navigateToPage(page, 'Graded Assessment');
@@ -664,7 +664,7 @@ test.describe('Quiz — Practice', () => {
   });
 
   test('practice quiz allows unlimited retries', async ({ page }) => {
-    const progress = page.locator('.tessera-quiz-progress-desktop').first();
+    const progress = page.locator('.tessera-quiz-progress-text');
 
     // Practice quiz is in review feedback mode — primary button is "Next"
     // until the last question, when it switches to "Submit".
@@ -675,9 +675,8 @@ test.describe('Quiz — Practice', () => {
     await expect(progress).toContainText('Question 2 of 2');
     await answerFillInTheBlank(page, 'wrong');
 
-    const submitBtn = page.locator('.tessera-quiz-btn-submit');
-    await expect(submitBtn).toBeVisible();
-    await submitBtn.click();
+    await expect(primaryBtn(page)).toHaveText('Submit');
+    await primaryBtn(page).click();
 
     await expect(page.locator('.tessera-quiz-results')).toBeVisible();
 
