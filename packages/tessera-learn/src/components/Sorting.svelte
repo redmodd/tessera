@@ -459,8 +459,8 @@
     }
 
     .tessera-sorting-placed-item:is(.correct, .incorrect) {
-      border-color: var(--result-color);
-      background: var(--result-bg);
+      border-color: var(--tessera-result-color);
+      background: var(--tessera-result-bg);
     }
 
     .tessera-sorting-item-text {
@@ -471,7 +471,14 @@
 
     .tessera-sorting-item-icon {
       flex-shrink: 0;
-      color: var(--result-color);
+    }
+
+    .tessera-sorting-placed-item.correct .tessera-sorting-item-icon {
+      color: var(--tessera-success);
+    }
+
+    .tessera-sorting-placed-item.incorrect .tessera-sorting-item-icon {
+      color: var(--tessera-error);
     }
 
     .tessera-sorting-remove {

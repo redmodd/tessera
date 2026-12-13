@@ -380,8 +380,8 @@
     }
 
     .tessera-matching-item:is(.correct, .incorrect) {
-      border-color: var(--result-color);
-      background: var(--result-bg);
+      border-color: var(--tessera-result-color);
+      background: var(--tessera-result-bg);
     }
 
     .tessera-matching-item:disabled {

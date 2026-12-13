@@ -158,8 +158,8 @@
     }
 
     .tessera-mc-option:is(.correct, .incorrect) {
-      border-color: var(--result-color);
-      background: var(--result-bg);
+      border-color: var(--tessera-result-color);
+      background: var(--tessera-result-bg);
     }
 
     .tessera-mc-option input {
@@ -191,10 +191,13 @@
       background: currentcolor;
     }
 
-    .tessera-mc-option:is(.correct, .incorrect)
-      :is(input, .tessera-mc-option-icon) {
+    .tessera-mc-option.correct :is(input, .tessera-mc-option-icon) {
       border-color: currentcolor;
-      color: var(--result-color);
+      color: var(--tessera-success);
+    }
+
+    .tessera-mc-option.incorrect :is(input, .tessera-mc-option-icon) {
+      color: var(--tessera-error);
     }
 
     .tessera-mc-option-icon {
@@ -225,7 +228,7 @@
     }
 
     .tessera-mc-feedback:is(.correct, .incorrect) {
-      color: var(--result-color);
+      color: var(--tessera-result-color);
     }
   }
 </style>

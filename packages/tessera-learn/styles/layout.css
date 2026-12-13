@@ -420,13 +420,13 @@
   /* Widget styles load later and outrank a border or background set here, so
      each widget applies these itself. */
   .correct {
-    --result-color: var(--tessera-success);
-    --result-bg: var(--tessera-success-bg);
+    --tessera-result-color: var(--tessera-success);
+    --tessera-result-bg: var(--tessera-success-bg);
   }
 
   .incorrect {
-    --result-color: var(--tessera-error);
-    --result-bg: var(--tessera-error-bg);
+    --tessera-result-color: var(--tessera-error);
+    --tessera-result-bg: var(--tessera-error-bg);
   }
 
   .tessera-question-remove {

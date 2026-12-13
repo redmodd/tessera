@@ -157,7 +157,7 @@
     }
 
     .tessera-question-result:is(.correct, .incorrect) {
-      color: var(--result-color);
+      color: var(--tessera-result-color);
     }
 
     .tessera-question-feedback {
@@ -168,8 +168,8 @@
     }
 
     .tessera-question-feedback:is(.correct, .incorrect) {
-      color: var(--result-color);
-      background: var(--result-bg);
+      color: var(--tessera-result-color);
+      background: var(--tessera-result-bg);
     }
 
     .tessera-standalone-retry {

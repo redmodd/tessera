@@ -109,7 +109,7 @@
     }
 
     .tessera-fitb-input:is(.correct, .incorrect) {
-      border-color: var(--result-color);
+      border-color: var(--tessera-result-color);
     }
   }
 </style>
