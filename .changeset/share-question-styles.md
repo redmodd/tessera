@@ -2,7 +2,7 @@
 'tessera-learn': minor
 ---
 
-Matched pairs in `Matching` stay in line across the two columns. In `Sorting`, the remove button is larger and the "Correct arrangement:" title is a lighter color. Adds the `--tessera-spacing-xs` token (`0.25rem`).
+Matched pairs in `Matching` stay in line across the two columns. In `Sorting`, the remove button is larger, the "Correct arrangement:" title is a lighter color, and results show the same icons as `MultipleChoice`. Adds the `--tessera-spacing-xs` token (`0.25rem`).
 
 **Breaking:** the built-in questions now share some class names, so custom CSS aimed at the old ones stops applying. To upgrade, rename them:
 

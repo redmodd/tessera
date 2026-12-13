@@ -6,6 +6,7 @@
   import { questionOptions } from './question.js';
   import QuestionShell from './QuestionShell.svelte';
   import QuestionReview from './QuestionReview.svelte';
+  import ResultIcon from './ResultIcon.svelte';
 
   /**
    * @type {import('./question.js').QuestionProps & {
@@ -218,13 +219,10 @@
         {#if targetItems.length > 0}
           <div class="tessera-sorting-target-items">
             {#each targetItems as [itemIdx] (itemIdx)}
-              {@const ok = correct[itemIdx] === targetIdx}
-              {@const result = ok ? 'correct' : 'incorrect'}
-              <div
-                class="tessera-sorting-placed-item"
-                class:correct={q.feedbackVisible && ok}
-                class:incorrect={q.feedbackVisible && !ok}
-              >
+              {@const result =
+                q.feedbackVisible &&
+                (correct[itemIdx] === targetIdx ? 'correct' : 'incorrect')}
+              <div class={['tessera-sorting-placed-item', result]}>
                 <span class="tessera-sorting-item-text">{items[itemIdx]}</span>
                 {#if !q.locked}
                   <button
@@ -235,12 +233,9 @@
                   >
                     ×
                   </button>
-                {:else if q.feedbackVisible}
-                  <span
-                    class="tessera-sorting-item-icon {result}"
-                    aria-hidden="true"
-                  >
-                    {ok ? '✓' : '✗'}
+                {:else if result}
+                  <span class="tessera-sorting-item-icon {result}">
+                    <ResultIcon kind={result} />
                   </span>
                   <span class="tessera-sr-only">({result})</span>
                 {/if}
@@ -472,7 +467,6 @@
     }
 
     .tessera-sorting-item-icon {
-      flex-shrink: 0;
       color: var(--tessera-result-color);
     }
 
