@@ -672,6 +672,11 @@ describe('standalone feedback', () => {
 });
 
 describe('custom widget in a quiz', () => {
+  const firstOption = (target: HTMLElement) =>
+    target.querySelector<HTMLElement>(
+      '.tessera-quiz-question-wrapper.active input',
+    )!;
+
   it('moves focus to the immediate-feedback result', async () => {
     const { target, button, click } = mountWidget(
       CustomChoiceQuiz,
@@ -692,6 +697,24 @@ describe('custom widget in a quiz', () => {
     );
   });
 
+  it('keeps focus on the pressed button when the last question shows its result', () => {
+    const { target, button, click } = mountWidget(
+      CustomChoiceQuiz,
+      {},
+      { feedbackMode: 'immediate' },
+    );
+    flushSync();
+    click(firstOption(target));
+    click(button('Submit'));
+    click(button('Next Question'));
+    click(firstOption(target));
+    const submit = button('Submit');
+    submit.focus();
+    click(submit);
+
+    expect(document.activeElement).toBe(button('See Results'));
+  });
+
   const textIn = (target: HTMLElement, selector: string) =>
     [...target.querySelectorAll(selector)].map((el) =>
       (el.textContent ?? '').replace(/\s+/g, ' ').trim(),
@@ -704,15 +727,9 @@ describe('custom widget in a quiz', () => {
       {},
     );
     flushSync();
-    const pickFirst = () =>
-      click(
-        target.querySelector(
-          '.tessera-quiz-question-wrapper.active input',
-        ) as HTMLElement,
-      );
-    pickFirst();
+    click(firstOption(target));
     click(button('Next'));
-    pickFirst();
+    click(firstOption(target));
     click(button('Submit'));
     return target;
   }

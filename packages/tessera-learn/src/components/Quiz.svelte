@@ -33,54 +33,44 @@
   let passed = $derived(handle.bestScore >= handle.passingScore);
   let bestBeaten = $derived(handle.bestScore > handle.score);
 
-  function isAnswered(q) {
-    if (!q) return false;
-    return q.answerComplete || q.isLockedCorrect;
-  }
+  let isLastQuestion = $derived(currentQuestionIndex >= totalQuestions - 1);
+  let answered = $derived(
+    !!currentQuestion &&
+      (currentQuestion.answerComplete || currentQuestion.isLockedCorrect),
+  );
+  let needsReveal = $derived(
+    isImmediateMode &&
+      answered &&
+      !currentQuestion.isLockedCorrect &&
+      !currentQuestion.feedbackVisible,
+  );
 
-  function needsReveal(q) {
-    if (!q) return false;
-    return (
-      isImmediateMode &&
-      isAnswered(q) &&
-      !q.isLockedCorrect &&
-      !q.feedbackVisible
-    );
-  }
+  // One button for the whole phase: replacing it would drop the learner's focus.
+  let forward = $derived.by(() => {
+    if (needsReveal) return { label: 'Submit', onclick: revealCurrent };
+    if (isLastQuestion) {
+      return {
+        label: isImmediateMode && answered ? 'See Results' : 'Submit',
+        onclick: handleSubmit,
+        disabled: !handle.canSubmit,
+      };
+    }
+    return {
+      label: currentQuestion.feedbackVisible ? 'Next Question' : 'Next',
+      onclick: () => move(1),
+      disabled: !answered,
+    };
+  });
 
-  function goNextQuestion() {
-    // Immediate-mode: first click reveals feedback, second advances.
-    if (needsReveal(currentQuestion)) {
-      revealCurrent();
-      return;
-    }
-    if (currentQuestionIndex < totalQuestions - 1) {
-      currentQuestionIndex++;
-      focusPhase();
-    }
+  function move(delta) {
+    if (handle.state === 'reviewing') reviewIndex += delta;
+    else currentQuestionIndex += delta;
+    focusPhase();
   }
 
   function revealCurrent() {
     currentQuestion.commit();
     handle.revealFeedback(currentQuestion);
-  }
-
-  function goPrevQuestion() {
-    if (currentQuestionIndex === 0) return;
-    currentQuestionIndex--;
-    focusPhase();
-  }
-
-  function goNextReview() {
-    if (reviewIndex === totalQuestions - 1) return;
-    reviewIndex++;
-    focusPhase();
-  }
-
-  function goPrevReview() {
-    if (reviewIndex === 0) return;
-    reviewIndex--;
-    focusPhase();
   }
 
   function handleSubmit() {
@@ -119,12 +109,12 @@
   </h2>
 {/snippet}
 
-{#snippet backButton(disabled, onclick)}
+{#snippet backButton(index)}
   <button
     type="button"
     class="tessera-quiz-btn tessera-btn-secondary"
-    {disabled}
-    {onclick}
+    disabled={index === 0}
+    onclick={() => move(-1)}
   >
     Back
   </button>
@@ -152,7 +142,6 @@
       <div
         class="tessera-quiz-question-wrapper"
         class:active={i === activeIndex}
-        aria-hidden={i !== activeIndex}
       >
         {#if q.render}
           {@render q.render()}
@@ -185,42 +174,16 @@
 
     <!-- The forward button comes first in the Tab order; CSS keeps Back on the left. -->
     <div class="tessera-quiz-nav">
-      {#if currentQuestionIndex < totalQuestions - 1}
-        <button
-          type="button"
-          class="tessera-quiz-btn tessera-btn-primary"
-          disabled={!isAnswered(currentQuestion)}
-          onclick={goNextQuestion}
-        >
-          {#if needsReveal(currentQuestion)}
-            Submit
-          {:else if isImmediateMode && currentQuestion?.feedbackVisible}
-            Next Question
-          {:else}
-            Next
-          {/if}
-        </button>
-      {:else if needsReveal(currentQuestion)}
-        <button
-          type="button"
-          class="tessera-quiz-btn tessera-btn-primary"
-          onclick={revealCurrent}
-        >
-          Submit
-        </button>
-      {:else}
-        <button
-          type="button"
-          class="tessera-quiz-btn tessera-btn-primary tessera-quiz-btn-submit"
-          disabled={!handle.canSubmit}
-          onclick={handleSubmit}
-        >
-          {isImmediateMode && isAnswered(currentQuestion)
-            ? 'See Results'
-            : 'Submit'}
-        </button>
-      {/if}
-      {@render backButton(currentQuestionIndex === 0, goPrevQuestion)}
+      <button
+        type="button"
+        class="tessera-quiz-btn tessera-btn-primary"
+        class:tessera-quiz-btn-submit={isLastQuestion && !needsReveal}
+        disabled={forward.disabled}
+        onclick={forward.onclick}
+      >
+        {forward.label}
+      </button>
+      {@render backButton(currentQuestionIndex)}
     </div>
   {:else if handle.state === 'reviewing'}
     <!-- Review phase -->
@@ -235,7 +198,7 @@
         <button
           type="button"
           class="tessera-quiz-btn tessera-btn-primary"
-          onclick={goNextReview}
+          onclick={() => move(1)}
         >
           Next
         </button>
@@ -248,7 +211,7 @@
           Done
         </button>
       {/if}
-      {@render backButton(reviewIndex === 0, goPrevReview)}
+      {@render backButton(reviewIndex)}
     </div>
   {:else}
     <!-- Results phase -->
@@ -446,8 +409,12 @@
         position: absolute;
         width: 1px;
         height: 1px;
+        padding: 0;
+        margin: -1px;
         overflow: hidden;
         clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
       }
       .tessera-quiz-progress-mobile {
         display: inline;
