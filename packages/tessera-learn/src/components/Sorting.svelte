@@ -308,7 +308,6 @@
       box-shadow: var(--card-shadow);
       font-size: 1rem;
       font-weight: 500;
-      font-family: var(--tessera-font-family);
       color: var(--tessera-text);
       cursor: grab;
       transition:
@@ -465,7 +464,6 @@
       border: 1px solid var(--tessera-border);
       border-radius: 6px;
       font-size: 0.875rem;
-      font-family: var(--tessera-font-family);
       color: var(--tessera-text);
       transition:
         border-color 0.15s,

@@ -364,7 +364,6 @@
         background 0.2s,
         transform 0.1s;
       font-size: 0.9375rem;
-      font-family: var(--tessera-font-family);
       color: var(--tessera-text);
       text-align: left;
       min-height: 44px;

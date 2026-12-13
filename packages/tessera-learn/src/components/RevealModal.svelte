@@ -9,36 +9,27 @@
    * @prop {import('svelte').Snippet} content - Modal body snippet
    */
   let { trigger, content, title = '' } = $props();
-  const id = $props.id();
-  const titleId = `tessera-modal-title-${id}`;
-  let dialogRef = $state(null);
-
-  function openModal() {
-    dialogRef?.showModal();
-  }
-
-  function closeModal() {
-    dialogRef?.close();
-  }
+  const titleId = $props.id();
+  let dialog = $state();
 
   // A click whose target is the dialog element itself (not its content) is a
   // backdrop click.
   function handleClick(e) {
-    if (e.target === dialogRef) closeModal();
+    if (e.target === dialog) dialog.close();
   }
 </script>
 
 <button
   type="button"
   class="tessera-reveal-trigger tessera-btn-primary"
-  onclick={openModal}
+  onclick={() => dialog.showModal()}
 >
   {@render trigger()}
 </button>
 
 <dialog
   class="tessera-dialog tessera-modal"
-  bind:this={dialogRef}
+  bind:this={dialog}
   aria-labelledby={title ? titleId : undefined}
   aria-label={title ? undefined : 'Modal'}
   onclick={handleClick}
@@ -52,7 +43,7 @@
     </div>
     <button
       class="tessera-modal-close"
-      onclick={closeModal}
+      onclick={() => dialog.close()}
       aria-label="Close modal"
     >
       ✕
