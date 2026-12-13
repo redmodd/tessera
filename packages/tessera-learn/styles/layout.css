@@ -211,7 +211,8 @@
   .tessera-page-nav {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    gap: var(--tessera-spacing-md);
+    width: 100%;
     max-width: var(--tessera-content-max-width);
     margin: 0 auto;
     padding: var(--tessera-spacing-md) var(--tessera-spacing-lg);
