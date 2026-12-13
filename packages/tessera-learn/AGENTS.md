@@ -556,6 +556,7 @@ Add `.css` files to `styles/`. Framework CSS sits in the `tessera` cascade layer
 | `--tessera-font-family`                        | `'Inter', system-ui, sans-serif`      |
 | `--tessera-font-size-base`                     | `1rem`                                |
 | `--tessera-line-height`                        | `1.6`                                 |
+| `--tessera-spacing-xs`                         | `0.25rem`                             |
 | `--tessera-spacing-sm` / `-md` / `-lg` / `-xl` | `0.5rem` / `1rem` / `1.5rem` / `2rem` |
 | `--tessera-sidebar-width`                      | `280px`                               |
 | `--tessera-content-max-width`                  | `800px`                               |

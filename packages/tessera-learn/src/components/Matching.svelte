@@ -166,7 +166,7 @@
   role="group"
   aria-labelledby={questionId}
 >
-  <p id={questionId} class="tessera-matching-question">{question}</p>
+  <p id={questionId} class="tessera-question-text">{question}</p>
 
   <div class="tessera-matching-grid">
     <!-- Left column -->
@@ -225,7 +225,7 @@
             <span class="tessera-sr-only">{detail}</span>
           {/if}
           {#if matched && !q.locked}
-            <span class="tessera-matching-unmatch" aria-hidden="true">×</span>
+            <span class="tessera-question-remove" aria-hidden="true">×</span>
           {/if}
         </button>
       {/each}
@@ -307,12 +307,10 @@
     {incorrectFeedback}
   >
     {#if !q.correct}
-      <div class="tessera-matching-correct-pairs">
-        <p class="tessera-matching-correct-pairs-title">Correct pairs:</p>
+      <div class="tessera-question-answers">
+        <p class="tessera-question-answers-title">Correct pairs:</p>
         {#each pairs as pair, i (i)}
-          <p class="tessera-matching-correct-pair">
-            {pair.left} → {pair.right}
-          </p>
+          <p>{pair.left} → {pair.right}</p>
         {/each}
       </div>
     {/if}
@@ -321,13 +319,6 @@
 
 <style>
   @layer tessera {
-    .tessera-matching-question {
-      font-size: 1.125rem;
-      font-weight: 600;
-      margin-bottom: var(--tessera-spacing-lg);
-      color: var(--tessera-text);
-    }
-
     .tessera-matching-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -388,14 +379,9 @@
       background: color-mix(in srgb, var(--match-color) 8%, transparent);
     }
 
-    .tessera-matching-item.correct {
-      border-color: var(--tessera-success);
-      background: var(--tessera-success-bg);
-    }
-
-    .tessera-matching-item.incorrect {
-      border-color: var(--tessera-error);
-      background: var(--tessera-error-bg);
+    .tessera-matching-item:is(.correct, .incorrect) {
+      border-color: var(--tessera-result-color);
+      background: var(--tessera-result-bg);
     }
 
     .tessera-matching-item:disabled {
@@ -414,39 +400,6 @@
       display: flex;
       align-items: center;
       justify-content: center;
-    }
-
-    .tessera-matching-unmatch {
-      margin-left: auto;
-      font-size: 1.25rem;
-      color: var(--tessera-text-light);
-      padding: 0 4px;
-      min-width: 24px;
-      min-height: 24px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 4px;
-    }
-
-    .tessera-matching-unmatch:hover {
-      color: var(--tessera-error);
-      background: color-mix(in srgb, var(--tessera-error) 10%, transparent);
-    }
-
-    .tessera-matching-correct-pairs {
-      margin: var(--tessera-spacing-sm) 0;
-      font-size: 0.875rem;
-      color: var(--tessera-text-light);
-    }
-
-    .tessera-matching-correct-pairs-title {
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-
-    .tessera-matching-correct-pair {
-      margin: 2px 0;
     }
 
     @media (max-width: 640px) {

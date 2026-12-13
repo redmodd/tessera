@@ -296,7 +296,7 @@ for (const mode of BANK_MODES) {
       const idOf = (text: string) => `bank_${text.match(/\d/)?.[0] ?? 'intro'}`;
       const drawn = () =>
         page
-          .locator('.tessera-quiz-question-wrapper .tessera-mc-question')
+          .locator('.tessera-quiz-question-wrapper .tessera-question-text')
           .allTextContents()
           .then((texts) => texts.map((text) => idOf(text.trim())));
 
@@ -320,7 +320,7 @@ for (const mode of BANK_MODES) {
       for (let i = 0; i < 3; i++) {
         asked.push(
           idOf(
-            (await active.locator('.tessera-mc-question').innerText()).trim(),
+            (await active.locator('.tessera-question-text').innerText()).trim(),
           ),
         );
         await active
@@ -351,7 +351,7 @@ for (const mode of BANK_MODES) {
       for (let i = 0; i < 3; i++) {
         reviewed.push({
           id: idOf(
-            (await active.locator('.tessera-mc-question').innerText()).trim(),
+            (await active.locator('.tessera-question-text').innerText()).trim(),
           ),
           correct: await active
             .locator('.tessera-question-result')

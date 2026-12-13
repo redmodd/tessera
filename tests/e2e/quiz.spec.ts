@@ -214,6 +214,46 @@ test.describe('Quiz — Graded Assessment', () => {
     ).toBeVisible();
   });
 
+  test('result colors replace selected and matched colors', async ({
+    page,
+  }) => {
+    const active = page.locator('.tessera-quiz-question-wrapper.active');
+    const expectBorder = (selector: string, color: string) =>
+      expect(active.locator(selector).first()).toHaveCSS('border-color', color);
+    const red = 'rgb(185, 28, 28)';
+
+    await answerMultipleChoice(page, 0);
+    await primaryBtn(page).click();
+    await expectBorder('.tessera-mc-option.selected', red);
+    await expectBorder('.tessera-mc-option.correct', 'rgb(20, 118, 56)');
+
+    await primaryBtn(page).click();
+    await answerFillInTheBlank(page, 'red');
+    await primaryBtn(page).click();
+    await expectBorder('.tessera-fitb-input', red);
+
+    await primaryBtn(page).click();
+    await answerMatching(page, { '1': 'Two', '2': 'One', '3': 'Three' });
+    await primaryBtn(page).click();
+    await expectBorder('.tessera-matching-item.left.matched', red);
+  });
+
+  test('matching a pair keeps both rows the same height', async ({ page }) => {
+    await answerMultipleChoice(page, 1);
+    await checkThenContinue(page, false);
+    await answerFillInTheBlank(page, 'blue');
+    await checkThenContinue(page, false);
+    await answerMatching(page, { '1': 'One' });
+
+    // offsetHeight, unlike boundingBox, ignores the scale a just matched row
+    // animates out of.
+    const height = (side: string) =>
+      page
+        .locator(`.active .tessera-matching-item.matched.${side}`)
+        .evaluate((el: HTMLElement) => el.offsetHeight);
+    expect(await height('left')).toBe(await height('right'));
+  });
+
   test('a plain author rule overrides Matching result and badge colors', async ({
     page,
   }) => {

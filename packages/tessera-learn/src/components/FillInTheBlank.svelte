@@ -56,7 +56,7 @@
 </script>
 
 <QuestionShell {q} class="tessera-fitb">
-  <label class="tessera-fitb-question" for={inputId}>{question}</label>
+  <label class="tessera-question-text" for={inputId}>{question}</label>
 
   <input
     type="text"
@@ -74,7 +74,7 @@
 
   <QuestionReview {q} {correctFeedback} {incorrectFeedback}>
     {#if !q.correct}
-      <p class="tessera-fitb-correct-answer">
+      <p class="tessera-question-answers">
         Correct answer{answerList.length > 1 ? 's' : ''}: {answerList.join(
           ', ',
         )}
@@ -85,14 +85,6 @@
 
 <style>
   @layer tessera {
-    .tessera-fitb-question {
-      display: block;
-      font-size: 1.125rem;
-      font-weight: 600;
-      margin-bottom: var(--tessera-spacing-lg);
-      color: var(--tessera-text);
-    }
-
     .tessera-fitb-input {
       display: block;
       width: 100%;
@@ -116,18 +108,8 @@
       cursor: not-allowed;
     }
 
-    .tessera-fitb-input.correct {
-      border-color: var(--tessera-success);
-    }
-
-    .tessera-fitb-input.incorrect {
-      border-color: var(--tessera-error);
-    }
-
-    .tessera-fitb-correct-answer {
-      font-size: 0.875rem;
-      color: var(--tessera-text-light);
-      margin-bottom: var(--tessera-spacing-sm);
+    .tessera-fitb-input:is(.correct, .incorrect) {
+      border-color: var(--tessera-result-color);
     }
   }
 </style>
