@@ -55,7 +55,6 @@
   .tessera-exit-dialog {
     max-width: 400px;
     width: calc(100% - 2 * var(--tessera-spacing-md));
-    padding: var(--tessera-spacing-xl);
   }
 
   .tessera-exit-dialog h2 {
@@ -406,24 +405,6 @@
   .tessera-page-nav-btn:hover:not(:disabled) {
     background-color: var(--tessera-primary);
     color: var(--tessera-on-primary);
-  }
-
-  /* ---- Dialogs ---- */
-  .tessera-dialog {
-    margin: auto;
-    color: var(--tessera-text);
-    background-color: var(--tessera-bg);
-    border: none;
-    border-radius: 12px;
-    box-shadow: var(--tessera-shadow-lg);
-  }
-
-  .tessera-dialog::backdrop {
-    background-color: rgba(0, 0, 0, 0.5);
-  }
-
-  html:has(.tessera-dialog[open]) {
-    overflow: hidden;
   }
 
   /* ---- Error Page / Launch Error / Session Ended ---- */

@@ -28,7 +28,7 @@
 </button>
 
 <dialog
-  class="tessera-dialog tessera-modal"
+  class="tessera-modal"
   bind:this={dialog}
   aria-labelledby={title ? titleId : undefined}
   aria-label={title ? undefined : 'Modal'}
@@ -57,6 +57,7 @@
       max-width: 600px;
       width: 100%;
       max-height: 80dvh;
+      padding: 0;
       animation: tessera-modal-slide-in 200ms ease;
     }
 

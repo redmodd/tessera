@@ -163,7 +163,7 @@
         </button>
       </div>
       <dialog
-        class="tessera-dialog tessera-exit-dialog"
+        class="tessera-exit-dialog"
         aria-labelledby="tessera-exit-title"
         bind:this={exitDialog}
       >

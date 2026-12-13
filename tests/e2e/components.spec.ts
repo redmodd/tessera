@@ -275,6 +275,26 @@ test.describe('Component — RevealModal', () => {
     );
   });
 
+  test('a plain dialog is centered, themed and locks page scroll', async ({
+    page,
+  }) => {
+    await page.addStyleTag({
+      content: ':root { --tessera-text: rgb(1, 2, 3) }',
+    });
+    await page.evaluate(() => {
+      const dialog = document.createElement('dialog');
+      dialog.textContent = 'Exit the course?';
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toHaveCSS('color', 'rgb(1, 2, 3)');
+    await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
+    const box = (await dialog.boundingBox())!;
+    const { width } = page.viewportSize()!;
+    expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(10);
+  });
+
   test('a text trigger opens the modal from the keyboard', async ({ page }) => {
     const trigger = page.getByRole('button', { name: 'Click to reveal' });
     await trigger.focus();

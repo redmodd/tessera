@@ -195,6 +195,25 @@
     font-weight: 600;
   }
 
+  /* ---- Dialog ---- */
+  dialog {
+    margin: auto;
+    padding: var(--tessera-spacing-xl);
+    color: var(--tessera-text);
+    background-color: var(--tessera-bg);
+    border: none;
+    border-radius: 12px;
+    box-shadow: var(--tessera-shadow-lg);
+  }
+
+  dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.5);
+  }
+
+  html:has(dialog:modal) {
+    overflow: hidden;
+  }
+
   /* ---- Focus Visible ---- */
   :focus-visible {
     outline: var(--tessera-focus-outline);
