@@ -4,6 +4,7 @@
   import { questionOptions } from './question.js';
   import QuestionShell from './QuestionShell.svelte';
   import QuestionReview from './QuestionReview.svelte';
+  import ResultIcon from './ResultIcon.svelte';
 
   /**
    * @type {import('./question.js').QuestionProps & {
@@ -91,9 +92,11 @@
           onchange={() => q.setAnswer(i)}
           onkeydown={selectOnEnter}
         />
-        <span class="tessera-mc-radio-custom"></span>
         <span class="tessera-mc-option-text">{option}</span>
         {#if stateClass}
+          <span class="tessera-mc-option-icon">
+            <ResultIcon kind={stateClass} />
+          </span>
           <span class="tessera-sr-only">({stateClass})</span>
         {/if}
 
@@ -171,59 +174,59 @@
       background: var(--tessera-error-bg);
     }
 
-    .tessera-mc-option input[type='radio'] {
-      position: absolute;
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .tessera-mc-radio-custom {
+    .tessera-mc-option input {
       flex-shrink: 0;
       width: 20px;
       height: 20px;
+      margin-top: 2px;
+      position: relative;
+      appearance: none;
       border: 2px solid var(--tessera-border);
       border-radius: 50%;
-      margin-top: 2px;
-      transition:
-        border-color 0.2s,
-        background 0.2s;
-      position: relative;
+      /* Firefox tints disabled radios white. */
+      background: none;
+      color: var(--tessera-primary-on-bg, var(--tessera-primary));
+      cursor: inherit;
+      transition: border-color 0.2s;
     }
 
-    .tessera-mc-option.selected .tessera-mc-radio-custom {
-      border-color: var(--tessera-primary-on-bg, var(--tessera-primary));
+    .tessera-mc-option input:checked {
+      border-color: currentcolor;
     }
 
-    .tessera-mc-option.selected .tessera-mc-radio-custom::after {
+    /* Not the input's own background, which course CSS for inputs can cover. */
+    .tessera-mc-option input:checked::after {
       content: '';
       position: absolute;
-      top: 3px;
-      left: 3px;
-      width: 10px;
-      height: 10px;
+      inset: 3px;
       border-radius: 50%;
-      background: var(--tessera-primary-on-bg, var(--tessera-primary));
+      background: currentcolor;
     }
 
-    .tessera-mc-option.correct .tessera-mc-radio-custom {
-      border-color: var(--tessera-success);
+    .tessera-mc-option.correct :is(input, .tessera-mc-option-icon) {
+      border-color: currentcolor;
+      color: var(--tessera-success);
     }
 
-    .tessera-mc-option.correct .tessera-mc-radio-custom::after {
-      background: var(--tessera-success);
+    .tessera-mc-option.incorrect :is(input, .tessera-mc-option-icon) {
+      color: var(--tessera-error);
     }
 
-    .tessera-mc-option.incorrect .tessera-mc-radio-custom {
-      border-color: var(--tessera-error);
+    .tessera-mc-option-icon {
+      align-self: center;
     }
 
-    .tessera-mc-option.incorrect .tessera-mc-radio-custom::after {
-      background: var(--tessera-error);
+    /* Forced colors drop the state colors and keep only system ones. */
+    @media (forced-colors: active) {
+      .tessera-mc-option input:checked::after {
+        background: CanvasText;
+      }
     }
 
     .tessera-mc-option-text {
       flex: 1;
+      min-width: 0;
+      overflow-wrap: break-word;
       line-height: 1.5;
       color: var(--tessera-text);
     }
@@ -242,12 +245,6 @@
 
     .tessera-mc-feedback.incorrect {
       color: var(--tessera-error);
-    }
-
-    .tessera-mc-option:has(input:focus-visible) {
-      outline: var(--tessera-focus-outline);
-      outline-offset: 2px;
-      box-shadow: var(--tessera-focus-halo);
     }
   }
 </style>

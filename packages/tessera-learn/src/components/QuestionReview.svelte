@@ -1,6 +1,5 @@
 <script>
   import { untrack } from 'svelte';
-  import ResultIcon from './ResultIcon.svelte';
 
   /**
    * @component QuestionReview
@@ -130,10 +129,7 @@
     {@attach focusOnSubmit}
   >
     <div id={contentId}>
-      <div class="tessera-question-result {result}">
-        {#if result !== 'submitted'}<ResultIcon kind={result} />{/if}
-        {label}
-      </div>
+      <div class="tessera-question-result {result}">{label}</div>
       {@render children?.()}
       {#if feedback}
         <p class="tessera-question-feedback {result}">{feedback}</p>
@@ -155,9 +151,6 @@
     }
 
     .tessera-question-result {
-      display: flex;
-      align-items: center;
-      gap: var(--tessera-spacing-sm);
       font-weight: 600;
       font-size: 0.9375rem;
       margin-bottom: var(--tessera-spacing-sm);
