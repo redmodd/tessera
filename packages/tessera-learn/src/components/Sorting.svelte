@@ -219,6 +219,7 @@
           <div class="tessera-sorting-target-items">
             {#each targetItems as [itemIdx] (itemIdx)}
               {@const ok = correct[itemIdx] === targetIdx}
+              {@const result = ok ? 'correct' : 'incorrect'}
               <div
                 class="tessera-sorting-placed-item"
                 class:correct={q.feedbackVisible && ok}
@@ -228,19 +229,20 @@
                 {#if !q.locked}
                   <button
                     type="button"
-                    class="tessera-sorting-remove tessera-question-remove"
+                    class="tessera-question-remove"
                     aria-label="Return '{items[itemIdx]}' to deck"
                     onclick={() => returnCard(itemIdx)}
                   >
                     ×
                   </button>
                 {:else if q.feedbackVisible}
-                  <span class="tessera-sorting-item-icon" aria-hidden="true">
+                  <span
+                    class="tessera-sorting-item-icon {result}"
+                    aria-hidden="true"
+                  >
                     {ok ? '✓' : '✗'}
                   </span>
-                  <span class="tessera-sr-only">
-                    ({ok ? 'correct' : 'incorrect'})
-                  </span>
+                  <span class="tessera-sr-only">({result})</span>
                 {/if}
               </div>
             {/each}
@@ -471,18 +473,10 @@
 
     .tessera-sorting-item-icon {
       flex-shrink: 0;
+      color: var(--tessera-result-color);
     }
 
-    .tessera-sorting-placed-item.correct .tessera-sorting-item-icon {
-      color: var(--tessera-success);
-    }
-
-    .tessera-sorting-placed-item.incorrect .tessera-sorting-item-icon {
-      color: var(--tessera-error);
-    }
-
-    .tessera-sorting-remove {
-      cursor: pointer;
+    .tessera-question-remove {
       /* Lifts the button above the target's stretched click area. */
       position: relative;
     }

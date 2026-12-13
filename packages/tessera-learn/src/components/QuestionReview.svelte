@@ -165,9 +165,6 @@
       padding: var(--tessera-spacing-md);
       border-radius: 6px;
       margin-top: var(--tessera-spacing-sm);
-    }
-
-    .tessera-question-feedback:is(.correct, .incorrect) {
       color: var(--tessera-result-color);
       background: var(--tessera-result-bg);
     }

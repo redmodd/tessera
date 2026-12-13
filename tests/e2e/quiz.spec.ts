@@ -245,7 +245,8 @@ test.describe('Quiz — Graded Assessment', () => {
     await checkThenContinue(page, false);
     await answerMatching(page, { '1': 'One' });
 
-    // offsetHeight, unlike boundingBox, ignores the selected row's scale.
+    // offsetHeight, unlike boundingBox, ignores the scale a just matched row
+    // animates out of.
     const height = (side: string) =>
       page
         .locator(`.active .tessera-matching-item.matched.${side}`)
