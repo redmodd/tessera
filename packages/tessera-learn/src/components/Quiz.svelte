@@ -8,8 +8,7 @@
   const feedbackDisabled = handle.feedbackMode === 'never';
   const isImmediateMode = handle.feedbackMode === 'immediate';
 
-  let currentQuestionIndex = $state(0);
-  let reviewIndex = $state(0);
+  let index = $state(0);
   let progressEl = $state();
   let resultsEl = $state();
   const resultsId = $props.id();
@@ -25,7 +24,7 @@
   }
 
   let totalQuestions = $derived(handle.questions.length);
-  let currentQuestion = $derived(handle.questions[currentQuestionIndex]);
+  let currentQuestion = $derived(handle.questions[index]);
   let results = $derived(handle.questions.map((q) => q.correct));
   let correctCount = $derived(results.filter((c) => c).length);
   let scoredCount = $derived(results.filter((c) => c !== null).length);
@@ -33,7 +32,8 @@
   let passed = $derived(handle.bestScore >= handle.passingScore);
   let bestBeaten = $derived(handle.bestScore > handle.score);
 
-  let isLastQuestion = $derived(currentQuestionIndex >= totalQuestions - 1);
+  let reviewing = $derived(handle.state === 'reviewing');
+  let isLastQuestion = $derived(index >= totalQuestions - 1);
   let answered = $derived(
     !!currentQuestion &&
       (currentQuestion.answerComplete || currentQuestion.isLockedCorrect),
@@ -45,8 +45,13 @@
       !currentQuestion.feedbackVisible,
   );
 
-  // One button for the whole phase: replacing it would drop the learner's focus.
+  // One button for every question: replacing it would drop the learner's focus.
   let forward = $derived.by(() => {
+    if (reviewing) {
+      return isLastQuestion
+        ? { label: 'Done', onclick: handleExitReview }
+        : { label: 'Next', onclick: () => move(1) };
+    }
     if (needsReveal) return { label: 'Submit', onclick: revealCurrent };
     if (isLastQuestion) {
       return {
@@ -63,8 +68,7 @@
   });
 
   function move(delta) {
-    if (handle.state === 'reviewing') reviewIndex += delta;
-    else currentQuestionIndex += delta;
+    index += delta;
     focusPhase();
   }
 
@@ -74,13 +78,12 @@
   }
 
   function handleSubmit() {
-    if (!handle.canSubmit) return;
     handle.submit();
     focusPhase();
   }
 
   function handleStartReview() {
-    reviewIndex = 0;
+    index = 0;
     handle.startReview();
     focusPhase();
   }
@@ -92,33 +95,10 @@
 
   function handleRetry() {
     handle.retry();
-    currentQuestionIndex = 0;
-    reviewIndex = 0;
+    index = 0;
     focusPhase();
   }
 </script>
-
-{#snippet progressHeading(prefix, index)}
-  <h2 class="tessera-quiz-progress-text" tabindex="-1" bind:this={progressEl}>
-    <span class="tessera-quiz-progress-desktop">
-      {prefix}Question {index + 1} of {totalQuestions}
-    </span>
-    <span class="tessera-quiz-progress-mobile" aria-hidden="true">
-      {prefix}{index + 1}/{totalQuestions}
-    </span>
-  </h2>
-{/snippet}
-
-{#snippet backButton(index)}
-  <button
-    type="button"
-    class="tessera-quiz-btn tessera-btn-secondary"
-    disabled={index === 0}
-    onclick={() => move(-1)}
-  >
-    Back
-  </button>
-{/snippet}
 
 {#snippet scoreCard(value, met, caption)}
   <div class="tessera-quiz-score" class:paired={caption}>
@@ -136,82 +116,65 @@
   </div>
 {/snippet}
 
-{#snippet questionList(activeIndex)}
-  <div class="tessera-quiz-questions">
-    {#each handle.questions as q, i (q.id)}
-      <div
-        class="tessera-quiz-question-wrapper"
-        class:active={i === activeIndex}
-      >
-        {#if q.render}
-          {@render q.render()}
-        {/if}
-      </div>
-    {/each}
-  </div>
-{/snippet}
-
 <div class="tessera-quiz" role="region" aria-label="Quiz">
   <div class="tessera-quiz-intro" hidden={handle.state !== 'answering'}>
     {@render children?.()}
   </div>
 
-  {#if handle.state === 'answering'}
-    <!-- Question phase -->
+  {#if handle.state !== 'submitted'}
+    {@const prefix = reviewing ? 'Review: ' : ''}
     <div class="tessera-quiz-progress">
-      {@render progressHeading('', currentQuestionIndex)}
-      <div class="tessera-progress-track">
-        <div
-          class="tessera-progress-fill"
-          style="width: {totalQuestions > 0
-            ? ((currentQuestionIndex + 1) / totalQuestions) * 100
-            : 0}%"
-        ></div>
-      </div>
+      <h2
+        class="tessera-quiz-progress-text"
+        tabindex="-1"
+        bind:this={progressEl}
+      >
+        <span class="tessera-quiz-progress-desktop">
+          {prefix}Question {index + 1} of {totalQuestions}
+        </span>
+        <span class="tessera-quiz-progress-mobile" aria-hidden="true">
+          {prefix}{index + 1}/{totalQuestions}
+        </span>
+      </h2>
+      {#if !reviewing}
+        <div class="tessera-progress-track">
+          <div
+            class="tessera-progress-fill"
+            style="width: {totalQuestions > 0
+              ? ((index + 1) / totalQuestions) * 100
+              : 0}%"
+          ></div>
+        </div>
+      {/if}
     </div>
 
-    {@render questionList(currentQuestionIndex)}
+    <div class="tessera-quiz-questions">
+      {#each handle.questions as q, i (q.id)}
+        <div class="tessera-quiz-question-wrapper" class:active={i === index}>
+          {@render q.render?.()}
+        </div>
+      {/each}
+    </div>
 
     <!-- The forward button comes first in the Tab order; CSS keeps Back on the left. -->
     <div class="tessera-quiz-nav">
       <button
         type="button"
         class="tessera-quiz-btn tessera-btn-primary"
-        class:tessera-quiz-btn-submit={isLastQuestion && !needsReveal}
+        class:tessera-quiz-btn-submit={forward.onclick === handleSubmit}
         disabled={forward.disabled}
         onclick={forward.onclick}
       >
         {forward.label}
       </button>
-      {@render backButton(currentQuestionIndex)}
-    </div>
-  {:else if handle.state === 'reviewing'}
-    <!-- Review phase -->
-    <div class="tessera-quiz-progress">
-      {@render progressHeading('Review: ', reviewIndex)}
-    </div>
-
-    {@render questionList(reviewIndex)}
-
-    <div class="tessera-quiz-nav">
-      {#if reviewIndex < totalQuestions - 1}
-        <button
-          type="button"
-          class="tessera-quiz-btn tessera-btn-primary"
-          onclick={() => move(1)}
-        >
-          Next
-        </button>
-      {:else}
-        <button
-          type="button"
-          class="tessera-quiz-btn tessera-btn-primary"
-          onclick={handleExitReview}
-        >
-          Done
-        </button>
-      {/if}
-      {@render backButton(reviewIndex)}
+      <button
+        type="button"
+        class="tessera-quiz-btn tessera-btn-secondary"
+        disabled={index === 0}
+        onclick={() => move(-1)}
+      >
+        Back
+      </button>
     </div>
   {:else}
     <!-- Results phase -->
@@ -308,12 +271,8 @@
       flex: 1;
     }
 
-    .tessera-quiz-question-wrapper {
+    .tessera-quiz-question-wrapper:not(.active) {
       display: none;
-    }
-
-    .tessera-quiz-question-wrapper.active {
-      display: block;
     }
 
     .tessera-quiz-nav {

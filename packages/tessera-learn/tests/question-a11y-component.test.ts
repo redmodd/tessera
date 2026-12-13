@@ -734,6 +734,28 @@ describe('custom widget in a quiz', () => {
     return target;
   }
 
+  it('starts the review and the next attempt at the first question', () => {
+    const { target, button, click } = mountWidget(
+      CustomChoiceQuiz,
+      {},
+      { maxAttempts: 2 },
+    );
+    flushSync();
+    const progress = () => textIn(target, '.tessera-quiz-progress-desktop');
+    click(firstOption(target));
+    click(button('Next'));
+    click(firstOption(target));
+    click(button('Submit'));
+
+    click(button('Review Answers'));
+    expect(progress()).toEqual(['Review: Question 1 of 2']);
+    click(button('Next'));
+    expect(progress()).toEqual(['Review: Question 2 of 2']);
+    click(button('Done'));
+    click(button('Retry Quiz'));
+    expect(progress()).toEqual(['Question 1 of 2']);
+  });
+
   it('counts only questions with a correct answer in the results', () => {
     const target = submitBoth([1, undefined]);
     expect(textIn(target, '.tessera-quiz-score-value')).toEqual(['0%']);
