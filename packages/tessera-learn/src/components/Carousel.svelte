@@ -230,9 +230,6 @@
     }
 
     .tessera-carousel-arrow {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
       width: 36px;
       height: 36px;
       font-size: 1.5rem;
@@ -242,9 +239,7 @@
       border: 1px solid var(--tessera-border);
       border-radius: 50%;
       cursor: pointer;
-      transition:
-        background-color var(--tessera-transition-fast),
-        color var(--tessera-transition-fast);
+      transition: background-color var(--tessera-transition-fast);
     }
 
     .tessera-carousel-arrow:hover:not([aria-disabled='true']) {
@@ -252,7 +247,7 @@
     }
 
     .tessera-carousel-arrow[aria-disabled='true'] {
-      opacity: 0.35;
+      opacity: 0.4;
       cursor: not-allowed;
     }
 
@@ -270,7 +265,6 @@
       border: 1px solid var(--tessera-border);
       background: var(--tessera-bg);
       cursor: pointer;
-      padding: 0;
       transition: background-color var(--tessera-transition-fast);
     }
 

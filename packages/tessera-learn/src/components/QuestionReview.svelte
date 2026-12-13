@@ -149,6 +149,11 @@
 
 <style>
   @layer tessera {
+    .tessera-question-review,
+    .tessera-question-submit {
+      margin-top: var(--tessera-spacing-md);
+    }
+
     .tessera-question-result {
       display: flex;
       align-items: center;
@@ -184,9 +189,7 @@
     }
 
     .tessera-standalone-retry {
-      display: inline-block;
       margin-top: var(--tessera-spacing-md);
-      padding: 0;
       font-size: 0.875rem;
       font-weight: 600;
       color: var(--tessera-primary-on-bg, var(--tessera-primary));

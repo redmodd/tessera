@@ -122,7 +122,7 @@
 {#snippet backButton(disabled, onclick)}
   <button
     type="button"
-    class="tessera-quiz-btn tessera-quiz-btn-secondary"
+    class="tessera-quiz-btn tessera-btn-secondary"
     {disabled}
     {onclick}
   >
@@ -286,7 +286,7 @@
         {#if !feedbackDisabled && !handle.restored}
           <button
             type="button"
-            class="tessera-quiz-btn tessera-quiz-btn-secondary"
+            class="tessera-quiz-btn tessera-btn-secondary"
             onclick={handleStartReview}
           >
             Review Answers
@@ -319,10 +319,6 @@
 
     .tessera-quiz-intro:not(:empty) {
       margin-bottom: var(--tessera-spacing-lg);
-    }
-
-    .tessera-quiz-intro[hidden] {
-      display: none;
     }
 
     .tessera-quiz-progress {
@@ -365,35 +361,6 @@
       margin-top: var(--tessera-spacing-lg);
       padding-top: var(--tessera-spacing-lg);
       border-top: 1px solid var(--tessera-border);
-    }
-
-    .tessera-quiz-btn {
-      padding: 0.625rem 1.25rem;
-      border: none;
-      border-radius: 6px;
-      font-size: 0.9375rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition:
-        background 0.2s,
-        opacity 0.2s;
-      min-height: 44px;
-      min-width: 44px;
-    }
-
-    .tessera-quiz-btn:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-
-    .tessera-quiz-btn-secondary {
-      background: var(--tessera-bg-secondary);
-      color: var(--tessera-text);
-      border: 1px solid var(--tessera-border);
-    }
-
-    .tessera-quiz-btn-secondary:hover:not(:disabled) {
-      background: var(--tessera-border);
     }
 
     .tessera-quiz-results {
@@ -492,7 +459,6 @@
         background: var(--tessera-bg);
         padding: var(--tessera-spacing-md);
         margin: 0 calc(-1 * var(--tessera-spacing-md));
-        border-top: 1px solid var(--tessera-border);
       }
 
       .tessera-quiz-btn {

@@ -193,6 +193,24 @@ test.describe('Navigation — Free Mode', () => {
     );
   });
 
+  for (const width of [1280, 375]) {
+    test(`prev/next sit apart across the content at ${width}px wide`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 720 });
+      const heading = (await page
+        .locator('.tessera-content h1')
+        .boundingBox())!;
+      const buttons = page.locator('.tessera-page-nav button');
+      const prev = (await buttons.first().boundingBox())!;
+      const next = (await buttons.last().boundingBox())!;
+
+      expect(prev.x).toBeCloseTo(heading.x, 0);
+      expect(next.x + next.width).toBeCloseTo(heading.x + heading.width, 0);
+      expect(next.x).toBeGreaterThan(prev.x + prev.width);
+    });
+  }
+
   test('next button is disabled when further progress is gated', async ({
     page,
   }) => {

@@ -101,7 +101,6 @@
       border: 2px solid var(--tessera-border);
       border-radius: 6px;
       font-size: 1rem;
-      font-family: var(--tessera-font-family);
       color: var(--tessera-text);
       background: var(--tessera-bg);
       transition: border-color 0.2s;

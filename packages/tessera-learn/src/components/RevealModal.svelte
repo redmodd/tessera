@@ -9,36 +9,27 @@
    * @prop {import('svelte').Snippet} content - Modal body snippet
    */
   let { trigger, content, title = '' } = $props();
-  const id = $props.id();
-  const titleId = `tessera-modal-title-${id}`;
-  let dialogRef = $state(null);
-
-  function openModal() {
-    dialogRef?.showModal();
-  }
-
-  function closeModal() {
-    dialogRef?.close();
-  }
+  const titleId = $props.id();
+  let dialog = $state();
 
   // A click whose target is the dialog element itself (not its content) is a
   // backdrop click.
   function handleClick(e) {
-    if (e.target === dialogRef) closeModal();
+    if (e.target === dialog) dialog.close();
   }
 </script>
 
 <button
   type="button"
   class="tessera-reveal-trigger tessera-btn-primary"
-  onclick={openModal}
+  onclick={() => dialog.showModal()}
 >
   {@render trigger()}
 </button>
 
 <dialog
   class="tessera-modal"
-  bind:this={dialogRef}
+  bind:this={dialog}
   aria-labelledby={title ? titleId : undefined}
   aria-label={title ? undefined : 'Modal'}
   onclick={handleClick}
@@ -52,7 +43,7 @@
     </div>
     <button
       class="tessera-modal-close"
-      onclick={closeModal}
+      onclick={() => dialog.close()}
       aria-label="Close modal"
     >
       ✕
@@ -62,47 +53,24 @@
 
 <style>
   @layer tessera {
-    :global(html:has(dialog.tessera-modal[open])) {
-      overflow: hidden;
-    }
-
-    .tessera-reveal-trigger {
-      padding: 0.5rem 1rem;
-      font-weight: 600;
-    }
-
     .tessera-modal {
-      border: none;
-      padding: 0;
-      background: transparent;
       max-width: 600px;
       width: 100%;
-      max-height: 80vh;
-      margin: auto;
+      max-height: 80dvh;
+      padding: 0;
+      animation: tessera-modal-slide-in 200ms ease;
     }
 
     .tessera-modal::backdrop {
-      background-color: rgba(0, 0, 0, 0.5);
       animation: tessera-modal-fade-in 200ms ease;
     }
 
     .tessera-modal-content {
-      position: relative;
-      background: var(--tessera-bg);
-      border-radius: 12px;
       padding: var(--tessera-spacing-xl);
-      max-height: 80vh;
-      overflow-y: auto;
-      box-shadow: var(--tessera-shadow-lg);
-      animation: tessera-modal-slide-in 200ms ease;
     }
 
     .tessera-modal-title {
       font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--tessera-text);
-      margin-bottom: var(--tessera-spacing-md);
-      margin-top: 0;
       padding-right: var(--tessera-spacing-xl);
     }
 
@@ -116,9 +84,6 @@
       right: var(--tessera-spacing-md);
       width: 32px;
       height: 32px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       background: none;
       border: none;
       font-size: 1.125rem;
@@ -139,9 +104,6 @@
       from {
         opacity: 0;
       }
-      to {
-        opacity: 1;
-      }
     }
 
     @keyframes tessera-modal-slide-in {
@@ -149,21 +111,12 @@
         transform: translateY(10px);
         opacity: 0;
       }
-      to {
-        transform: translateY(0);
-        opacity: 1;
-      }
     }
 
     @media (max-width: 640px) {
       .tessera-modal {
-        max-height: 90vh;
-        margin-top: auto;
+        max-height: 90dvh;
         margin-bottom: 0;
-      }
-
-      .tessera-modal-content {
-        max-height: 90vh;
         border-radius: 12px 12px 0 0;
       }
     }

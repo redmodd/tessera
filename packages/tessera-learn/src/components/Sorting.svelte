@@ -298,7 +298,6 @@
 
     .tessera-sorting-card {
       display: flex;
-      padding: 0;
       min-width: 140px;
       min-height: 64px;
       background: var(--tessera-bg);
@@ -308,14 +307,12 @@
       box-shadow: var(--card-shadow);
       font-size: 1rem;
       font-weight: 500;
-      font-family: var(--tessera-font-family);
       color: var(--tessera-text);
       cursor: grab;
       transition:
         border-color 0.15s,
         transform 0.15s,
         box-shadow 0.15s;
-      text-align: center;
       user-select: none;
     }
 
@@ -439,7 +436,6 @@
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--tessera-text-light);
-      text-align: center;
     }
 
     /* Stretch the button over the whole target so a click anywhere places the card. */
@@ -465,7 +461,6 @@
       border: 1px solid var(--tessera-border);
       border-radius: 6px;
       font-size: 0.875rem;
-      font-family: var(--tessera-font-family);
       color: var(--tessera-text);
       transition:
         border-color 0.15s,
@@ -513,9 +508,6 @@
       padding: 0 2px;
       min-width: 20px;
       min-height: 20px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       border-radius: 3px;
       /* Lifts the button above the target's stretched click area. */
       position: relative;

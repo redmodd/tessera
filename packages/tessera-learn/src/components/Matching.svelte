@@ -364,7 +364,6 @@
         background 0.2s,
         transform 0.1s;
       font-size: 0.9375rem;
-      font-family: var(--tessera-font-family);
       color: var(--tessera-text);
       text-align: left;
       min-height: 44px;
@@ -419,11 +418,8 @@
 
     .tessera-matching-unmatch {
       margin-left: auto;
-      background: none;
-      border: none;
       font-size: 1.25rem;
       color: var(--tessera-text-light);
-      cursor: pointer;
       padding: 0 4px;
       min-width: 24px;
       min-height: 24px;
@@ -457,10 +453,6 @@
       .tessera-matching-grid {
         grid-template-columns: 1fr;
         gap: var(--tessera-spacing-xl);
-      }
-
-      .tessera-matching-item {
-        padding: var(--tessera-spacing-md);
       }
     }
   }

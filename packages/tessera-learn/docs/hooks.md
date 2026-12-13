@@ -377,8 +377,12 @@ function useCourse(): {
   <button onclick={() => confirmExit.showModal()}>Exit course</button>
   <dialog bind:this={confirmExit} aria-label="Exit the course?">
     <p>Exit the course? Your progress will be saved.</p>
-    <button onclick={() => confirmExit.close()}>Cancel</button>
-    <button onclick={() => course.exit()}>Exit course</button>
+    <button class="tessera-btn-secondary" onclick={() => confirmExit.close()}>
+      Cancel
+    </button>
+    <button class="tessera-btn-primary" onclick={() => course.exit()}>
+      Exit course
+    </button>
   </dialog>
 {/if}
 ```
