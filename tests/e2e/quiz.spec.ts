@@ -409,7 +409,7 @@ test.describe('Quiz — Accessibility', () => {
     );
   });
 
-  test('the selected MultipleChoice option shows in forced colors', async ({
+  test('MultipleChoice selection and results show in forced colors', async ({
     page,
     browserName,
   }) => {
@@ -422,6 +422,14 @@ test.describe('Quiz — Accessibility', () => {
     await option.click();
     await expect(option.getByRole('radio')).toBeChecked();
     expect((await shot()).equals(unselected)).toBe(false);
+
+    await primaryBtn(page).click();
+    const marked = page
+      .locator('.tessera-mc-option')
+      .filter({ has: page.locator('svg:visible') });
+    await expect(marked).toContainText(['(incorrect)', '(correct)']);
+    await page.emulateMedia({ forcedColors: 'none' });
+    await expect(marked).toHaveCount(0);
   });
 
   test('Matching passes axe audit before and after submit', async ({

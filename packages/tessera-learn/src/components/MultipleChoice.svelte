@@ -4,6 +4,7 @@
   import { questionOptions } from './question.js';
   import QuestionShell from './QuestionShell.svelte';
   import QuestionReview from './QuestionReview.svelte';
+  import ResultIcon from './ResultIcon.svelte';
 
   /**
    * @type {import('./question.js').QuestionProps & {
@@ -93,6 +94,9 @@
         />
         <span class="tessera-mc-option-text">{option}</span>
         {#if stateClass}
+          <span class="tessera-mc-option-icon">
+            <ResultIcon kind={stateClass} />
+          </span>
           <span class="tessera-sr-only">({stateClass})</span>
         {/if}
 
@@ -175,8 +179,7 @@
       width: 20px;
       height: 20px;
       margin-top: 2px;
-      /* The gap between the circle and its dot. */
-      padding: 3px;
+      position: relative;
       appearance: none;
       border: 2px solid var(--tessera-border);
       border-radius: 50%;
@@ -189,7 +192,15 @@
 
     .tessera-mc-option input:checked {
       border-color: currentcolor;
-      background: currentcolor content-box;
+    }
+
+    /* Not the input's own background, which course CSS for inputs can cover. */
+    .tessera-mc-option input:checked::after {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border-radius: 50%;
+      background: currentcolor;
     }
 
     .tessera-mc-option.correct input {
@@ -201,10 +212,19 @@
       color: var(--tessera-error);
     }
 
-    /* Forced colors replace any background but a system color. */
+    .tessera-mc-option-icon {
+      display: none;
+      align-self: center;
+    }
+
+    /* Forced colors drop the state colors and keep only system ones. */
     @media (forced-colors: active) {
-      .tessera-mc-option input:checked {
-        background-color: CanvasText;
+      .tessera-mc-option input:checked::after {
+        background: CanvasText;
+      }
+
+      .tessera-mc-option-icon {
+        display: block;
       }
     }
 
