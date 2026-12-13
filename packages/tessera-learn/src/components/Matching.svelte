@@ -325,6 +325,7 @@
       font-size: 1.125rem;
       font-weight: 600;
       margin-bottom: var(--tessera-spacing-lg);
+      color: var(--tessera-text);
     }
 
     .tessera-matching-grid {
@@ -363,6 +364,7 @@
         background 0.2s,
         transform 0.1s;
       font-size: 0.9375rem;
+      color: var(--tessera-text);
       text-align: left;
       min-height: 44px;
     }

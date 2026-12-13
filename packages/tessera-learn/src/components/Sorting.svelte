@@ -276,6 +276,7 @@
       font-size: 1.125rem;
       font-weight: 600;
       margin-bottom: var(--tessera-spacing-lg);
+      color: var(--tessera-text);
     }
 
     /* --- Deck --- */
@@ -306,6 +307,7 @@
       box-shadow: var(--card-shadow);
       font-size: 1rem;
       font-weight: 500;
+      color: var(--tessera-text);
       cursor: grab;
       transition:
         border-color 0.15s,
@@ -459,6 +461,7 @@
       border: 1px solid var(--tessera-border);
       border-radius: 6px;
       font-size: 0.875rem;
+      color: var(--tessera-text);
       transition:
         border-color 0.15s,
         background 0.15s;

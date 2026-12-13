@@ -369,6 +369,23 @@ test.describe('Quiz — Accessibility', () => {
     await expectAxeClean(new AxeBuilder({ page }).include('.tessera-quiz'));
   });
 
+  test('controls stay readable when a course sets a light text color', async ({
+    page,
+  }) => {
+    await navigateToPage(page, 'Graded Assessment');
+    await page.addStyleTag({ content: 'body { color: white }' });
+    for (const selector of [
+      '.tessera-fitb-input',
+      '.tessera-matching-item',
+      '.tessera-nav-lesson-title',
+    ]) {
+      await expect(page.locator(selector).first()).toHaveCSS(
+        'color',
+        'rgb(31, 41, 55)',
+      );
+    }
+  });
+
   test('Matching passes axe audit before and after submit', async ({
     page,
   }) => {

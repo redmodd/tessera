@@ -380,6 +380,20 @@ test.describe('Component — Sorting', () => {
     openFresh(page, 'Modal, Video & Audio', '.tessera-sorting-card'),
   );
 
+  test('cards stay readable when a course sets a light text color', async ({
+    page,
+  }) => {
+    await page.addStyleTag({ content: 'body { color: white }' });
+    const card = page.locator('.tessera-sorting-card');
+    await expect(card).toHaveCSS('color', 'rgb(31, 41, 55)');
+    await card.click();
+    await page.locator('.tessera-sorting-target-label').first().click();
+    await expect(page.locator('.tessera-sorting-placed-item')).toHaveCSS(
+      'color',
+      'rgb(31, 41, 55)',
+    );
+  });
+
   test('a focused card shows the focus halo over its shadow, selected or not', async ({
     page,
   }) => {

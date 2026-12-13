@@ -113,6 +113,7 @@
     padding-left: calc(var(--tessera-spacing-lg) + var(--tessera-spacing-sm));
     font-size: 0.8125rem;
     font-weight: 600;
+    color: var(--tessera-text);
   }
 
   /* Sidebar page link */
