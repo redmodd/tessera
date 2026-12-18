@@ -1,5 +1,5 @@
 ---
-'tessera-learn': patch
+'tessera-learn': minor
 ---
 
 In an immediate-feedback `Quiz`, keyboard focus stays on the Submit button after the last question, unless the question's feedback takes it.
