@@ -1,5 +1,5 @@
 <script>
-  import { untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
 
   /**
    * @component QuestionReview
@@ -46,16 +46,20 @@
   const contentId = $props.id();
   // Feedback showing at mount is a restored answer, not a fresh submit.
   let restored = untrack(() => q.feedbackVisible);
+  let unmounted = false;
+  onDestroy(() => (unmounted = true));
 
   // NVDA in Firefox misreads or drops a focus move made in the same frame as
   // the DOM change, so wait for Firefox's accessibility tree to catch up.
-  // Resolves false if the learner moved focus meanwhile; focus falling to the
-  // body is the pressed button being removed, not the learner.
+  // Resolves false if the question unmounted or the learner moved focus
+  // meanwhile; focus falling to the body is the pressed button being removed,
+  // not the learner.
   function focusFreeAfterFrame() {
     const from = document.activeElement;
     return new Promise((resolve) =>
       requestAnimationFrame(() =>
         setTimeout(() => {
+          if (unmounted) return resolve(false);
           const now = document.activeElement;
           resolve(!now || now === from || now === document.body);
         }),
@@ -77,7 +81,7 @@
       '.tessera-question-review',
     ).parentElement;
     q.retry();
-    if (!(await focusFreeAfterFrame()) || !container.isConnected) return;
+    if (!(await focusFreeAfterFrame())) return;
     // A hidden, disabled, or inert control ignores focus(); fall through to the next.
     const focused = [...container.querySelectorAll(CONTROL)].some((el) => {
       el.focus();

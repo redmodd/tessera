@@ -614,22 +614,27 @@ describe('standalone feedback', () => {
     },
   );
 
-  it('does not warn when the question unmounts before Try again moves focus', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const mounted = mountWidget(CustomChoice, {
-      prompt: '2 + 2?',
-      options: ['3', '4'],
-      correct: 1,
-    });
-    submitOption(mounted, 0);
-    mounted.click(mounted.button('Try again'));
-    mounted.unmount();
+  it.each(['Submit', 'Try again'])(
+    'does nothing when the question unmounts before %s focuses',
+    async (pressed) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const mounted = mountWidget(CustomChoice, {
+        prompt: '2 + 2?',
+        options: ['3', '4'],
+        correct: 1,
+      });
+      submitOption(mounted, 0);
+      if (pressed === 'Try again') mounted.click(mounted.button('Try again'));
+      mounted.unmount();
+      const readFocus = vi.spyOn(document, 'activeElement', 'get');
 
-    await new Promise((resolve) =>
-      requestAnimationFrame(() => setTimeout(() => setTimeout(resolve))),
-    );
-    expect(warn).not.toHaveBeenCalled();
-  });
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => setTimeout(() => setTimeout(resolve))),
+      );
+      expect(readFocus).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     {
