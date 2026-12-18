@@ -589,7 +589,7 @@ The `--tessera-primary-bg`, `-hover` and `-on-bg-strong` shades and the success 
 }
 ```
 
-**Dark themes.** Set `color-scheme: dark` with the color tokens, or scrollbars and your own `<input>`, `<select>` and `<textarea>` stay light and show `--tessera-text` on a white field. Lighten `--tessera-primary-on-bg`, `--tessera-success` and `--tessera-error` to keep 4.5:1 on the dark background.
+**Dark themes.** Set `color-scheme: dark` with the color tokens, or scrollbars and your own `<input>`, `<select>` and `<textarea>` stay light and show `--tessera-text` on a white field. Lighten `--tessera-primary-on-bg`, `--tessera-success`, `--tessera-error` and `--tessera-warning` to keep 4.5:1 on the dark background.
 
 ```css
 :root {
@@ -602,6 +602,7 @@ The `--tessera-primary-bg`, `-hover` and `-on-bg-strong` shades and the success 
   --tessera-primary-on-bg: #93c5fd;
   --tessera-success: #4ade80;
   --tessera-error: #f87171;
+  --tessera-warning: #fbbf24;
 }
 ```
 
