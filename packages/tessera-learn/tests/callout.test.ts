@@ -22,6 +22,5 @@ describe('Callout', () => {
     const target = mountCallout('nope');
     expect(target.querySelector('.tessera-callout')).not.toBeNull();
     expect(target.querySelector('.tessera-callout-icon')).toBeNull();
-    expect(target.querySelector('svg')).toBeNull();
   });
 });

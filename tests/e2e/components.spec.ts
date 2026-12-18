@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {
-  expectAAIcons,
   expectAxeClean,
+  expectContrast,
   navigateToPage,
   waitForTesseraContent,
 } from './helpers.js';
@@ -234,7 +234,7 @@ test.describe('Component — Callout', () => {
   test('each icon stands out from its background', async ({ page }) => {
     const icons = page.locator('.tessera-callout svg');
     await expect(icons).toHaveCount(4);
-    await expectAAIcons(icons);
+    await expectContrast(icons, 3);
   });
 
   test('keeps its colors when a theme color in course CSS is unparseable', async ({

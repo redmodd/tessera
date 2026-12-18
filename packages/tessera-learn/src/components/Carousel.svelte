@@ -153,7 +153,7 @@
     aria-disabled={currentSlide === 0}
     aria-label="Previous slide"
   >
-    <Icon name="chevron" />
+    <Icon name="chevronLeft" />
   </button>
   <button
     class="tessera-carousel-arrow tessera-carousel-next"
@@ -161,7 +161,7 @@
     aria-disabled={currentSlide >= totalSlides - 1}
     aria-label="Next slide"
   >
-    <Icon name="chevron" />
+    <Icon name="chevronRight" />
   </button>
 
   <div class="tessera-carousel-viewport" bind:this={viewport}>
@@ -214,16 +214,8 @@
       grid-area: 1 / 1;
     }
 
-    .tessera-carousel-prev :global(svg) {
-      transform: rotate(90deg);
-    }
-
     .tessera-carousel-next {
       grid-area: 1 / 3;
-    }
-
-    .tessera-carousel-next :global(svg) {
-      transform: rotate(-90deg);
     }
 
     .tessera-carousel-viewport {

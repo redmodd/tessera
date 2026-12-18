@@ -314,20 +314,15 @@ export async function expectAxeClean(axe: AxeBuilder): Promise<void> {
 }
 
 /**
- * Asserts each element's text has 4.5:1 contrast against the backgrounds
- * stacked under it, at full opacity. axe skips text inside disabled controls,
- * which is where locked quiz answers and their feedback render.
+ * Asserts each element's `color` has `min` contrast against the backgrounds
+ * stacked under it, at full opacity: 4.5 for text, 3 for `currentColor` icons.
+ * axe skips icons and text inside disabled controls, which is where locked quiz
+ * answers and their feedback render.
  */
-export async function expectAAText(elements: Locator): Promise<void> {
-  await expectContrast(elements, 4.5);
-}
-
-/** `expectAAText` for `currentColor` icons, which need 3:1. axe skips them. */
-export async function expectAAIcons(elements: Locator): Promise<void> {
-  await expectContrast(elements, 3);
-}
-
-async function expectContrast(elements: Locator, min: number): Promise<void> {
+export async function expectContrast(
+  elements: Locator,
+  min = 4.5,
+): Promise<void> {
   const results = await elements.evaluateAll(async (nodes) => {
     // Feedback states fade their backgrounds in; read the settled colors.
     await Promise.all(
