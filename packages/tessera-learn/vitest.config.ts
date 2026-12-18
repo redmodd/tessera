@@ -10,7 +10,7 @@ const STUBS: Record<string, string> = {
   'virtual:tessera-pages':
     'export default globalThis.__tesseraTest.pageModules;',
   'virtual:tessera-adapter':
-    'export function createAdapter() { return globalThis.__tesseraTest.adapter; }',
+    'export function createAdapter() { const { adapter } = globalThis.__tesseraTest; if (adapter instanceof Error) throw adapter; return adapter; }',
   'virtual:tessera-layout':
     'export default globalThis.__tesseraTest.layout ?? null;',
   'virtual:tessera-quiz': 'export default null;',
