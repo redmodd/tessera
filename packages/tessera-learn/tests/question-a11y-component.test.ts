@@ -558,6 +558,18 @@ describe('standalone feedback', () => {
     },
   );
 
+  it('focuses the first control after Try again removes QuestionReview', async () => {
+    const mounted = mountWidget(CustomChoiceUnwrapped, { ownSubmit: true });
+    submitOption(mounted, 0);
+    const retry = mounted.button('Try again');
+    retry.focus();
+    mounted.click(retry);
+
+    await expect
+      .poll(() => document.activeElement)
+      .toBe(mounted.target.querySelector('input'));
+  });
+
   it('shows a neutral result for a question with no correct answer', () => {
     const mounted = mountWidget(CustomChoice, {
       prompt: 'Favourite?',
