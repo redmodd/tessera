@@ -175,10 +175,7 @@ export async function answerGradedQuiz(
 ): Promise<void> {
   const primary = primaryBtn(page);
 
-  await page
-    .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
-    .nth(q1Correct ? 1 : 0)
-    .click();
+  await answerMultipleChoice(page, q1Correct ? 1 : 0);
   await expect(primary).toHaveText('Submit');
   await primary.click();
   await expect(primary).toHaveText('Next Question');
@@ -196,10 +193,7 @@ export async function retryGradedQuizWithQ1Wrong(page: Page): Promise<void> {
 
   await page.locator('.tessera-quiz-btn', { hasText: 'Retry' }).click();
   // An incorrect-only retry locks Q2 and Q3, which were answered right.
-  await page
-    .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
-    .first()
-    .click();
+  await answerMultipleChoice(page, 0);
   await primary.click();
   await expect(primary).toHaveText('Next Question');
   await primary.click();
@@ -214,9 +208,7 @@ export async function retryGradedQuizWithQ1Wrong(page: Page): Promise<void> {
 export async function answerGradedQuizAfterQ1(page: Page): Promise<void> {
   const primary = primaryBtn(page);
 
-  await page
-    .locator('.tessera-quiz-question-wrapper.active input[type="text"]')
-    .fill('blue');
+  await answerFillInTheBlank(page, 'blue');
   await expect(primary).toHaveText('Submit');
   await primary.click();
   await expect(primary).toHaveText('Next Question');

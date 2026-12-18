@@ -10,8 +10,10 @@ import {
   xapiLaunchURL,
 } from './lms-mocks.js';
 import {
+  answerFillInTheBlank,
   answerGradedQuiz,
   answerMatching,
+  answerMultipleChoice,
   clickExitCourse,
   findStatements,
   interactionField,
@@ -70,10 +72,7 @@ test.describe.serial('quiz reporting timing — review and never', () => {
     const primary = primaryBtn(page);
 
     // Q1 — MultipleChoice, "Mercury" is index 1.
-    await page
-      .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
-      .nth(1)
-      .click();
+    await answerMultipleChoice(page, 1);
     await expect(primary).toHaveText(/Next/);
     await page.waitForTimeout(300);
     expect(await interactionWrites(page)).toEqual([]);
@@ -116,16 +115,11 @@ test.describe.serial('quiz reporting timing — review and never', () => {
 
     // Q1 — "7 continents" is index 2. Never mode offers no reveal, so the
     // button stays Next rather than becoming a mid-quiz Submit.
-    await page
-      .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
-      .nth(2)
-      .click();
+    await answerMultipleChoice(page, 2);
     await expect(primary).toHaveText(/Next/);
     await primary.click();
 
-    await page
-      .locator('.tessera-quiz-question-wrapper.active input[type="text"]')
-      .fill('Tokyo');
+    await answerFillInTheBlank(page, 'Tokyo');
 
     await expect(primary).toHaveText('Submit');
     await page.waitForTimeout(300);
@@ -151,16 +145,10 @@ test.describe.serial('quiz reporting timing — review and never', () => {
 
     const primary = primaryBtn(page);
 
-    await page
-      .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
-      .nth(1)
-      .click();
+    await answerMultipleChoice(page, 1);
     await primary.click();
     await primary.click();
-    await page
-      .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
-      .nth(0)
-      .click();
+    await answerMultipleChoice(page, 0);
     await primary.click();
 
     await expect(primary).toHaveText('See Results');
@@ -539,10 +527,7 @@ test.describe.serial('per-page weights in the course rollup', () => {
   test.beforeEach(async ({ page }) => installScorm12Mock(page));
 
   async function answerCheckQuiz(page: Page, optionIndex: number) {
-    await page
-      .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
-      .nth(optionIndex)
-      .click();
+    await answerMultipleChoice(page, optionIndex);
     await primaryBtn(page).click();
   }
 

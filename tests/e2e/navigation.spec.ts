@@ -2,6 +2,7 @@ import { test, expect, type Locator } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {
   answerGradedQuiz,
+  answerMultipleChoice,
   expectAxeClean,
   navigateToPage,
   primaryBtn,
@@ -382,10 +383,7 @@ test.describe('Navigation — Keyboard Shortcuts', () => {
   }) => {
     await navigateToPage(page, 'Graded Assessment');
     const primary = primaryBtn(page);
-    await page
-      .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
-      .nth(1)
-      .click();
+    await answerMultipleChoice(page, 1);
     await primary.click();
     await expect(primary).toHaveText('Next Question');
     await primary.click();

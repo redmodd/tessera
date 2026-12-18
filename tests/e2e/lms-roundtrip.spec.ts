@@ -11,6 +11,7 @@ import {
 import {
   answerGradedQuiz,
   answerGradedQuizAfterQ1,
+  answerMultipleChoice,
   bfcacheRoundTrip,
   clickExitCourse,
   exitCourse,
@@ -322,10 +323,7 @@ test.describe.serial('LMS round-trip — SCORM 1.2', () => {
     await openQuiz(page, 'Graded Assessment');
 
     // Q1: "What is 2 + 2?" → option index 1 ("4")
-    await page
-      .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
-      .nth(1)
-      .click();
+    await answerMultipleChoice(page, 1);
 
     await page.waitForTimeout(300);
     expect(await interactionWrites(page)).toEqual([]);
@@ -1282,10 +1280,7 @@ test.describe.serial('LMS round-trip — xAPI', () => {
 
     await openQuiz(page, 'Graded Assessment');
 
-    await page
-      .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
-      .nth(1)
-      .click();
+    await answerMultipleChoice(page, 1);
 
     const answeredSoFar = () => findStatements(statements, 'answered');
     await page.waitForTimeout(300);
