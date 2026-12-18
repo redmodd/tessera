@@ -215,7 +215,8 @@ export async function mountApp({
 }: {
   config: CourseConfig;
   manifest: Manifest;
-  adapter: BaseAdapter;
+  /** An error is what `createAdapter` throws. */
+  adapter: BaseAdapter | Error;
   loadPage?: () => Promise<unknown>;
   loadLayout?: (() => Promise<{ default: unknown }>) | null;
   buildXAPIClient?: (...args: unknown[]) => Promise<unknown>;

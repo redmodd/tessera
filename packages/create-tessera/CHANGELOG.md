@@ -1,5 +1,14 @@
 # create-tessera
 
+## 0.15.0
+
+### Patch Changes
+
+- 5e01730: - `tsdown` 0.23.7 → 0.23.8
+- 2a75808: Both packages require Node.js 24.2 or later. The `tessera` and `create-tessera` CLIs did nothing on Node 24.0 and 24.1.
+- b8aa864: The scaffolded layout's header counts completed pages, matching the course's completion, and its Next button uses the shared `tessera-btn-primary` style.
+- d3c277c: Tidy internal code in the Vite plugin and the two CLIs. No change for course authors.
+
 ## 0.14.1
 
 ### Patch Changes

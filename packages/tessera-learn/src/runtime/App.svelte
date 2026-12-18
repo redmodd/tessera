@@ -26,7 +26,13 @@
 
   const config = $state(rawConfig);
 
-  const adapter = createAdapter(config, manifest);
+  let launchError = $state(null);
+  let adapter;
+  try {
+    adapter = createAdapter(config, manifest);
+  } catch (err) {
+    launchError = err;
+  }
 
   // ---- State classes ----
   // The Tier-2 auditor appends ?__tessera_audit to unlock navigation so it can
@@ -69,7 +75,6 @@
   let PageComponent = $state(null);
   let pageLoading = $state(true);
   let pageError = $state(null);
-  let launchError = $state(null);
   let retryKey = $state(0);
   // Rendered page index, surfaced on #tessera-app so the auditor can wait for a
   // requested navigation to settle before scanning.
@@ -254,10 +259,9 @@
 
   // ---- Lifecycle ----
   onMount(async () => {
-    const initError = await session.start();
-    if (initError) {
-      console.error('Tessera: adapter init failed', initError);
-      launchError = initError;
+    launchError ??= await session.start();
+    if (launchError) {
+      console.error('Tessera: launch failed', launchError);
       pageLoading = false;
     }
   });

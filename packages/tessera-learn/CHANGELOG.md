@@ -1,5 +1,62 @@
 # tessera-learn
 
+## 0.15.0
+
+### Minor Changes
+
+- e657a96: **Breaking:** the `ctx.manifest` a custom `canAccess` receives no longer has `totalPages`. To upgrade, use `ctx.manifest.pages.length`.
+- bdc7510: `MultipleChoice` marks correct and incorrect options with a check and a cross, and shows the selected option in Windows High Contrast mode. The result line below each question is now text only.
+  
+  **Breaking:** `input` rules in course CSS now restyle `MultipleChoice` radios. Rename `.tessera-mc-radio-custom` → `.tessera-mc-option input`.
+- 21f2a64: A quiz can draw its questions from a bank: `quiz.draw` sets how many each attempt asks, from every question or per named `pool`, and `quiz.shuffle` randomizes their order. A full retry draws again. Leaving or reloading before Submit asks the same questions, and a return visit after it gets them back for review.
+- 66234e3: `RevealModal` renders its trigger as a button, so it opens from the keyboard. **Breaking:** the `trigger` snippet is now the button's content: keep only its text or image, with no `<button>` inside. Screen reader fixes for `Image`, `AccordionItem` and `Sorting`.
+- 6f4c044: Matched pairs in `Matching` stay in line across the two columns. In `Sorting`, the remove button is larger, the "Correct arrangement:" title is a lighter color, and results show the same icons as `MultipleChoice`. Adds the `--tessera-spacing-xs` token (`0.25rem`).
+  
+  **Breaking:** the built-in questions now share some class names, so custom CSS aimed at the old ones stops applying. To upgrade, rename them:
+  
+  - `.tessera-mc-question`, `.tessera-fitb-question`, `.tessera-matching-question`, `.tessera-sorting-question` → `.tessera-question-text`
+  - `.tessera-fitb-correct-answer`, `.tessera-matching-correct-pairs`, `.tessera-sorting-correct-list` → `.tessera-question-answers`
+  - `.tessera-matching-correct-pairs-title`, `.tessera-sorting-correct-title` → `.tessera-question-answers-title`
+  - `.tessera-matching-correct-pair`, `.tessera-sorting-correct-item` → `.tessera-question-answers p:not(.tessera-question-answers-title)`
+  - `.tessera-matching-unmatch`, `.tessera-sorting-remove` → `.tessera-question-remove`
+  
+  To style one question type, put its class first: `.tessera-mc`, `.tessera-fitb`, `.tessera-matching` or `.tessera-sorting`.
+- 0783723: `RevealModal` text is readable on a dark theme. A `<dialog>` in a custom layout is centered, follows the theme and locks page scroll while open as a modal. Previous and Next in the default layout sit at either side of the content. Button sizes and colors are more consistent.
+  
+  **Breaking:** some built-in class names changed, so custom CSS aimed at the old ones stops applying. To upgrade, rename them:
+  
+  - `.tessera-quiz-btn-secondary` → `.tessera-btn-secondary`
+  - `.tessera-error-retry` → `.tessera-error button`
+  - `.tessera-page-nav-btn`, for the exit dialog's buttons → `.tessera-exit-dialog button`
+  - `.tessera-modal-content`, for the modal's corners, shadow or height limit → `.tessera-modal`
+  - `.tessera-sidebar-overlay.visible` → `.tessera-sidebar-overlay`
+- 0de2d35: `tessera export` builds its zip with fflate instead of archiver, so a project installs fewer packages. A failed export keeps the previous zip. A broken symlink in the course's files is left out of the export instead of failing it.
+
+### Patch Changes
+
+- ba57e72: `Carousel` numbers its slides by position and keeps the selected slide when a `CarouselSlide` inside `{#if}` or `{#each}` hides, shows or moves. When the selected slide hides while it has focus, focus moves to the dot of the slide that replaces it.
+- 3979787: - `@sveltejs/vite-plugin-svelte` 7.3.2 → 7.3.3
+- dc4f5d2: - `vite` 8.4.0 → 8.4.1
+- 5e01730: - `playwright` 1.65.1 → 1.65.2
+  - `svelte-check` 4.7.8 → 4.7.9
+  - `svelte` 5.59.2 → 5.60.2
+  - `tsdown` 0.23.7 → 0.23.8
+- 2a75808: Both packages require Node.js 24.2 or later. The `tessera` and `create-tessera` CLIs did nothing on Node 24.0 and 24.1.
+- 10d21f4: In a standalone `FillInTheBlank`, the Enter that confirms input method text (Japanese, Chinese, Korean) no longer submits the question. The next Enter submits.
+- 1add884: A failed launch shows its own screen, which tells the learner to open the course again from where they launched it. The technical message moves into a collapsed "Technical details" section.
+- c76b067: The dev server falls back to `localStorage` when no LMS is found, even when `NODE_ENV` is `production`. Its warning now says what is missing, such as which launch parameters a cmi5 or xAPI course needs. A cmi5 launch now fails with a clear error when the fetch URL returns an empty token or malformed JSON, instead of sending the response text as the credential.
+- 7e2ce8b: Ship the course manifest as plain JSON instead of a base64 string. A page with `weight: Infinity` now counts as weight 1, as its build warning says.
+- a472419: `structuredClone` of `ctx.page`, `ctx.manifest` or `ctx.config` in a `course.runtime.js` `canAccess` no longer throws `DataCloneError`.
+- 5dfadbc: Make `QuizEngine`'s index-based methods private. Widgets and quiz shells use the question handles.
+- 884a6d6: Store validation diagnostics as structured records. The printed output is unchanged.
+- f3249d6: Tidy the built-in component scripts. A long section title in the sidebar no longer squashes its arrow, and its lines align left. Long accordion and section titles keep a gap before the arrow. A long result label no longer squashes its icon.
+- d3c277c: Tidy internal code in the Vite plugin and the two CLIs. No change for course authors.
+- 018712f: Tidy the internal xAPI agent, credential and statement checks. A few of their error messages are worded differently.
+- 0a2d580: The authoring guide notes that `@playwright/test` satisfies the `tessera a11y` audit's `playwright` requirement.
+  
+  The `tessera-learn/plugin` type declarations no longer import the optional `playwright` and `@axe-core/playwright` peers.
+- c0ebd6a: Remove an unused retry-count parameter from the SCORM adapters' internal retry helper.
+
 ## 0.14.1
 
 ### Patch Changes
