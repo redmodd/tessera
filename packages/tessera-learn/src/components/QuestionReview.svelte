@@ -49,13 +49,15 @@
 
   // NVDA in Firefox misreads or drops a focus move made in the same frame as
   // the DOM change, so wait for Firefox's accessibility tree to catch up.
-  // Resolves false if the learner moved focus meanwhile; focus falling to the
-  // body is the pressed button being removed, not the learner.
-  function focusFreeAfterFrame() {
+  // Resolves false if `within` left the page or the learner moved focus
+  // meanwhile; focus falling to the body is the pressed button being removed,
+  // not the learner.
+  function focusFreeAfterFrame(within) {
     const from = document.activeElement;
     return new Promise((resolve) =>
       requestAnimationFrame(() =>
         setTimeout(() => {
+          if (!within.isConnected) return resolve(false);
           const now = document.activeElement;
           resolve(!now || now === from || now === document.body);
         }),
@@ -67,7 +69,7 @@
   function focusOnSubmit(el) {
     const review = untrack(() => inQuiz && q.submitted);
     if (!restored && !review) {
-      focusFreeAfterFrame().then((free) => free && el.focus());
+      focusFreeAfterFrame(el).then((free) => free && el.focus());
     }
     restored = false;
   }
@@ -77,7 +79,7 @@
       '.tessera-question-review',
     ).parentElement;
     q.retry();
-    if (!(await focusFreeAfterFrame()) || !container.isConnected) return;
+    if (!(await focusFreeAfterFrame(container))) return;
     // A hidden, disabled, or inert control ignores focus(); fall through to the next.
     const focused = [...container.querySelectorAll(CONTROL)].some((el) => {
       el.focus();

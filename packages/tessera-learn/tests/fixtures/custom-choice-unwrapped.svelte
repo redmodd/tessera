@@ -1,7 +1,7 @@
 <script>
   import { QuestionReview, useQuestion } from '../../src/index.js';
 
-  let { id, nested = false } = $props();
+  let { id, nested = false, ownSubmit = false } = $props();
   let selected = $state(null);
 
   const q = useQuestion({
@@ -31,6 +31,9 @@
 />
 {#if nested}
   <div><QuestionReview {q} /></div>
+{:else if ownSubmit}
+  <button type="button" onclick={q.submit}>Submit</button>
+  {#if q.feedbackVisible}<QuestionReview {q} />{/if}
 {:else}
   <QuestionReview {q} />
 {/if}
