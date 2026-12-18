@@ -9,8 +9,7 @@
   const isImmediateMode = handle.feedbackMode === 'immediate';
 
   let index = $state(0);
-  let progressEl = $state();
-  let resultsEl = $state();
+  let phaseEl = $state();
   const resultsId = $props.id();
 
   // The button the learner pressed is disabled or gone once the question or
@@ -19,39 +18,41 @@
   async function goTo(i) {
     index = i;
     await tick();
-    const node = handle.state === 'submitted' ? resultsEl : progressEl;
-    node?.removeAttribute('data-tessera-page-focus');
-    node?.focus();
+    phaseEl?.removeAttribute('data-tessera-page-focus');
+    phaseEl?.focus();
   }
 
-  let totalQuestions = $derived(handle.questions.length);
-  let currentQuestion = $derived(handle.questions[index]);
-  let results = $derived(handle.questions.map((q) => q.correct));
-  let correctCount = $derived(results.filter((c) => c).length);
-  let scoredCount = $derived(results.filter((c) => c !== null).length);
-  let attemptPassed = $derived(handle.score >= handle.passingScore);
-  let passed = $derived(handle.bestScore >= handle.passingScore);
-  let bestBeaten = $derived(handle.bestScore > handle.score);
+  const totalQuestions = $derived(handle.questions.length);
+  const currentQuestion = $derived(handle.questions[index]);
+  const results = $derived(handle.questions.map((q) => q.correct));
+  const correctCount = $derived(results.filter((c) => c).length);
+  const scoredCount = $derived(results.filter((c) => c !== null).length);
+  const attemptPassed = $derived(handle.score >= handle.passingScore);
+  const passed = $derived(handle.bestScore >= handle.passingScore);
+  const bestBeaten = $derived(handle.bestScore > handle.score);
 
-  let reviewing = $derived(handle.state === 'reviewing');
-  let isLastQuestion = $derived(index >= totalQuestions - 1);
-  let answered = $derived(currentQuestion?.answerComplete);
-  let needsReveal = $derived(
+  const reviewing = $derived(handle.state === 'reviewing');
+  const isLastQuestion = $derived(index >= totalQuestions - 1);
+  const answered = $derived(currentQuestion?.answerComplete);
+  const needsReveal = $derived(
     isImmediateMode && answered && !currentQuestion.locked,
   );
 
   // One button for every question: replacing it would drop the learner's focus.
-  let forward = $derived.by(() => {
+  const forward = $derived.by(() => {
     if (reviewing) {
       return isLastQuestion
-        ? { label: 'Done', onclick: () => changePhase('exitReview') }
+        ? {
+            label: 'Done',
+            onclick: () => changePhase(() => handle.exitReview()),
+          }
         : { label: 'Next', onclick: () => goTo(index + 1) };
     }
     if (needsReveal) return { label: 'Submit', onclick: revealCurrent };
     if (isLastQuestion) {
       return {
         label: isImmediateMode && answered ? 'See Results' : 'Submit',
-        onclick: () => changePhase('submit'),
+        onclick: () => changePhase(() => handle.submit()),
         disabled: !handle.canSubmit,
       };
     }
@@ -67,8 +68,8 @@
     handle.revealFeedback(currentQuestion);
   }
 
-  function changePhase(action) {
-    handle[action]();
+  function changePhase(change) {
+    change();
     goTo(0);
   }
 </script>
@@ -96,11 +97,7 @@
 
   {#if handle.state !== 'submitted'}
     <div class="tessera-quiz-progress">
-      <h2
-        class="tessera-quiz-progress-text"
-        tabindex="-1"
-        bind:this={progressEl}
-      >
+      <h2 class="tessera-quiz-progress-text" tabindex="-1" bind:this={phaseEl}>
         {reviewing ? 'Review: ' : ''}Question {index + 1} of {totalQuestions}
       </h2>
       {#if !reviewing}
@@ -149,7 +146,7 @@
         role="group"
         aria-labelledby={resultsId}
         tabindex="-1"
-        bind:this={resultsEl}
+        bind:this={phaseEl}
       >
         <div id={resultsId}>
           <h2 class="tessera-quiz-results-title">Quiz Results</h2>
@@ -178,7 +175,7 @@
           <button
             type="button"
             class="tessera-quiz-btn tessera-btn-secondary"
-            onclick={() => changePhase('startReview')}
+            onclick={() => changePhase(() => handle.startReview())}
           >
             Review Answers
           </button>
@@ -187,7 +184,7 @@
           <button
             type="button"
             class="tessera-quiz-btn tessera-btn-primary"
-            onclick={() => changePhase('retry')}
+            onclick={() => changePhase(() => handle.retry())}
           >
             Retry Quiz
           </button>
