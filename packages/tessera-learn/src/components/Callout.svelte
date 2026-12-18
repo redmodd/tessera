@@ -1,4 +1,6 @@
 <script>
+  import Icon from './Icon.svelte';
+
   /**
    * @component Callout
    * Styled box with icon for info, warning, tip, or important messages.
@@ -8,21 +10,23 @@
    */
   let { type = 'info', children } = $props();
 
-  const variants = {
-    info: { icon: 'ℹ️', label: 'Information' },
-    warning: { icon: '⚠️', label: 'Warning' },
-    tip: { icon: '💡', label: 'Tip' },
-    important: { icon: '❗', label: 'Important' },
+  const labels = {
+    info: 'Information',
+    warning: 'Warning',
+    tip: 'Tip',
+    important: 'Important',
   };
-  const variant = $derived(variants[type]);
+  const label = $derived(labels[type]);
 </script>
 
 <div
   class="tessera-callout tessera-callout-{type}"
   role="note"
-  aria-label={variant?.label}
+  aria-label={label}
 >
-  <span class="tessera-callout-icon" aria-hidden="true">{variant?.icon}</span>
+  {#if label}
+    <span class="tessera-callout-icon"><Icon name={type} size={20} /></span>
+  {/if}
   <div class="tessera-callout-content">
     {@render children?.()}
   </div>
@@ -31,7 +35,7 @@
 <style>
   @layer tessera {
     .tessera-callout {
-      --callout-color: var(--tessera-primary);
+      --callout-color: var(--tessera-primary-on-bg, var(--tessera-primary));
       display: flex;
       gap: var(--tessera-spacing-md);
       padding: var(--tessera-spacing-md) var(--tessera-spacing-lg);
@@ -48,8 +52,10 @@
 
     .tessera-callout-icon {
       flex-shrink: 0;
-      font-size: 1.25rem;
-      line-height: 1.6;
+      display: flex;
+      align-items: center;
+      height: 1lh;
+      color: var(--callout-color);
     }
 
     .tessera-callout-content {

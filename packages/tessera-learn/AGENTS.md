@@ -552,7 +552,7 @@ Add `.css` files to `styles/`. Framework CSS sits in the `tessera` cascade layer
 | `--tessera-error`                              | `#b91c1c`                             |
 | `--tessera-success-bg` / `--tessera-error-bg`  | the color at 8% over transparent      |
 | `--tessera-success-border` / `-error-border`   | the color at 25% over transparent     |
-| `--tessera-warning`                            | `#d97706`                             |
+| `--tessera-warning`                            | `#b45309`                             |
 | `--tessera-font-family`                        | `'Inter', system-ui, sans-serif`      |
 | `--tessera-font-size-base`                     | `1rem`                                |
 | `--tessera-line-height`                        | `1.6`                                 |
@@ -579,7 +579,7 @@ Feedback text and the quiz score label render in `--tessera-success` / `--tesser
 
 The `--tessera-primary-bg`, `-hover` and `-on-bg-strong` shades and the success and error tints mix from the `:root` values of the color tokens, so set color tokens on `:root` for them to follow. The properties with a hex default above take a color only: any other value, a gradient included, falls back to that default.
 
-**Light primary colors.** Filled buttons put `--tessera-on-primary` text on the primary, and darken to `--tessera-primary-hover` on hover. Links, outlined buttons, hints and selection indicators (selected borders, the radio dot, the progress bar) use `--tessera-primary-on-bg` on `--tessera-bg` and `--tessera-bg-secondary`. It's unset so it follows a `--tessera-primary` set on any element: in your own CSS, write `var(--tessera-primary-on-bg, var(--tessera-primary))`. Both defaults need a dark primary, so for a light one (yellow, orange, pale teal) set both to colors with 4.5:1 contrast, `-on-bg` against both backgrounds. Darkening can push the hover fill under 4.5:1 with dark `--tessera-on-primary` text (orange does), so set `--tessera-primary-hover` to a fill that holds it. Run `tessera a11y` to check text as rendered. It doesn't check hover states, so check the button hover fill yourself.
+**Light primary colors.** Filled buttons put `--tessera-on-primary` text on the primary, and darken to `--tessera-primary-hover` on hover. Links, outlined buttons, hints, info callouts and selection indicators (selected borders, the radio dot, the progress bar) use `--tessera-primary-on-bg` on `--tessera-bg` and `--tessera-bg-secondary`. It's unset so it follows a `--tessera-primary` set on any element: in your own CSS, write `var(--tessera-primary-on-bg, var(--tessera-primary))`. Both defaults need a dark primary, so for a light one (yellow, orange, pale teal) set both to colors with 4.5:1 contrast, `-on-bg` against both backgrounds. Darkening can push the hover fill under 4.5:1 with dark `--tessera-on-primary` text (orange does), so set `--tessera-primary-hover` to a fill that holds it. Run `tessera a11y` to check text as rendered. It doesn't check hover states, so check the button hover fill yourself.
 
 ```css
 :root {
@@ -589,7 +589,7 @@ The `--tessera-primary-bg`, `-hover` and `-on-bg-strong` shades and the success 
 }
 ```
 
-**Dark themes.** Set `color-scheme: dark` with the color tokens, or scrollbars and your own `<input>`, `<select>` and `<textarea>` stay light and show `--tessera-text` on a white field. Lighten `--tessera-primary-on-bg`, `--tessera-success` and `--tessera-error` to keep 4.5:1 on the dark background.
+**Dark themes.** Set `color-scheme: dark` with the color tokens, or scrollbars and your own `<input>`, `<select>` and `<textarea>` stay light and show `--tessera-text` on a white field. Lighten `--tessera-primary-on-bg`, `--tessera-success`, `--tessera-error` and `--tessera-warning` to keep 4.5:1 on the dark background.
 
 ```css
 :root {
@@ -602,6 +602,7 @@ The `--tessera-primary-bg`, `-hover` and `-on-bg-strong` shades and the success 
   --tessera-primary-on-bg: #93c5fd;
   --tessera-success: #4ade80;
   --tessera-error: #f87171;
+  --tessera-warning: #fbbf24;
 }
 ```
 

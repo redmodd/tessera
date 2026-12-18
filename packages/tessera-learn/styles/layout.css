@@ -154,21 +154,21 @@
     );
   }
 
+  /* Dims the title, not the row, so the lock keeps its contrast. */
   .tessera-nav-page[aria-disabled='true'] {
-    opacity: 0.45;
+    color: color-mix(in srgb, var(--tessera-text-light) 45%, transparent);
     cursor: not-allowed;
   }
 
   .tessera-nav-page[aria-disabled='true']:hover {
     background-color: transparent;
-    color: var(--tessera-text-light);
   }
 
   .tessera-nav-lock-icon {
     display: inline-block;
-    vertical-align: -1px;
+    vertical-align: -3px;
     margin-right: 4px;
-    opacity: 0.6;
+    color: var(--tessera-text-light);
   }
 
   /* ---- Skip Link ---- */
@@ -398,6 +398,10 @@
   }
 
   .tessera-page-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--tessera-spacing-xs);
     color: var(--tessera-primary-on-bg, var(--tessera-primary));
     background: none;
     border: 1px solid var(--tessera-primary-on-bg, var(--tessera-primary));
@@ -436,8 +440,6 @@
     min-width: 24px;
     min-height: 24px;
     margin-left: auto;
-    font-size: 1.25rem;
-    line-height: 1;
     color: var(--tessera-text-light);
     background: none;
     border: none;

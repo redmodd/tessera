@@ -11,6 +11,7 @@
   import { questionOptions } from './question.js';
   import QuestionShell from './QuestionShell.svelte';
   import QuestionReview from './QuestionReview.svelte';
+  import Icon from './Icon.svelte';
 
   /**
    * @type {import('./question.js').QuestionProps & {
@@ -225,7 +226,7 @@
             <span class="tessera-sr-only">{detail}</span>
           {/if}
           {#if matched && !q.locked}
-            <span class="tessera-question-remove" aria-hidden="true">×</span>
+            <span class="tessera-question-remove"><Icon name="cross" /></span>
           {/if}
         </button>
       {/each}

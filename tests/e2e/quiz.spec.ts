@@ -5,8 +5,8 @@ import {
   answerMatching,
   answerMultipleChoice,
   completePracticeQuiz,
-  expectAAText,
   expectAxeClean,
+  expectContrast,
   navigateToPage,
   primaryBtn,
   readSavedState,
@@ -542,7 +542,7 @@ test.describe('Quiz — Accessibility', () => {
     await answerMultipleChoice(page, 0);
     await btn.click();
     await expect(btn).toHaveText('Next Question');
-    await expectAAText(activeQ.locator('.tessera-mc-feedback'));
+    await expectContrast(activeQ.locator('.tessera-mc-feedback'));
     await btn.click();
 
     await answerFillInTheBlank(page, 'red');
@@ -558,7 +558,7 @@ test.describe('Quiz — Accessibility', () => {
     await btn.click();
     await expect(activeQ.locator('.tessera-question-review')).toBeVisible();
     await audit('.tessera-question-review');
-    await expectAAText(activeQ.locator('.tessera-matching-badge'));
+    await expectContrast(activeQ.locator('.tessera-matching-badge'));
   });
 
   test('Tab reaches Submit, then the feedback leads to Next Question', async ({

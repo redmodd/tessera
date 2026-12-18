@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { waitForTesseraContent } from './helpers.js';
+import { expectContrast, waitForTesseraContent } from './helpers.js';
 
 test.describe('Navigation — Sequential Mode', () => {
   test.beforeEach(async ({ page }) => {
@@ -20,6 +20,7 @@ test.describe('Navigation — Sequential Mode', () => {
       hasText: 'Page Three',
     });
     await expect(pageThree).toHaveAttribute('aria-disabled', 'true');
+    await expectContrast(pageThree.locator('svg'), 3);
   });
 
   test('clicking a locked page does not navigate', async ({ page }) => {
