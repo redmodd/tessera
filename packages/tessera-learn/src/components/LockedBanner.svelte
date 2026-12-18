@@ -1,9 +1,9 @@
 <script>
-  import ResultIcon from './ResultIcon.svelte';
+  import Icon from './Icon.svelte';
 </script>
 
 <div class="tessera-quiz-locked-banner">
-  <ResultIcon kind="correct" />
+  <Icon name="check" />
   You already got this one right. Click Next to continue.
 </div>
 

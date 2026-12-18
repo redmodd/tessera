@@ -5,6 +5,7 @@
     useNavigation,
     useProgress,
   } from '../runtime/hooks.svelte.js';
+  import Icon from './Icon.svelte';
   import Sidebar from './Sidebar.svelte';
 
   let { page } = $props();
@@ -206,7 +207,8 @@
         disabled={!nav.canGoPrev}
         onclick={() => nav.prev()}
       >
-        ← Previous
+        <Icon name="arrowLeft" />
+        Previous
       </button>
       <button
         class="tessera-page-nav-btn"
@@ -215,7 +217,8 @@
         onpointerenter={() => nav.prefetch(nav.currentPageIndex + 1)}
         onfocusin={() => nav.prefetch(nav.currentPageIndex + 1)}
       >
-        Next →
+        Next
+        <Icon name="arrowRight" />
       </button>
     </div>
   </main>

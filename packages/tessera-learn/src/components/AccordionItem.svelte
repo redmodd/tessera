@@ -7,7 +7,7 @@
    * @prop {import('svelte').Snippet} [children] - Panel content
    */
   import { getAccordionContext } from './Accordion.svelte';
-  import Chevron from './Chevron.svelte';
+  import Icon from './Icon.svelte';
 
   let { title, children } = $props();
   const id = $props.id();
@@ -28,7 +28,7 @@
     onclick={() => accordion.toggle(id)}
   >
     <span class="tessera-accordion-trigger-text">{title}</span>
-    <Chevron />
+    <Icon name="chevron" />
   </button>
 
   <div

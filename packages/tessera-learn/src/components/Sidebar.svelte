@@ -1,7 +1,7 @@
 <script>
   import { SvelteSet } from 'svelte/reactivity';
   import { useCourse, useNavigation } from '../runtime/hooks.svelte.js';
-  import Chevron from './Chevron.svelte';
+  import Icon from './Icon.svelte';
 
   /** @type {{ onclose?: () => void }} */
   let { onclose } = $props();
@@ -37,7 +37,7 @@
         aria-expanded={!collapsedSections.has(section.slug)}
       >
         <span>{section.title}</span>
-        <Chevron />
+        <Icon name="chevron" />
       </button>
 
       {#if !collapsedSections.has(section.slug)}
@@ -58,18 +58,7 @@
               onfocusin={() => nav.prefetch(page.index)}
             >
               {#if locked}
-                <svg
-                  class="tessera-nav-lock-icon"
-                  viewBox="0 0 16 16"
-                  fill="currentColor"
-                  aria-hidden="true"
-                  width="12"
-                  height="12"
-                >
-                  <path
-                    d="M8 1a4 4 0 0 0-4 4v2H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-1V5a4 4 0 0 0-4-4zm-2 4a2 2 0 1 1 4 0v2H6V5z"
-                  />
-                </svg>
+                <span class="tessera-nav-lock-icon"><Icon name="lock" /></span>
               {/if}
               {page.title}
             </button>

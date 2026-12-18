@@ -58,7 +58,7 @@
   @property --tessera-warning {
     syntax: '<color>';
     inherits: true;
-    initial-value: #d97706;
+    initial-value: #b45309;
   }
 
   :root {

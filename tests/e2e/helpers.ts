@@ -319,6 +319,15 @@ export async function expectAxeClean(axe: AxeBuilder): Promise<void> {
  * which is where locked quiz answers and their feedback render.
  */
 export async function expectAAText(elements: Locator): Promise<void> {
+  await expectContrast(elements, 4.5);
+}
+
+/** `expectAAText` for `currentColor` icons, which need 3:1. axe skips them. */
+export async function expectAAIcons(elements: Locator): Promise<void> {
+  await expectContrast(elements, 3);
+}
+
+async function expectContrast(elements: Locator, min: number): Promise<void> {
   const results = await elements.evaluateAll(async (nodes) => {
     // Feedback states fade their backgrounds in; read the settled colors.
     await Promise.all(
@@ -363,5 +372,5 @@ export async function expectAAText(elements: Locator): Promise<void> {
     });
   });
   expect(results.length).toBeGreaterThan(0);
-  expect(results.filter((r) => r.ratio < 4.5 || r.opacity < 1)).toEqual([]);
+  expect(results.filter((r) => r.ratio < min || r.opacity < 1)).toEqual([]);
 }

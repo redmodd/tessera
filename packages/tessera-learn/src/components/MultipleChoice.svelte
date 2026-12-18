@@ -4,7 +4,7 @@
   import { questionOptions } from './question.js';
   import QuestionShell from './QuestionShell.svelte';
   import QuestionReview from './QuestionReview.svelte';
-  import ResultIcon from './ResultIcon.svelte';
+  import Icon from './Icon.svelte';
 
   /**
    * @type {import('./question.js').QuestionProps & {
@@ -95,7 +95,7 @@
         <span class="tessera-mc-option-text">{option}</span>
         {#if stateClass}
           <span class="tessera-mc-option-icon">
-            <ResultIcon kind={stateClass} />
+            <Icon name={stateClass === 'correct' ? 'check' : 'cross'} />
           </span>
           <span class="tessera-sr-only">({stateClass})</span>
         {/if}

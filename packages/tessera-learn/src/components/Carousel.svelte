@@ -14,6 +14,7 @@
    * @prop {import('svelte').Snippet} [children] - CarouselSlide children
    */
   import { rovingIndex } from './util.js';
+  import Icon from './Icon.svelte';
 
   let { children } = $props();
   const id = $props.id();
@@ -152,7 +153,7 @@
     aria-disabled={currentSlide === 0}
     aria-label="Previous slide"
   >
-    ‹
+    <Icon name="chevron" />
   </button>
   <button
     class="tessera-carousel-arrow tessera-carousel-next"
@@ -160,7 +161,7 @@
     aria-disabled={currentSlide >= totalSlides - 1}
     aria-label="Next slide"
   >
-    ›
+    <Icon name="chevron" />
   </button>
 
   <div class="tessera-carousel-viewport" bind:this={viewport}>
@@ -213,8 +214,16 @@
       grid-area: 1 / 1;
     }
 
+    .tessera-carousel-prev :global(svg) {
+      transform: rotate(90deg);
+    }
+
     .tessera-carousel-next {
       grid-area: 1 / 3;
+    }
+
+    .tessera-carousel-next :global(svg) {
+      transform: rotate(-90deg);
     }
 
     .tessera-carousel-viewport {
@@ -230,10 +239,10 @@
     }
 
     .tessera-carousel-arrow {
+      display: grid;
+      place-items: center;
       width: 36px;
       height: 36px;
-      font-size: 1.5rem;
-      line-height: 1;
       color: var(--tessera-text);
       background: var(--tessera-bg);
       border: 1px solid var(--tessera-border);

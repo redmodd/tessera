@@ -25,14 +25,40 @@
       disabled={!nav.canGoPrev}
       onclick={() => nav.prev()}
     >
-      ← Previous
+      <svg
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        width="16"
+        height="16"
+        aria-hidden="true"
+      >
+        <path d="M13 8H3M7 4L3 8l4 4" />
+      </svg>
+      Previous
     </button>
     <button
       class="tessera-btn-primary"
       disabled={!nav.canGoNext}
       onclick={() => nav.next()}
     >
-      Next →
+      Next
+      <svg
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        width="16"
+        height="16"
+        aria-hidden="true"
+      >
+        <path d="M3 8h10M9 4l4 4-4 4" />
+      </svg>
     </button>
   </footer>
 </div>
@@ -81,5 +107,15 @@
     gap: var(--tessera-spacing-md);
     padding: var(--tessera-spacing-md) var(--tessera-spacing-xl);
     border-top: 1px solid var(--tessera-border);
+  }
+
+  footer button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tessera-spacing-xs);
+  }
+
+  footer svg {
+    flex: none;
   }
 </style>

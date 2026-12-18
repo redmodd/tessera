@@ -6,7 +6,7 @@
   import { questionOptions } from './question.js';
   import QuestionShell from './QuestionShell.svelte';
   import QuestionReview from './QuestionReview.svelte';
-  import ResultIcon from './ResultIcon.svelte';
+  import Icon from './Icon.svelte';
 
   /**
    * @type {import('./question.js').QuestionProps & {
@@ -231,11 +231,11 @@
                     aria-label="Return '{items[itemIdx]}' to deck"
                     onclick={() => returnCard(itemIdx)}
                   >
-                    ×
+                    <Icon name="cross" />
                   </button>
                 {:else if result}
                   <span class="tessera-sorting-item-icon {result}">
-                    <ResultIcon kind={result} />
+                    <Icon name={result === 'correct' ? 'check' : 'cross'} />
                   </span>
                   <span class="tessera-sr-only">({result})</span>
                 {/if}

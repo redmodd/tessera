@@ -152,6 +152,13 @@ test.describe('Navigation — Free Mode', () => {
     await navigateToPage(page, 'Welcome');
   });
 
+  test('prev and next are named without their arrows', async ({ page }) => {
+    for (const name of ['Previous', 'Next'])
+      await expect(
+        page.getByRole('button', { name, exact: true }),
+      ).toBeVisible();
+  });
+
   test('prev button is disabled on first page', async ({ page }) => {
     const prevBtn = page.locator('.tessera-page-nav-btn', {
       hasText: 'Previous',

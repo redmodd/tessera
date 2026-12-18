@@ -1,4 +1,6 @@
 <script>
+  import Icon from './Icon.svelte';
+
   /**
    * @component RevealModal
    * Modal overlay triggered by user-defined trigger snippet.
@@ -46,7 +48,7 @@
       onclick={() => dialog.close()}
       aria-label="Close modal"
     >
-      ✕
+      <Icon name="cross" />
     </button>
   </div>
 </dialog>
@@ -82,11 +84,12 @@
       position: absolute;
       top: var(--tessera-spacing-md);
       right: var(--tessera-spacing-md);
+      display: grid;
+      place-items: center;
       width: 32px;
       height: 32px;
       background: none;
       border: none;
-      font-size: 1.125rem;
       color: var(--tessera-text-light);
       cursor: pointer;
       border-radius: 6px;
