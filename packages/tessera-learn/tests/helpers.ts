@@ -209,15 +209,14 @@ export async function mountApp({
   config,
   manifest,
   adapter,
-  createAdapter = () => adapter,
   loadPage = () => import('./fixtures/app-page.svelte'),
   loadLayout,
   buildXAPIClient,
 }: {
   config: CourseConfig;
   manifest: Manifest;
-  adapter?: BaseAdapter;
-  createAdapter?: () => BaseAdapter | undefined;
+  /** An error is what `createAdapter` throws. */
+  adapter: BaseAdapter | Error;
   loadPage?: () => Promise<unknown>;
   loadLayout?: (() => Promise<{ default: unknown }>) | null;
   buildXAPIClient?: (...args: unknown[]) => Promise<unknown>;
@@ -230,7 +229,7 @@ export async function mountApp({
   vi.stubGlobal('__tesseraTest', {
     config,
     manifest,
-    createAdapter,
+    adapter,
     pageModules: Object.fromEntries(
       manifest.pages.map((p) => [p.importPath, loadPage]),
     ),

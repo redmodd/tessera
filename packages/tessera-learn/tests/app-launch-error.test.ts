@@ -13,30 +13,21 @@ describe('a failed launch', () => {
   it.each([
     [
       'adapter init rejects',
-      {
-        adapter: stubAdapter({
-          init: async () => {
-            throw error;
-          },
-        }),
-      },
-    ],
-    [
-      'no LMS is found',
-      {
-        createAdapter: () => {
+      stubAdapter({
+        init: async () => {
           throw error;
         },
-      },
+      }),
     ],
+    ['no LMS is found', error],
   ])(
     'replaces the course with the launch error and logs it when %s',
-    async (_when, launch) => {
+    async (_when, adapter) => {
       const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
       await mountApp({
         config: createConfig(),
         manifest: createManifest(1),
-        ...launch,
+        adapter,
       });
 
       await vi.waitFor(() =>
