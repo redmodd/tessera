@@ -88,16 +88,18 @@ test.describe('Export — LMS packages', () => {
     { standard: 'cmi5', name: 'cmi5', port: 5198 },
     { standard: 'xapi', name: 'xAPI 1.0.3', port: 5199 },
   ] as const) {
-    test(`${name} build opened outside an LMS fails with an error`, async ({
+    test(`${name} build opened outside an LMS shows the launch error`, async ({
       page,
     }) => {
       const url = `http://localhost:${port}`;
       const preview = startPreview('free', standard, port);
       try {
         await waitForServer(page, url);
-        const pageError = page.waitForEvent('pageerror');
         await page.goto(url);
-        expect((await pageError).message).toContain(
+        await expect(page.getByRole('alert')).toContainText(
+          'open the course again from where you launched it',
+        );
+        await expect(page.locator('details')).toContainText(
           `this course is configured for ${name} but`,
         );
         await expect(page.locator('.tessera-content')).toHaveCount(0);
