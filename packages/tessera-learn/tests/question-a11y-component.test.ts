@@ -689,6 +689,11 @@ describe('standalone feedback', () => {
 });
 
 describe('custom widget in a quiz', () => {
+  const firstOption = (target: HTMLElement) =>
+    target.querySelector<HTMLElement>(
+      '.tessera-quiz-question-wrapper.active input',
+    )!;
+
   it('moves focus to the immediate-feedback result', async () => {
     const { target, button, click } = mountWidget(
       CustomChoiceQuiz,
@@ -709,33 +714,54 @@ describe('custom widget in a quiz', () => {
     );
   });
 
+  it('keeps focus on the pressed button when the last question shows its result', () => {
+    const { target, button, click } = mountWidget(
+      CustomChoiceQuiz,
+      {},
+      { feedbackMode: 'immediate' },
+    );
+    flushSync();
+    click(firstOption(target));
+    click(button('Submit'));
+    click(button('Next Question'));
+    click(firstOption(target));
+    const submit = button('Submit');
+    submit.focus();
+    click(submit);
+
+    expect(document.activeElement).toBe(button('See Results'));
+  });
+
   const textIn = (target: HTMLElement, selector: string) =>
     [...target.querySelectorAll(selector)].map((el) =>
       (el.textContent ?? '').replace(/\s+/g, ' ').trim(),
     );
 
-  function submitBoth(correct: (number | undefined)[]) {
-    const { target, button, click } = mountWidget(
-      CustomChoiceQuiz,
-      { correct },
-      {},
-    );
+  function submitBoth(correct: (number | undefined)[], quiz: QuizConfig = {}) {
+    const mounted = mountWidget(CustomChoiceQuiz, { correct }, quiz);
+    const { target, button, click } = mounted;
     flushSync();
-    const pickFirst = () =>
-      click(
-        target.querySelector(
-          '.tessera-quiz-question-wrapper.active input',
-        ) as HTMLElement,
-      );
-    pickFirst();
+    click(firstOption(target));
     click(button('Next'));
-    pickFirst();
+    click(firstOption(target));
     click(button('Submit'));
-    return target;
+    return mounted;
   }
 
+  it('starts the review and the next attempt at the first question', () => {
+    const { target, button, click } = submitBoth([1, 0], { maxAttempts: 2 });
+    const progress = () => textIn(target, '.tessera-quiz-progress-text');
+    click(button('Review Answers'));
+    expect(progress()).toEqual(['Review: Question 1 of 2']);
+    click(button('Next'));
+    expect(progress()).toEqual(['Review: Question 2 of 2']);
+    click(button('Done'));
+    click(button('Retry Quiz'));
+    expect(progress()).toEqual(['Question 1 of 2']);
+  });
+
   it('counts only questions with a correct answer in the results', () => {
-    const target = submitBoth([1, undefined]);
+    const { target } = submitBoth([1, undefined]);
     expect(textIn(target, '.tessera-quiz-score-value')).toEqual(['0%']);
     expect(textIn(target, '.tessera-quiz-results-detail')).toEqual([
       'You answered 0 of 1 question correctly.',
@@ -743,7 +769,7 @@ describe('custom widget in a quiz', () => {
   });
 
   it('shows no score when no question has a correct answer', () => {
-    const target = submitBoth([undefined, undefined]);
+    const { target } = submitBoth([undefined, undefined]);
     expect(textIn(target, '.tessera-quiz-score')).toEqual([]);
     expect(textIn(target, '.tessera-quiz-results-detail')).toEqual([
       'Your answers have been submitted.',

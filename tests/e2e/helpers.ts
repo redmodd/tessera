@@ -173,50 +173,42 @@ export async function answerGradedQuiz(
   page: Page,
   { q1Correct = true } = {},
 ): Promise<void> {
-  const primary = page.locator('.tessera-quiz-nav .tessera-btn-primary');
+  const primary = primaryBtn(page);
 
-  await page
-    .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
-    .nth(q1Correct ? 1 : 0)
-    .click();
+  await answerMultipleChoice(page, q1Correct ? 1 : 0);
   await expect(primary).toHaveText('Submit');
   await primary.click();
   await expect(primary).toHaveText('Next Question');
   await primary.click();
 
   await answerGradedQuizAfterQ1(page);
-  await page.locator('.tessera-quiz-btn-submit').click();
+  await primary.click();
   await expect(page.locator('.tessera-quiz-results')).toBeVisible();
 }
 
 /** Retry the `free` graded quiz, answering Q1 wrong again. */
 export async function retryGradedQuizWithQ1Wrong(page: Page): Promise<void> {
-  const primary = page.locator('.tessera-quiz-nav .tessera-btn-primary');
-  const progress = page.locator('.tessera-quiz-progress-desktop').first();
+  const primary = primaryBtn(page);
+  const progress = page.locator('.tessera-quiz-progress-text');
 
   await page.locator('.tessera-quiz-btn', { hasText: 'Retry' }).click();
   // An incorrect-only retry locks Q2 and Q3, which were answered right.
-  await page
-    .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
-    .first()
-    .click();
+  await answerMultipleChoice(page, 0);
   await primary.click();
   await expect(primary).toHaveText('Next Question');
   await primary.click();
   await expect(progress).toContainText('Question 2 of 3');
   await primary.click();
   await expect(progress).toContainText('Question 3 of 3');
-  await page.locator('.tessera-quiz-btn-submit').click();
+  await primary.click();
   await expect(page.locator('.tessera-quiz-results')).toBeVisible();
 }
 
-/** Answer Q2 and Q3 of the `free` graded quiz correctly, stopping once the final Submit is visible. */
+/** Answer Q2 and Q3 of the `free` graded quiz correctly, stopping once See Results is visible. */
 export async function answerGradedQuizAfterQ1(page: Page): Promise<void> {
-  const primary = page.locator('.tessera-quiz-nav .tessera-btn-primary');
+  const primary = primaryBtn(page);
 
-  await page
-    .locator('.tessera-quiz-question-wrapper.active input[type="text"]')
-    .fill('blue');
+  await answerFillInTheBlank(page, 'blue');
   await expect(primary).toHaveText('Submit');
   await primary.click();
   await expect(primary).toHaveText('Next Question');
@@ -226,7 +218,7 @@ export async function answerGradedQuizAfterQ1(page: Page): Promise<void> {
   await expect(primary).toHaveText('Submit');
   await primary.click();
 
-  await expect(page.locator('.tessera-quiz-btn-submit')).toBeVisible();
+  await expect(primary).toHaveText('See Results');
 }
 
 export const primaryBtn = (page: Page) =>
@@ -256,7 +248,7 @@ export async function completePracticeQuiz(
   page: Page,
   { mc, fill }: { mc: number; fill: string },
 ): Promise<void> {
-  const progress = page.locator('.tessera-quiz-progress-desktop').first();
+  const progress = page.locator('.tessera-quiz-progress-text');
 
   await expect(progress).toContainText('Question 1 of 2');
   await answerMultipleChoice(page, mc);
@@ -265,7 +257,7 @@ export async function completePracticeQuiz(
   await expect(progress).toContainText('Question 2 of 2');
   await answerFillInTheBlank(page, fill);
 
-  await page.locator('.tessera-quiz-btn-submit').click();
+  await primaryBtn(page).click();
   await expect(page.locator('.tessera-quiz-results')).toBeVisible();
 }
 

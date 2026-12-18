@@ -10,14 +10,17 @@ import {
   xapiLaunchURL,
 } from './lms-mocks.js';
 import {
+  answerFillInTheBlank,
   answerGradedQuiz,
   answerMatching,
+  answerMultipleChoice,
   clickExitCourse,
   findStatements,
   interactionField,
   interactionWrites,
   navigateToPage,
   openQuiz,
+  primaryBtn,
   reportedQuestionCount,
   retryGradedQuizWithQ1Wrong,
   scormData,
@@ -66,13 +69,10 @@ test.describe.serial('quiz reporting timing — review and never', () => {
   }) => {
     await launchQuiz(page, BASE, 'Review Timing Quiz');
 
-    const primary = page.locator('.tessera-quiz-nav .tessera-btn-primary');
+    const primary = primaryBtn(page);
 
     // Q1 — MultipleChoice, "Mercury" is index 1.
-    await page
-      .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
-      .nth(1)
-      .click();
+    await answerMultipleChoice(page, 1);
     await expect(primary).toHaveText(/Next/);
     await page.waitForTimeout(300);
     expect(await interactionWrites(page)).toEqual([]);
@@ -93,12 +93,11 @@ test.describe.serial('quiz reporting timing — review and never', () => {
     // a reveal, and must not report anything on its own.
     await answerMatching(page, { '1': 'One', '2': 'Two', '3': 'Three' });
 
-    const submit = page.locator('.tessera-quiz-btn-submit');
-    await submit.waitFor({ state: 'visible', timeout: 5000 });
+    await expect(primary).toHaveText('Submit');
     await page.waitForTimeout(300);
     expect(await interactionWrites(page)).toEqual([]);
 
-    await submit.click();
+    await primary.click();
     await page.waitForSelector('.tessera-quiz-results', { timeout: 5000 });
 
     // One index per question, all of them written by the single Submit.
@@ -112,27 +111,21 @@ test.describe.serial('quiz reporting timing — review and never', () => {
   }) => {
     await launchQuiz(page, BASE, 'Never Timing Quiz');
 
-    const primary = page.locator('.tessera-quiz-nav .tessera-btn-primary');
+    const primary = primaryBtn(page);
 
     // Q1 — "7 continents" is index 2. Never mode offers no reveal, so the
     // button stays Next rather than becoming a mid-quiz Submit.
-    await page
-      .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
-      .nth(2)
-      .click();
+    await answerMultipleChoice(page, 2);
     await expect(primary).toHaveText(/Next/);
     await primary.click();
 
-    await page
-      .locator('.tessera-quiz-question-wrapper.active input[type="text"]')
-      .fill('Tokyo');
+    await answerFillInTheBlank(page, 'Tokyo');
 
-    const submit = page.locator('.tessera-quiz-btn-submit');
-    await submit.waitFor({ state: 'visible', timeout: 5000 });
+    await expect(primary).toHaveText('Submit');
     await page.waitForTimeout(300);
     expect(await interactionWrites(page)).toEqual([]);
 
-    await submit.click();
+    await primary.click();
     await page.waitForSelector('.tessera-quiz-results', { timeout: 5000 });
 
     await expect
@@ -150,23 +143,16 @@ test.describe.serial('quiz reporting timing — review and never', () => {
     // white-screens the page instead of rendering it.
     await expect(page.locator('.tessera-quiz-question-wrapper')).toHaveCount(2);
 
-    const primary = page.locator('.tessera-quiz-nav .tessera-btn-primary');
+    const primary = primaryBtn(page);
 
-    await page
-      .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
-      .nth(1)
-      .click();
+    await answerMultipleChoice(page, 1);
     await primary.click();
     await primary.click();
-    await page
-      .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
-      .nth(0)
-      .click();
+    await answerMultipleChoice(page, 0);
     await primary.click();
 
-    const submit = page.locator('.tessera-quiz-btn-submit');
-    await submit.waitFor({ state: 'visible', timeout: 5000 });
-    await submit.click();
+    await expect(primary).toHaveText('See Results');
+    await primary.click();
     await page.waitForSelector('.tessera-quiz-results', { timeout: 5000 });
 
     // Second registration is renamed, so the two answers land in their own
@@ -292,7 +278,7 @@ for (const mode of BANK_MODES) {
       await openQuiz(page, 'Bank Quiz');
       const heading = page.locator('.tessera-content h1');
       const active = page.locator('.tessera-quiz-question-wrapper.active');
-      const primary = page.locator('.tessera-quiz-nav .tessera-btn-primary');
+      const primary = primaryBtn(page);
       const idOf = (text: string) => `bank_${text.match(/\d/)?.[0] ?? 'intro'}`;
       const drawn = () =>
         page
@@ -541,11 +527,8 @@ test.describe.serial('per-page weights in the course rollup', () => {
   test.beforeEach(async ({ page }) => installScorm12Mock(page));
 
   async function answerCheckQuiz(page: Page, optionIndex: number) {
-    await page
-      .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
-      .nth(optionIndex)
-      .click();
-    await page.locator('.tessera-quiz-btn-submit').click();
+    await answerMultipleChoice(page, optionIndex);
+    await primaryBtn(page).click();
   }
 
   async function courseScore(page: Page) {

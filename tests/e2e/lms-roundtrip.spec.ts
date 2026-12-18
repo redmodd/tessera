@@ -11,6 +11,7 @@ import {
 import {
   answerGradedQuiz,
   answerGradedQuizAfterQ1,
+  answerMultipleChoice,
   bfcacheRoundTrip,
   clickExitCourse,
   exitCourse,
@@ -21,6 +22,7 @@ import {
   interactionWrites,
   navigateToPage,
   openQuiz,
+  primaryBtn,
   reportedQuestionCount,
   retryGradedQuizWithQ1Wrong,
   scormData,
@@ -321,15 +323,12 @@ test.describe.serial('LMS round-trip — SCORM 1.2', () => {
     await openQuiz(page, 'Graded Assessment');
 
     // Q1: "What is 2 + 2?" → option index 1 ("4")
-    await page
-      .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
-      .nth(1)
-      .click();
+    await answerMultipleChoice(page, 1);
 
     await page.waitForTimeout(300);
     expect(await interactionWrites(page)).toEqual([]);
 
-    const primary = page.locator('.tessera-quiz-nav .tessera-btn-primary');
+    const primary = primaryBtn(page);
     await primary.click(); // immediate feedback
     await expect
       .poll(() => interactionWrites(page).then((w) => w.length), {
@@ -340,14 +339,13 @@ test.describe.serial('LMS round-trip — SCORM 1.2', () => {
     await primary.click(); // continue
 
     await answerGradedQuizAfterQ1(page);
-    const submit = page.locator('.tessera-quiz-btn-submit');
 
     // Every answer was revealed, so every answer is already reported.
     await expect
       .poll(() => reportedQuestionCount(page), { timeout: 5000 })
       .toBe(3);
 
-    await submit.click();
+    await primary.click();
     await page.waitForSelector('.tessera-quiz-results', { timeout: 5000 });
 
     await expect
@@ -1282,28 +1280,24 @@ test.describe.serial('LMS round-trip — xAPI', () => {
 
     await openQuiz(page, 'Graded Assessment');
 
-    await page
-      .locator('.tessera-quiz-question-wrapper.active .tessera-mc-option')
-      .nth(1)
-      .click();
+    await answerMultipleChoice(page, 1);
 
     const answeredSoFar = () => findStatements(statements, 'answered');
     await page.waitForTimeout(300);
     expect(answeredSoFar()).toEqual([]);
 
-    const primary = page.locator('.tessera-quiz-nav .tessera-btn-primary');
+    const primary = primaryBtn(page);
     await primary.click();
     await expect.poll(() => answeredSoFar().length, { timeout: 5000 }).toBe(1);
     await expect(primary).toHaveText('Next Question');
     await primary.click();
 
     await answerGradedQuizAfterQ1(page);
-    const submit = page.locator('.tessera-quiz-btn-submit');
 
     // Every answer was revealed, so every answer is already reported.
     await expect.poll(() => answeredSoFar().length, { timeout: 5000 }).toBe(3);
 
-    await submit.click();
+    await primary.click();
     await page.waitForSelector('.tessera-quiz-results', { timeout: 5000 });
 
     await waitForStatement(statements, 'scored');
