@@ -96,9 +96,17 @@ function tryParse(parseSource: () => unknown): ParseResult {
   }
 }
 
-/** Acorn ends its message with `(line:column)`; Svelte has it only in `start`. */
+/**
+ * Acorn ends its message with `(line:column)`; Svelte has it only in `start`
+ * and ends with a docs link. Either can quote a line break from the source.
+ */
 function describeError(error: unknown): string {
-  const message = errorMessage(error).split('\n')[0].trim() || 'parse error';
+  const message =
+    errorMessage(error)
+      .replace(/\nhttps:\/\/svelte\.dev\/e\/\w+$/, '')
+      .replace(/\r/g, '\\r')
+      .replace(/\n/g, '\\n')
+      .trim() || 'parse error';
   const { start } = error as { start?: { line: number; column: number } };
   return start ? `${message} (${start.line}:${start.column})` : message;
 }

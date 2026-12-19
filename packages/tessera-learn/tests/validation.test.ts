@@ -3570,6 +3570,21 @@ describe('parse failures', () => {
       '<h1>Title</h1>\n<div>\n  {#if true}\n</div>',
       '`</div>` attempted to close an element that was not open (4:0)',
     ],
+    [
+      'course.config.js',
+      'export default {\n  title: "T", #\n};',
+      "Unexpected character '\\n' (2:15)",
+    ],
+    [
+      'course.config.js',
+      'export default {\r\n  title: "T", #\r\n};',
+      "Unexpected character '\\r' (2:15)",
+    ],
+    [
+      'pages/01-section/01-lesson/page.svelte',
+      '<script module>\n  #\n</script>',
+      "Unexpected character '\\n' (2:3)",
+    ],
   ])('says where the syntax error in %s is', (file, source, message) => {
     createValidProject(testRoot);
     writeFile(testRoot, file, source);
