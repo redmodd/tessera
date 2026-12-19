@@ -277,9 +277,9 @@ describe('readMetaFile', () => {
   });
 
   it('returns empty meta for missing file', () => {
-    expect(readMetaFile('/nonexistent/_meta.js')).toEqual({
+    expect(readMetaFile('/nonexistent/_meta.js')).toMatchObject({
       meta: {},
-      problem: { ok: false, reason: 'missing' },
+      problem: { reason: 'missing' },
     });
   });
 

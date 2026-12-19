@@ -3,8 +3,6 @@ import { resolve } from 'node:path';
 import {
   OBJECT_CONFIG_SECTIONS,
   resolveConfigRead,
-  READ_FAILURE_MESSAGES,
-  readFailureMessage,
   type CourseConfigRead,
 } from '../manifest.js';
 import { defaultExportFunctions } from '../ast.js';
@@ -101,9 +99,9 @@ export function parseConfig(
   if (!profile) d.partial = true;
   if (!read.ok) {
     if (read.reason === 'not-data') {
-      reportNonDataConfig(read.source, d);
+      reportNonDataConfig(read, d);
     } else {
-      d.error(readFailureMessage(read));
+      d.error(read.message);
     }
     return { config: null, profile };
   }
@@ -253,7 +251,10 @@ function validatePercent(key: string, value: unknown, d: Diagnostics): void {
   }
 }
 
-function reportNonDataConfig(source: string, d: Diagnostics): void {
+function reportNonDataConfig(
+  { source, message }: { source: string; message: string },
+  d: Diagnostics,
+): void {
   const { paths, rest } = defaultExportFunctions(source);
   for (const path of paths) {
     d.error(
@@ -262,7 +263,7 @@ function reportNonDataConfig(source: string, d: Diagnostics): void {
     );
   }
   if (!isJson5(rest)) {
-    d.error(READ_FAILURE_MESSAGES['not-data']);
+    d.error(message);
   }
 }
 

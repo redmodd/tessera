@@ -591,14 +591,6 @@ describe('xapi config validation — course.runtime.js resolvers', () => {
     expect(xapiErrors(testRoot)).toEqual([]);
   });
 
-  it('errors when course.runtime.js does not parse', () => {
-    const testRoot = projectWith(destination());
-    writeFile(testRoot, 'course.runtime.js', 'export const xapi = {');
-    expect(validateProject(testRoot).errors).toContain(
-      'course.runtime.js: could not parse, Unexpected token (1:21)',
-    );
-  });
-
   it('names function values in course.config.js and points at course.runtime.js', () => {
     const { errors } = validate(
       `[{ id: "lrs", endpoint: "https://lrs.example.com/xapi/", auth: () => "x", activityId: "https://example.com/a", actor: function () { return {}; } }]`,

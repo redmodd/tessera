@@ -54,44 +54,44 @@ export function titleOf(value: unknown): string {
   return isNonBlankString(value) ? value.trim() : '(no title)';
 }
 
-type ReadFailure =
-  | { ok: false; reason: 'missing' | 'no-export' }
-  | { ok: false; reason: 'parse-error'; error: string }
-  | { ok: false; reason: 'not-data'; source: string };
+type ReadFailure = { ok: false; message: string } & (
+  | { reason: 'missing' | 'parse-error' | 'no-export' }
+  | { reason: 'not-data'; source: string }
+);
 
 export const STATIC_LITERAL_RULE =
   'must be a static object literal (no variables, function calls, template literals, or computed values)';
 
-export const READ_FAILURE_MESSAGES: Record<
-  Exclude<ReadFailure['reason'], 'parse-error'>,
-  string
-> = {
-  missing: 'not found in project root',
-  'no-export': 'must use `export default { ... }` syntax',
-  'not-data': `the default export ${STATIC_LITERAL_RULE}`,
-};
-
-export function readFailureMessage(failure: ReadFailure): string {
-  return failure.reason === 'parse-error'
-    ? failure.error
-    : READ_FAILURE_MESSAGES[failure.reason];
-}
-
 function readDefaultExport(
   path: string,
 ): { ok: true; value: unknown } | ReadFailure {
-  if (!existsSync(path)) return { ok: false, reason: 'missing' };
+  if (!existsSync(path))
+    return {
+      ok: false,
+      reason: 'missing',
+      message: 'not found in project root',
+    };
   const source = readFileSync(path, 'utf-8');
   const result = defaultExportObjectLiteral(source);
   if (result.kind === 'parse-error')
-    return { ok: false, reason: 'parse-error', error: result.error };
-  if (result.kind === 'none') return { ok: false, reason: 'no-export' };
-  if (result.kind === 'invalid')
-    return { ok: false, reason: 'not-data', source };
+    return { ok: false, reason: 'parse-error', message: result.error };
+  if (result.kind === 'none')
+    return {
+      ok: false,
+      reason: 'no-export',
+      message: 'must use `export default { ... }` syntax',
+    };
+  const notData: ReadFailure = {
+    ok: false,
+    reason: 'not-data',
+    message: `the default export ${STATIC_LITERAL_RULE}`,
+    source,
+  };
+  if (result.kind === 'invalid') return notData;
   try {
     return { ok: true, value: JSON5.parse(result.text) };
   } catch {
-    return { ok: false, reason: 'not-data', source };
+    return notData;
   }
 }
 

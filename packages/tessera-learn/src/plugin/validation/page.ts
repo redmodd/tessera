@@ -11,7 +11,6 @@ import {
   literalValue,
   staticQuestionId,
   QUESTION_COMPONENT_NAMES,
-  readFailureMessage,
   STATIC_LITERAL_RULE,
   type MetaFile,
   type PageConfig,
@@ -344,7 +343,7 @@ function validateMetaFile(metaPath: string, d: Diagnostics): MetaFile | null {
     return null;
   }
   if (problem) {
-    d.error(readFailureMessage(problem));
+    d.error(problem.message);
     return null;
   }
 

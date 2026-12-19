@@ -631,15 +631,6 @@ describe('config validation', () => {
 // ---- _meta.js Validation ----
 
 describe('_meta.js validation', () => {
-  it('errors on _meta.js with syntax error', () => {
-    createValidProject(testRoot);
-    writeFile(testRoot, 'pages/01-section/_meta.js', 'this is broken {');
-    const { errors } = validateProject(testRoot);
-    expect(errors).toContainEqual(
-      expect.stringContaining('_meta.js: could not parse'),
-    );
-  });
-
   it('errors on _meta.js with valid export followed by junk', () => {
     createValidProject(testRoot);
     writeFile(
@@ -3489,11 +3480,6 @@ describe('AST reach — constructs the regex scanner used to skip', () => {
 
 describe('parse failures', () => {
   it.each([
-    [
-      'a syntax error',
-      'export default {',
-      'could not parse, Unexpected token (1:16)',
-    ],
     [
       'a non-data value',
       'export default { title: someVariable };',

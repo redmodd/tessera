@@ -1,6 +1,6 @@
 import { Parser } from 'acorn';
 import { tsPlugin } from '@sveltejs/acorn-typescript';
-import { parse } from 'svelte/compiler';
+import { parse, type CompileError } from 'svelte/compiler';
 import { errorMessage } from '../runtime/errors.js';
 
 /**
@@ -57,11 +57,14 @@ type ParseResult = { root: Node; error: null } | { root: null; error: string };
  * nothing has read since the last one finished, so the next run parses only
  * the sources that changed.
  */
-class ParseCache<T> {
-  #entries = new Map<string, T>();
+class ParseCache {
+  #entries = new Map<string, ParseResult>();
   #read = new Set<string>();
 
-  get(source: string, parseSource: (source: string) => T): T {
+  get(
+    source: string,
+    parseSource: (source: string) => ParseResult,
+  ): ParseResult {
     this.#read.add(source);
     let entry = this.#entries.get(source);
     if (entry === undefined) {
@@ -79,8 +82,8 @@ class ParseCache<T> {
   }
 }
 
-const rootCache = new ParseCache<ParseResult>();
-const jsModuleCache = new ParseCache<ParseResult>();
+const rootCache = new ParseCache();
+const jsModuleCache = new ParseCache();
 
 /** Call at the end of a run that read every source, so one cut short drops nothing. */
 export function dropUnreadParses(): void {
@@ -101,13 +104,11 @@ function tryParse(parseSource: () => unknown): ParseResult {
  * and ends with a docs link. Either can quote a line break from the source.
  */
 function describeError(error: unknown): string {
-  const message =
-    errorMessage(error)
-      .replace(/\nhttps:\/\/svelte\.dev\/e\/\w+$/, '')
-      .replace(/\r/g, '\\r')
-      .replace(/\n/g, '\\n')
-      .trim() || 'parse error';
-  const { start } = error as { start?: { line: number; column: number } };
+  const message = errorMessage(error)
+    .replace(/\nhttps:\/\/svelte\.dev\/e\/\w+$/, '')
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n');
+  const { start } = error as Partial<CompileError>;
   return start ? `${message} (${start.line}:${start.column})` : message;
 }
 
