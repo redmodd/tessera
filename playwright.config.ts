@@ -22,17 +22,17 @@ const devServer = (course: keyof typeof PORTS) => ({
   timeout: 20000,
 });
 
-const freeURL = `http://localhost:${PORTS.free}`;
-// The projects before the mobile ones have already started the free server.
-const mobileServer = { ...devServer('free'), reuseExistingServer: true };
-const mobileUse = {
-  baseURL: freeURL,
-  viewport: { width: 375, height: 667 },
-  hasTouch: true,
-};
+const mobileProject = (name: string, browserName: Browser): Project => ({
+  name,
+  // The projects before this one have already started the free server.
+  webServer: { ...devServer('free'), reuseExistingServer: true },
+  use: { browserName, viewport: { width: 375, height: 667 }, hasTouch: true },
+  testMatch: /mobile\.spec\.ts$/,
+});
 
 const BROWSERS = ['chromium', 'firefox', 'webkit'] as const;
-type CrossBrowser = Exclude<(typeof BROWSERS)[number], 'chromium'>;
+type Browser = (typeof BROWSERS)[number];
+type CrossBrowser = Exclude<Browser, 'chromium'>;
 
 // Firefox and WebKit run only the specs where browsers differ.
 const browser = process.env.E2E_BROWSER || 'chromium';
@@ -48,19 +48,12 @@ const crossBrowserProjects = (browserName: CrossBrowser): Project[] => [
   {
     name: browserName,
     webServer: devServer('free'),
-    use: { browserName, baseURL: freeURL },
+    use: { browserName },
     testMatch: /\/(navigation|components|quiz)\.spec\.ts$/,
   },
   // WebKit is the closest engine to iOS Safari.
   ...(browserName === 'webkit'
-    ? [
-        {
-          name: 'mobile-webkit',
-          webServer: mobileServer,
-          use: { ...mobileUse, browserName },
-          testMatch: /mobile\.spec\.ts$/,
-        },
-      ]
+    ? [mobileProject('mobile-webkit', browserName)]
     : []),
 ];
 
@@ -68,10 +61,7 @@ const chromiumProjects: Project[] = [
   {
     name: 'free-mode',
     webServer: devServer('free'),
-    use: {
-      browserName: 'chromium',
-      baseURL: freeURL,
-    },
+    use: { browserName: 'chromium' },
     testIgnore: [
       /sequential\.spec\.ts$/,
       /mobile\.spec\.ts$/,
@@ -87,36 +77,22 @@ const chromiumProjects: Project[] = [
   {
     name: 'custom-layout',
     webServer: devServer('custom-layout'),
-    use: {
-      browserName: 'chromium',
-      baseURL: `http://localhost:${PORTS['custom-layout']}`,
-    },
+    use: { browserName: 'chromium' },
     testMatch: /layout-override\.spec\.ts$/,
   },
   {
     name: 'custom-quiz',
     webServer: devServer('custom-quiz'),
-    use: {
-      browserName: 'chromium',
-      baseURL: `http://localhost:${PORTS['custom-quiz']}`,
-    },
+    use: { browserName: 'chromium' },
     testMatch: /custom-quiz\.spec\.ts$/,
   },
   {
     name: 'sequential-mode',
     webServer: devServer('sequential'),
-    use: {
-      browserName: 'chromium',
-      baseURL: `http://localhost:${PORTS.sequential}`,
-    },
+    use: { browserName: 'chromium' },
     testMatch: /sequential\.spec\.ts$/,
   },
-  {
-    name: 'mobile',
-    webServer: mobileServer,
-    use: { ...mobileUse, browserName: 'chromium' },
-    testMatch: /mobile\.spec\.ts$/,
-  },
+  mobileProject('mobile', 'chromium'),
   {
     name: 'export',
     use: { browserName: 'chromium' },
