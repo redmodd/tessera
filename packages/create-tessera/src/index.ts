@@ -1,12 +1,13 @@
 import { execSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { resolve, join } from 'node:path';
 import { parseCliArgs, wantsHelp } from 'tessera-learn/cli-args';
 import { validateProjectName, toTitleCase } from 'tessera-learn/project-name';
 import { copyTemplate } from 'tessera-learn/template-copy';
-// Outside this package, so it exists only in the repo: the build inlines it.
+// Outside this package, so they exist only in the repo: the build inlines them.
 import { packageManager } from '../../../package.json';
+import { peerDependencies } from '../../tessera-learn/package.json';
 
 const PKG_ROOT = resolve(import.meta.dirname, '..');
 
@@ -60,18 +61,13 @@ function scaffold(dir: string, tokens: Tokens) {
   );
 }
 
-// npm, not fetch, so the user's .npmrc registry and proxy settings apply.
-function latestFramework(): Tokens {
-  const latest = JSON.parse(
-    execSync(
-      'npm view tessera-learn@latest version peerDependencies.svelte --json --fetch-retries=0',
-      { encoding: 'utf-8', stdio: 'pipe', timeout: 30_000 },
-    ),
+// pnpm picks the version, so the pin meets the user's minimumReleaseAge and
+// `pnpm install` accepts it. --ignore-workspace keeps it out of a parent one.
+function addFramework(dir: string) {
+  execSync(
+    'pnpm add --save-exact --lockfile-only --ignore-workspace tessera-learn@latest',
+    { cwd: dir, encoding: 'utf-8', stdio: 'pipe', timeout: 120_000 },
   );
-  return {
-    TESSERA_VERSION: latest.version,
-    SVELTE_VERSION: latest['peerDependencies.svelte'],
-  };
 }
 
 function fail(message: string): never {
@@ -106,23 +102,25 @@ function main() {
     process.exit(1);
   }
 
-  let framework: Tokens;
-  try {
-    framework = latestFramework();
-  } catch (error) {
-    process.stderr.write(
-      `Error: could not look up the latest tessera-learn version on npm. Check your connection and try again.\n\n${(error as Error).message}\n`,
-    );
-    process.exit(1);
-  }
-
   scaffold(projectDir, {
-    ...framework,
     PROJECT_NAME: name,
     PROJECT_TITLE: toTitleCase(SEED_COURSE),
     COURSE_ID: `urn:uuid:${randomUUID()}`,
+    SVELTE_VERSION: peerDependencies.svelte,
     PACKAGE_MANAGER: packageManager,
   });
+
+  try {
+    addFramework(projectDir);
+  } catch (error) {
+    rmSync(projectDir, { recursive: true, force: true });
+    // pnpm reports its errors on stdout, which the message leaves out.
+    const { message, stdout } = error as Error & { stdout?: string };
+    process.stderr.write(
+      `Error: could not add tessera-learn with pnpm. Check that pnpm is installed and you are online, then try again.\n\n${message}\n${stdout ?? ''}`,
+    );
+    process.exit(1);
+  }
 
   process.stdout.write(
     `\nCreated workspace ${name}.\n\n` +

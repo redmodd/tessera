@@ -25,7 +25,7 @@ The workspace's own `README.md` lists the rest of the commands (`validate`, `che
 - `courses/starter-course/`: a seed course (`course.config.js`, `pages/`, `styles/`, …)
 - `shared/`: a design system shared across courses, imported as `$shared` (`Button.svelte`, `tokens.css`)
 - `AGENTS.md`: a small pointer to the authoring guide (see below)
-- `README.md` and `.gitignore`
+- `README.md`, `.gitignore` and `pnpm-lock.yaml`
 
 A **course** is a self-contained folder under `courses/`, and each one exports to its own LMS package. [What is a workspace?](https://tesseralearn.dev/docs/workspace/) explains the layout.
 

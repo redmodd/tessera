@@ -36,9 +36,9 @@ function runCLI(args: string[], cli = CLI_PATH) {
   return { stdout, stderr, output: stdout + stderr, exitCode: status };
 }
 
-// Stands in for the registry lookup; `test:templates` runs the real one.
-function stubNpm(script: string) {
-  writeFileSync(join(binDir, 'npm'), `#!/bin/sh\n${script}\n`, {
+// Stands in for `pnpm add`; `test:templates` runs the real one.
+function stubPnpm(script: string) {
+  writeFileSync(join(binDir, 'pnpm'), `#!/bin/sh\n${script}\n`, {
     mode: 0o755,
   });
 }
@@ -46,7 +46,7 @@ function stubNpm(script: string) {
 beforeEach(() => {
   testDir = mkdtempSync(join(tmpdir(), 'tessera-scaffold-test-'));
   binDir = mkdtempSync(join(tmpdir(), 'tessera-scaffold-bin-'));
-  stubNpm(`echo '{"version":"9.8.7","peerDependencies.svelte":"^5.99.0"}'`);
+  stubPnpm('echo "$PWD $@" > "$(dirname "$0")/calls"');
   return () => {
     rmSync(testDir, { recursive: true, force: true });
     rmSync(binDir, { recursive: true, force: true });
@@ -130,21 +130,28 @@ describe('create-tessera workspace scaffold', () => {
     expect(pkg.devDependencies.vite).toBeUndefined();
   });
 
-  it('pins the latest published tessera-learn, its svelte range and the pnpm version this repo uses', () => {
+  it('has pnpm pin the latest tessera-learn inside the new workspace', () => {
+    runCLI(['my-courses']);
+    const call = readFileSync(join(binDir, 'calls'), 'utf-8');
+    expect(call).toMatch(/\/my-courses add .*tessera-learn@latest/);
+    expect(call).toContain('--save-exact');
+  });
+
+  it('pins the svelte range and pnpm version this repo uses', () => {
     runCLI(['my-courses']);
     const pkg = readJson(testDir, 'my-courses', 'package.json');
     const root = readJson(PKG_ROOT, '..', '..', 'package.json');
-    expect(pkg.dependencies['tessera-learn']).toBe('9.8.7');
-    expect(pkg.devDependencies.svelte).toBe('^5.99.0');
+    const framework = readJson(PKG_ROOT, '..', 'tessera-learn', 'package.json');
+    expect(pkg.devDependencies.svelte).toBe(framework.peerDependencies.svelte);
     expect(pkg.packageManager).toBe(root.packageManager);
   });
 
-  it('scaffolds nothing when the version lookup fails', () => {
-    stubNpm('echo "npm error code ENOTFOUND" >&2; exit 1');
+  it('leaves nothing behind when pnpm cannot add tessera-learn', () => {
+    stubPnpm('echo "[ERR_PNPM_META_FETCH_FAIL]"; exit 1');
     const { stderr, exitCode } = runCLI(['my-courses']);
     expect(exitCode).toBe(1);
-    expect(stderr).toContain('could not look up the latest tessera-learn');
-    expect(stderr).toContain('ENOTFOUND');
+    expect(stderr).toContain('could not add tessera-learn');
+    expect(stderr).toContain('ERR_PNPM_META_FETCH_FAIL');
     expect(existsSync(resolve(testDir, 'my-courses'))).toBe(false);
   });
 

@@ -170,11 +170,16 @@ jobs:
 
       - run: pnpm changeset status --since=origin/main
 
-      - name: Course template change releases create-tessera
+      - name: Scaffolder change releases create-tessera
         run: |
-          git diff --quiet origin/main...HEAD -- packages/tessera-learn/templates/course && exit 0
+          svelte() { git show "$1:packages/tessera-learn/package.json" | jq -r .peerDependencies.svelte; }
+          git diff --quiet origin/main...HEAD -- \
+            packages/create-tessera \
+            packages/tessera-learn/templates/course \
+            packages/tessera-learn/src/plugin/{cli-args,project-name,template-copy}.ts &&
+            [ "$(svelte origin/main)" = "$(svelte HEAD)" ] && exit 0
           git diff origin/main...HEAD -- '.changeset/*.md' | grep -qE "^\+['\"]create-tessera['\"]:" ||
-            { echo "::error::create-tessera ships a copy of packages/tessera-learn/templates/course: add it to the changeset"; exit 1; }
+            { echo "::error::this PR changes what create-tessera ships (see CONTRIBUTING.md): add create-tessera to the changeset"; exit 1; }
 
   # Required check: skipped matrix jobs never report their expanded names.
   ci:

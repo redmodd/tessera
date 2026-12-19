@@ -76,11 +76,19 @@ Start the entry with a label when the reader may need to act:
 
 Fixes and additions take no label. In an entry with several paragraphs, label each paragraph that needs one. `**Breaking:**` and `**Behavior change:**` ship as a `minor` while the packages are below 1.0.
 
-`create-tessera` and `tessera-learn` are versioned separately: a changeset releases only the packages it names. `create-tessera` looks up the latest `tessera-learn` on npm when it runs, so a framework release doesn't need a `create-tessera` one. It does ship a copy of `packages/tessera-learn/templates/course/`, so a change there needs a changeset that names both packages. CI checks this.
+`create-tessera` and `tessera-learn` are versioned separately: a changeset releases only the packages it names. `create-tessera` has pnpm add the latest `tessera-learn` when it runs, so a framework release doesn't need a `create-tessera` one.
+
+`create-tessera` does bundle some of `tessera-learn` at build time. A change to any of these needs a changeset that names both packages:
+
+- `packages/tessera-learn/templates/course/`
+- `cli-args.ts`, `project-name.ts` and `template-copy.ts` in `packages/tessera-learn/src/plugin/`
+- the `svelte` range in `peerDependencies`
+
+A change under `packages/create-tessera/` needs a changeset that names `create-tessera`. CI checks both rules.
 
 Only PRs confined to root-level files (root docs, CI config, the top-level `tests/` suite) can skip the changeset.
 
-A `chore: release` PR is opened automatically once changesets land on `main`. Merging it publishes both packages to npm.
+A `chore: release` PR is opened automatically once changesets land on `main`. Merging it publishes each package with a new version to npm.
 
 ## Reporting bugs / requesting features
 

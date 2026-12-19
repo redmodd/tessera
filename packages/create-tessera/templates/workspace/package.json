@@ -11,9 +11,7 @@
     "a11y": "tessera a11y",
     "check": "tessera check"
   },
-  "dependencies": {
-    "tessera-learn": "__TESSERA_VERSION__"
-  },
+  "dependencies": {},
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "playwright": "^1.60.0",
