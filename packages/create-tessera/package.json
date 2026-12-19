@@ -49,6 +49,6 @@
   },
   "devDependencies": {
     "tessera-learn": "workspace:*",
-    "tsdown": "^0.23.8"
+    "tsdown": "^0.23.10"
   }
 }
