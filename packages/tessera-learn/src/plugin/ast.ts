@@ -384,37 +384,22 @@ function importsOf(root: Node): ScriptImport[] {
 export function moduleRequests(source: string): string {
   const { root } = parseRoot(source);
   if (!root) return '';
-  const imports: string[] = [];
-  const expressions: string[] = [];
+  const requests: string[] = [];
   walkNodes(root, (node) => {
-    if (node.type === 'ImportExpression') {
-      const request = node.source as Node;
-      // Any other request can't be resolved, and may not parse out of context.
-      if (isFixedString(request)) {
-        expressions.push(`import(${source.slice(request.start, request.end)})`);
-      }
+    const request = node.source as Node | undefined;
+    // Any other request can't be resolved, and may not parse out of context.
+    if (request && isFixedString(request) && !isTypeOnly(node)) {
+      requests.push(`import(${source.slice(request.start, request.end)})`);
     } else if (
       node.type === 'CallExpression' &&
       isImportMetaGlob(node.callee as Node)
     ) {
-      expressions.push(source.slice(node.start, node.end));
-    } else if (
-      MODULE_DECLARATIONS.has(node.type) &&
-      node.source &&
-      !isTypeOnly(node)
-    ) {
-      imports.push(`import ${(node.source as Node).raw as string};\n`);
+      requests.push(source.slice(node.start, node.end));
     }
   });
   // Exported, so the bundler doesn't drop them as unused.
-  return `${imports.join('')}export default [${expressions.join(', ')}];`;
+  return `export default [${requests.join(', ')}];`;
 }
-
-const MODULE_DECLARATIONS: ReadonlySet<string> = new Set([
-  'ImportDeclaration',
-  'ExportNamedDeclaration',
-  'ExportAllDeclaration',
-]);
 
 function isFixedString(node: Node): boolean {
   return (

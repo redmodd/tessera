@@ -47,7 +47,6 @@ import {
 } from './validation/diagnostics.js';
 import { ChangeBurst } from './change-burst.js';
 import { buildCsp } from './csp.js';
-import { dependencyScanPlugin } from './dependency-scan.js';
 import { runExport } from './export.js';
 import { errorMessage } from '../runtime/errors.js';
 import { PACKAGE_ROOT } from './package-root.js';
@@ -296,14 +295,7 @@ function tesseraConfigDefaultsPlugin(): Plugin {
         resolve: { alias: { $assets: resolve(root, 'assets') } },
         // tessera-learn ships .ts/.svelte.ts source; Vite's dep optimizer
         // doesn't run vite-plugin-svelte's preprocessor, so skip pre-bundling.
-        optimizeDeps: {
-          exclude: ['tessera-learn'],
-          rolldownOptions: {
-            plugins: [dependencyScanPlugin()],
-            // One that can't be loaded would fail the scan.
-            tsconfig: config.optimizeDeps?.rolldownOptions?.tsconfig ?? false,
-          },
-        },
+        optimizeDeps: { exclude: ['tessera-learn'] },
       };
     },
     // Runs after every config hook, so a target from tessera.config.js or a

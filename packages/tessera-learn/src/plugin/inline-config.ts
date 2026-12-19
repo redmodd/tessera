@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { mergeConfig, type ConfigEnv, type InlineConfig } from 'vite';
 import { tesseraPlugin } from './index.js';
+import { dependencyScanPlugin } from './dependency-scan.js';
 import {
   COURSE_RUNTIME_OVERRIDE,
   LAYOUT_OVERRIDE,
@@ -40,6 +41,8 @@ export function buildInlineConfig(
         QUIZ_OVERRIDE.projectFile,
         COURSE_RUNTIME_OVERRIDE.projectFile,
       ],
+      // A tsconfig.json that can't be loaded would fail the scan.
+      rolldownOptions: { plugins: [dependencyScanPlugin()], tsconfig: false },
     },
     plugins: [tesseraPlugin({ standardOverride })],
     resolve: { alias: { $shared: resolve(workspaceRoot, 'shared') } },

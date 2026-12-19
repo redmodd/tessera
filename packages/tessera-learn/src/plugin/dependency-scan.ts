@@ -16,14 +16,9 @@ export function dependencyScanPlugin(): Rollup.Plugin {
     // Vite runs the same plugins when it bundles the packages it found, where
     // a library's components must compile.
     options({ plugins }) {
-      scanning = [plugins]
-        .flat()
-        .some(
-          (plugin) =>
-            plugin &&
-            'name' in plugin &&
-            plugin.name === 'vite:dep-scan:resolve',
-        );
+      scanning = (plugins as Rollup.Plugin[]).some(
+        (plugin) => plugin?.name === 'vite:dep-scan:resolve',
+      );
     },
     resolveId(id) {
       return scanning && id.endsWith(REQUESTS) ? id : null;

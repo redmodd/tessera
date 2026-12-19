@@ -703,15 +703,13 @@ describe('dev terminal clearing', () => {
 describe('dev dependency scan', () => {
   const PAGE = 'pages/01-section/01-lesson/page.svelte';
 
-  function installPackages(root: string, ...names: string[]) {
+  function installPackages(...names: string[]) {
     for (const name of names) {
-      const packageDir = resolve(root, 'node_modules', name);
-      mkdirSync(packageDir, { recursive: true });
-      writeFileSync(
-        resolve(packageDir, 'package.json'),
+      writeSource(
+        `node_modules/${name}/package.json`,
         JSON.stringify({ name, version: '1.0.0', main: 'index.js' }),
       );
-      writeFileSync(resolve(packageDir, 'index.js'), 'export default 1;');
+      writeSource(`node_modules/${name}/index.js`, 'export default 1;');
     }
   }
 
@@ -721,10 +719,10 @@ describe('dev dependency scan', () => {
     writeFileSync(path, source);
   }
 
-  async function startDev(root: string, workspaceRoot: string) {
+  async function startDev(workspaceRoot = projectRoot) {
     const errors: string[] = [];
     const server = await createServer({
-      ...(await resolveTesseraConfig(root, workspaceRoot, {
+      ...(await resolveTesseraConfig(projectRoot, workspaceRoot, {
         command: 'serve',
         mode: 'development',
       })),
@@ -755,7 +753,7 @@ describe('dev dependency scan', () => {
       'from-quiz': 'quiz.svelte',
       'from-runtime': 'course.runtime.js',
     };
-    installPackages(projectRoot, ...Object.keys(importers));
+    installPackages(...Object.keys(importers));
     for (const [name, file] of Object.entries(importers)) {
       const script = `import '${name}';`;
       writeSource(
@@ -766,7 +764,7 @@ describe('dev dependency scan', () => {
       );
     }
 
-    const { found } = await startDev(projectRoot, projectRoot);
+    const { found } = await startDev();
 
     expect(found).toEqual(expect.arrayContaining(Object.keys(importers)));
   });
@@ -776,12 +774,13 @@ describe('dev dependency scan', () => {
       'in-module',
       'in-instance',
       'dynamic',
+      'in-backticks',
       'in-markup',
       'unused-in-ts',
       'through-component',
       'through-glob',
     ];
-    installPackages(projectRoot, ...names);
+    installPackages(...names);
     writeSource(
       PAGE,
       `<script module lang="ts">
@@ -796,6 +795,7 @@ describe('dev dependency scan', () => {
   import Part, { label } from '../../../components/Part.svelte';
   const parts = import.meta.glob<Absent>('../../../components/glob/*.svelte');
   const load = () => import('dynamic');
+  const loadToo = () => import(\`in-backticks\`);
 </script>
 {#await import('in-markup')}{label}{/await}`,
     );
@@ -813,57 +813,64 @@ describe('dev dependency scan', () => {
       `<script>import 'through-glob';</script>`,
     );
 
-    const { errors, found } = await startDev(projectRoot, projectRoot);
+    const { errors, found } = await startDev();
 
     expect(errors).toEqual([]);
     expect(found).toEqual(expect.arrayContaining(names));
   });
 
-  it.each([
+  const GOOD = `<script>import 'good';</script>`;
+
+  it.each<[string, Record<string, string>]>([
     [
-      'a template string',
-      "<Code src={`<script>\nimport x from 'absent';\n</script>`} />",
+      'a script tag in a template string',
+      {
+        'layout.svelte': GOOD,
+        [PAGE]: `<Code src={\`<script>\nimport x from 'absent';\n</script>\`} />\n${titledPage()}`,
+      },
     ],
-    ['{@html}', '{@html "<script> x = ; </" + "script>"}'],
-  ])('ignores a script tag inside %s', async (_where, markup) => {
-    installPackages(projectRoot, 'good');
-    writeSource(PAGE, `${markup}\n${titledPage()}`);
-    writeSource('layout.svelte', `<script>import 'good';</script>`);
-
-    const { errors, found } = await startDev(projectRoot, projectRoot);
-
-    expect(errors).toEqual([]);
-    expect(found).toContain('good');
-  });
-
-  it.each([
+    [
+      'a script tag in {@html}',
+      {
+        'layout.svelte': GOOD,
+        [PAGE]: `{@html "<script> x = ; </" + "script>"}\n${titledPage()}`,
+      },
+    ],
     [
       'a byte order mark',
-      `\uFEFF<script>const load = () => import('good');</script>`,
+      {
+        'layout.svelte': `\uFEFF<script>const load = () => import('good');</script>`,
+      },
     ],
     [
       'a dynamic import that only parses in its class',
-      `<script>
+      {
+        'layout.svelte': `<script>
   import 'good';
   class Loader { #path = './x.js'; load() { return import(this.#path); } }
 </script>`,
+      },
     ],
-  ])('finds the packages in a component with %s', async (_what, layout) => {
-    installPackages(projectRoot, 'good');
-    writeSource('layout.svelte', layout);
+    [
+      'a tsconfig.json that cannot be loaded',
+      {
+        'layout.svelte': GOOD,
+        'tsconfig.json': '{ "extends": "./absent.json" }',
+      },
+    ],
+    [
+      'a root component it does not load',
+      {
+        'layout.svelte': GOOD,
+        'Old.svelte': `<script>import 'absent';</script>`,
+      },
+    ],
+  ])('finds packages in a course with %s', async (_what, files) => {
+    installPackages('good');
+    for (const [file, source] of Object.entries(files))
+      writeSource(file, source);
 
-    const { errors, found } = await startDev(projectRoot, projectRoot);
-
-    expect(errors).toEqual([]);
-    expect(found).toContain('good');
-  });
-
-  it('finds packages when the tsconfig.json cannot be loaded', async () => {
-    installPackages(projectRoot, 'good');
-    writeSource('layout.svelte', `<script>import 'good';</script>`);
-    writeSource('tsconfig.json', '{ "extends": "./absent.json" }');
-
-    const { errors, found } = await startDev(projectRoot, projectRoot);
+    const { errors, found } = await startDev();
 
     expect(errors).toEqual([]);
     expect(found).toContain('good');
@@ -930,7 +937,7 @@ export default {
   ])(
     'keeps serving pages when a package %s cannot be bundled',
     async (_how, userConfig, file, source) => {
-      installPackages(projectRoot, 'good', 'broken');
+      installPackages('good', 'broken');
       writeSource(`node_modules/broken/${file}`, source);
       writeSource(
         PAGE,
@@ -993,20 +1000,9 @@ await module.runDev(${JSON.stringify(root)}, ${JSON.stringify(root)});`,
     30_000,
   );
 
-  it('ignores a root component the course does not load', async () => {
-    installPackages(projectRoot, 'good');
-    writeSource('layout.svelte', `<script>import 'good';</script>`);
-    writeSource('Old.svelte', `<script>import 'absent';</script>`);
-
-    const { errors, found } = await startDev(projectRoot, projectRoot);
-
-    expect(errors).toEqual([]);
-    expect(found).toContain('good');
-  });
-
   it("keeps a course's packages when another course's server starts", async () => {
     const workspace = projectRoot;
-    installPackages(workspace, 'dep');
+    installPackages('dep');
     writeFileSync(resolve(workspace, 'package.json'), '{}');
     const start = (name: string, body: string) => {
       projectRoot = resolve(workspace, 'courses', name);
@@ -1014,7 +1010,7 @@ await module.runDev(${JSON.stringify(root)}, ${JSON.stringify(root)});`,
       writeConfig('web');
       writeLessonPage(projectRoot);
       writeSource(PAGE, titledPage(body));
-      return startDev(projectRoot, workspace);
+      return startDev(workspace);
     };
 
     const { server, depsOptimizer } = await start(
