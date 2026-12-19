@@ -113,8 +113,9 @@ function describeError(error: unknown): string {
 }
 
 function parseRoot(source: string): ParseResult {
+  // Svelte drops a byte order mark, which would put every offset one off.
   return rootCache.get(source, () =>
-    tryParse(() => parse(source, { modern: true })),
+    tryParse(() => parse(source.replace(/^\uFEFF/, ' '), { modern: true })),
   );
 }
 
@@ -374,6 +375,53 @@ function importsOf(root: Node): ScriptImport[] {
     }
   }
   return imports;
+}
+
+/**
+ * TypeScript that loads the modules a component does, and nothing else. Leaves
+ * out a type-only import, and is empty if the component doesn't parse.
+ */
+export function moduleRequests(source: string): string {
+  const { root } = parseRoot(source);
+  if (!root) return '';
+  const requests: string[] = [];
+  walkNodes(root, (node) => {
+    const request = node.source as Node | undefined;
+    // Any other request can't be resolved, and may not parse out of context.
+    if (request && isFixedString(request) && !isTypeOnly(node)) {
+      requests.push(`import(${source.slice(request.start, request.end)})`);
+    } else if (
+      node.type === 'CallExpression' &&
+      isImportMetaGlob(node.callee as Node)
+    ) {
+      requests.push(source.slice(node.start, node.end));
+    }
+  });
+  // Exported, so the bundler doesn't drop them as unused.
+  return `export default [${requests.join(', ')}];`;
+}
+
+function isFixedString(node: Node): boolean {
+  return (
+    node.type === 'Literal' ||
+    (node.type === 'TemplateLiteral' &&
+      (node.expressions as Node[]).length === 0)
+  );
+}
+
+function isImportMetaGlob(callee: Node): boolean {
+  return (
+    callee.type === 'MemberExpression' &&
+    (callee.object as Node).type === 'MetaProperty' &&
+    (callee.property as Node).name === 'glob'
+  );
+}
+
+function isTypeOnly(node: Node): boolean {
+  const isType = ({ importKind, exportKind }: Node) =>
+    importKind === 'type' || exportKind === 'type';
+  const specifiers = (node.specifiers as Node[] | undefined) ?? [];
+  return isType(node) || (specifiers.length > 0 && specifiers.every(isType));
 }
 
 const TsParser = Parser.extend(

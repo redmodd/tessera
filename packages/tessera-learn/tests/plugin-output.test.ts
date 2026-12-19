@@ -14,11 +14,19 @@ import {
   rmSync,
   existsSync,
   readdirSync,
+  realpathSync,
   symlinkSync,
 } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { createServer, normalizePath, resolveConfig, type Plugin } from 'vite';
+import {
+  createLogger,
+  createServer,
+  normalizePath,
+  resolveConfig,
+  type Plugin,
+} from 'vite';
 import { tesseraPlugin } from '../src/plugin/index.js';
 import {
   buildInlineConfig,
@@ -116,6 +124,12 @@ describe('manifest virtual module', () => {
     ))!;
 
     expect((await importCode(code)).pages[0].title).toBe(title);
+  });
+
+  it('reads the config of a page that starts with a byte order mark', async () => {
+    writePage(`\uFEFF${titledPage('', 'Saved as UTF-8 with BOM')}`);
+    const manifest = await loadManifest();
+    expect(manifest.pages[0].title).toBe('Saved as UTF-8 with BOM');
   });
 
   it('keeps a quiz pool named __proto__', async () => {
@@ -683,6 +697,334 @@ describe('dev terminal clearing', () => {
 
   it('leaves clearing on for a config that asks for it', async () => {
     expect(await resolvedClearScreen(true)).toBe(true);
+  });
+});
+
+describe('dev dependency scan', () => {
+  const PAGE = 'pages/01-section/01-lesson/page.svelte';
+
+  function installPackages(...names: string[]) {
+    for (const name of names) {
+      writeSource(
+        `node_modules/${name}/package.json`,
+        JSON.stringify({ name, version: '1.0.0', main: 'index.js' }),
+      );
+      writeSource(`node_modules/${name}/index.js`, 'export default 1;');
+    }
+  }
+
+  function writeSource(file: string, source: string) {
+    const path = resolve(projectRoot, file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, source);
+  }
+
+  async function startDev(workspaceRoot = projectRoot) {
+    const errors: string[] = [];
+    const server = await createServer({
+      ...(await resolveTesseraConfig(projectRoot, workspaceRoot, {
+        command: 'serve',
+        mode: 'development',
+      })),
+      customLogger: {
+        ...createLogger('silent'),
+        error: (message) => errors.push(message),
+      },
+      server: { port: 0 },
+    });
+    onTestFinished(() => server.close());
+    await server.listen();
+    const depsOptimizer = server.environments.client.depsOptimizer!;
+    await depsOptimizer.scanProcessing;
+    const { discovered, optimized } = depsOptimizer.metadata;
+    const found = Object.keys({ ...discovered, ...optimized });
+    return { server, depsOptimizer, errors, found };
+  }
+
+  beforeEach(() => {
+    writeConfig('web');
+    writeLessonPage(projectRoot);
+  });
+
+  it('finds the packages a course imports when the server starts', async () => {
+    const importers = {
+      'from-page': PAGE,
+      'from-layout': 'layout.svelte',
+      'from-quiz': 'quiz.svelte',
+      'from-runtime': 'course.runtime.js',
+    };
+    installPackages(...Object.keys(importers));
+    for (const [name, file] of Object.entries(importers)) {
+      const script = `import '${name}';`;
+      writeSource(
+        file,
+        file.endsWith('.svelte')
+          ? titledPage(`<script>${script}</script>`)
+          : script,
+      );
+    }
+
+    const { found } = await startDev();
+
+    expect(found).toEqual(expect.arrayContaining(Object.keys(importers)));
+  });
+
+  it('finds every form of import a component can hold', async () => {
+    const names = [
+      'in-module',
+      'in-instance',
+      'dynamic',
+      'in-backticks',
+      'in-markup',
+      'unused-in-ts',
+      'through-component',
+      'through-glob',
+    ];
+    installPackages(...names);
+    writeSource(
+      PAGE,
+      `<script module lang="ts">
+  import value from 'in-module';
+  export const pageConfig = { title: 'Page' };
+</script>
+<script lang="ts">
+  import type { Absent } from 'absent-type';
+  import { type Other } from 'absent-type';
+  import other from 'in-instance';
+  import Unused from 'unused-in-ts';
+  import Part, { label } from '../../../components/Part.svelte';
+  const parts = import.meta.glob<Absent>('../../../components/glob/*.svelte');
+  const load = () => import('dynamic');
+  const loadToo = () => import(\`in-backticks\`);
+</script>
+{#await import('in-markup')}{label}{/await}`,
+    );
+    writeSource(
+      'components/Part.svelte',
+      `<script module>
+  import 'through-component';
+  export const label = 'x';
+  export { row };
+</script>
+{#snippet row()}row{/snippet}`,
+    );
+    writeSource(
+      'components/glob/One.svelte',
+      `<script>import 'through-glob';</script>`,
+    );
+
+    const { errors, found } = await startDev();
+
+    expect(errors).toEqual([]);
+    expect(found).toEqual(expect.arrayContaining(names));
+  });
+
+  const GOOD = `<script>import 'good';</script>`;
+
+  it.each<[string, Record<string, string>]>([
+    [
+      'a script tag in a template string',
+      {
+        'layout.svelte': GOOD,
+        [PAGE]: `<Code src={\`<script>\nimport x from 'absent';\n</script>\`} />\n${titledPage()}`,
+      },
+    ],
+    [
+      'a script tag in {@html}',
+      {
+        'layout.svelte': GOOD,
+        [PAGE]: `{@html "<script> x = ; </" + "script>"}\n${titledPage()}`,
+      },
+    ],
+    [
+      'a byte order mark',
+      {
+        'layout.svelte': `\uFEFF<script>const load = () => import('good');</script>`,
+      },
+    ],
+    [
+      'a dynamic import that only parses in its class',
+      {
+        'layout.svelte': `<script>
+  import 'good';
+  class Loader { #path = './x.js'; load() { return import(this.#path); } }
+</script>`,
+      },
+    ],
+    [
+      'a tsconfig.json that cannot be loaded',
+      {
+        'layout.svelte': GOOD,
+        'tsconfig.json': '{ "extends": "./absent.json" }',
+      },
+    ],
+    [
+      'a root component it does not load',
+      {
+        'layout.svelte': GOOD,
+        'Old.svelte': `<script>import 'absent';</script>`,
+      },
+    ],
+  ])('finds packages in a course with %s', async (_what, files) => {
+    installPackages('good');
+    for (const [file, source] of Object.entries(files))
+      writeSource(file, source);
+
+    const { errors, found } = await startDev();
+
+    expect(errors).toEqual([]);
+    expect(found).toContain('good');
+  });
+
+  it('keeps the tsconfig an author sets for packages', async () => {
+    writeSource(
+      'tessera.config.js',
+      `export default { optimizeDeps: { rolldownOptions: { tsconfig: './deps.json' } } };`,
+    );
+    const config = await resolveConfig(
+      await resolveTesseraConfig(projectRoot, projectRoot, {
+        command: 'serve',
+        mode: 'development',
+      }),
+      'serve',
+    );
+    expect(config.optimizeDeps.rolldownOptions?.tsconfig).toBe('./deps.json');
+  });
+
+  const UNBUNDLED = 'export default = ;';
+  const UNREADABLE = `export default 'abc;`;
+
+  it.each([
+    ['a page imports', '', 'index.js', UNBUNDLED],
+    [
+      'a page imports, with exports Vite cannot read,',
+      '',
+      'index.js',
+      UNREADABLE,
+    ],
+    [
+      'a page imports as a component',
+      '',
+      'Part.svelte',
+      '<script>export let a; let b = $state(1);</script>{a}{b}',
+    ],
+    [
+      'a page imports, with holdUntilCrawlEnd off',
+      // Vite reports the failure twice only if it comes after the crawl ends.
+      `const slow = {
+  name: 'slow',
+  load: (id) =>
+    id.includes('broken') ? new Promise((done) => setTimeout(done, 500)) : null,
+};
+export default {
+  optimizeDeps: { holdUntilCrawlEnd: false, rolldownOptions: { plugins: [slow] } },
+};`,
+      'index.js',
+      UNBUNDLED,
+    ],
+    [
+      'tessera.config.js includes',
+      `export default { optimizeDeps: { include: ['broken/index.js'] } };`,
+      'index.js',
+      UNBUNDLED,
+    ],
+    [
+      'tessera.config.js includes, with exports Vite cannot read,',
+      `export default { optimizeDeps: { include: ['broken/index.js'] } };`,
+      'index.js',
+      UNREADABLE,
+    ],
+  ])(
+    'keeps serving pages when a package %s cannot be bundled',
+    async (_how, userConfig, file, source) => {
+      installPackages('good', 'broken');
+      writeSource(`node_modules/broken/${file}`, source);
+      writeSource(
+        PAGE,
+        titledPage(`<script>import 'broken/${file}';</script>`),
+      );
+      writeSource('components/part.js', `import 'good';`);
+      if (userConfig) writeSource('tessera.config.js', userConfig);
+      const root = realpathSync(projectRoot);
+
+      // Vitest fails a run on any unhandled rejection, so this has its own process.
+      const child = spawn(
+        process.execPath,
+        [
+          '--input-type=module',
+          '--eval',
+          `import { createServer } from 'vite';
+const loader = await createServer({
+  configFile: false,
+  logLevel: 'silent',
+  optimizeDeps: { noDiscovery: true },
+  server: { middlewareMode: true, ws: false, watch: null },
+});
+const module = await loader.ssrLoadModule(${JSON.stringify(resolve(import.meta.dirname, '../src/plugin/build-commands.ts'))});
+await module.runDev(${JSON.stringify(root)}, ${JSON.stringify(root)});`,
+        ],
+        {
+          cwd: resolve(import.meta.dirname, '..'),
+          env: { ...process.env, NO_COLOR: '1' },
+        },
+      );
+      onTestFinished(() => void child.kill());
+      let output = '';
+      child.stdout.on('data', (chunk) => (output += chunk));
+      child.stderr.on('data', (chunk) => (output += chunk));
+
+      await vi.waitUntil(
+        () => child.exitCode !== null || output.includes('server restarted'),
+        { timeout: 20_000 },
+      );
+      expect(child.exitCode, output).toBeNull();
+      expect(output).toContain(`node_modules/broken/${file}`);
+
+      const origin = /http:\/\/localhost:\d+/.exec(output)![0];
+      // A second restart can refuse a request or leave its URL stale.
+      await vi.waitFor(
+        async () => {
+          expect(child.exitCode, output).toBeNull();
+          const part = await fetch(`${origin}/components/part.js`);
+          const [, good] = /"(\/[^"]*\/deps\/good\.js[^"]*)"/.exec(
+            await part.text(),
+          )!;
+          expect((await fetch(origin + good)).status).toBe(200);
+        },
+        { timeout: 5_000 },
+      );
+
+      await fetch(`${origin}/${PAGE}`);
+      expect(child.exitCode, output).toBeNull();
+    },
+    30_000,
+  );
+
+  it("keeps a course's packages when another course's server starts", async () => {
+    const workspace = projectRoot;
+    installPackages('dep');
+    writeFileSync(resolve(workspace, 'package.json'), '{}');
+    const start = (name: string, body: string) => {
+      projectRoot = resolve(workspace, 'courses', name);
+      mkdirSync(resolve(projectRoot, 'pages'), { recursive: true });
+      writeConfig('web');
+      writeLessonPage(projectRoot);
+      writeSource(PAGE, titledPage(body));
+      return startDev(workspace);
+    };
+
+    const { server, depsOptimizer } = await start(
+      'one',
+      `<script>import 'dep';</script>`,
+    );
+    const dep = await vi.waitUntil(() => depsOptimizer.metadata.optimized.dep);
+    const second = await start('two', '');
+    await second.server.environments.client.waitForRequestsIdle();
+
+    const url = depsOptimizer.getOptimizedDepId(dep);
+    const origin = server.resolvedUrls!.local[0];
+    const response = await fetch(new URL(`/@fs${url}`, origin));
+    expect(response.status).toBe(200);
   });
 });
 
