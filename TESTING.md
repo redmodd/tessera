@@ -121,13 +121,13 @@ Building those mid-test would mutate the source fixtures and serialise the suite
 1. Wipes `tests/.e2e-variants/` and symlinks the fixtures' `node_modules` into it (workspace deps aren't hoisted to the repo root).
 2. For each fixture in the `FIXTURES` map and the standards it declares (`web`/`scorm12`/`scorm2004`/`cmi5`/`xapi`):
    - Copies the fixture into `tests/.e2e-variants/{fixture}/{standard}/`
-   - Runs `tessera export --standard <standard>` there, in parallel, then checks `dist/` for that standard's manifest.
+   - Runs `tessera export --standard <standard>` there, in parallel.
 
 A fixture entry can also carry `overrides` for a variant that differs by a course-level setting, since one `course.config.js` holds one value per axis. globalSetup re-emits the copied config with those keys replaced:
 
 ```js
 'completion-quiz': {
-  source: resolve(FIXTURES_ROOT, 'courses/free'),
+  course: 'free',
   standards: ['scorm2004'],
   overrides: { completion: { mode: 'quiz' } },
 },

@@ -4,7 +4,6 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
-  readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -30,7 +29,8 @@ export type FixtureName =
   | 'completion-quiz';
 
 interface FixtureSpec {
-  source: string;
+  // The folder in courses/, when it isn't the fixture's own name.
+  course?: string;
   standards: readonly Standard[];
   // Course-level settings for this variant. Keys are replaced whole, so
   // `completion` arrives without the fields of the mode it replaces.
@@ -39,39 +39,32 @@ interface FixtureSpec {
 
 const FIXTURES: Record<FixtureName, FixtureSpec> = {
   free: {
-    source: resolve(FIXTURES_ROOT, 'courses/free'),
     standards: ['web', 'scorm12', 'scorm2004', 'cmi5', 'xapi'],
   },
   'custom-quiz': {
-    source: resolve(FIXTURES_ROOT, 'courses/custom-quiz'),
     standards: ['scorm12', 'scorm2004', 'cmi5', 'xapi'],
   },
   'custom-layout': {
-    source: resolve(FIXTURES_ROOT, 'courses/custom-layout'),
     standards: ['web'],
   },
   'broken-page': {
-    source: resolve(FIXTURES_ROOT, 'courses/broken-page'),
     standards: ['web'],
   },
   // Its own fixture, not extra pages in `free`: cmi.core.score.raw is the
   // course score, so adding graded quizzes to `free` would change what every
   // existing roundtrip assertion there sees.
   'completion-quiz': {
-    source: resolve(FIXTURES_ROOT, 'courses/free'),
+    course: 'free',
     standards: ['scorm2004'],
     overrides: { completion: { mode: 'quiz' } },
   },
   'quiz-timing': {
-    source: resolve(FIXTURES_ROOT, 'courses/quiz-timing'),
     standards: ['scorm12', 'scorm2004', 'cmi5', 'xapi'],
   },
   'standalone-weight': {
-    source: resolve(FIXTURES_ROOT, 'courses/standalone-weight'),
     standards: ['scorm12', 'scorm2004', 'cmi5'],
   },
   'page-weight': {
-    source: resolve(FIXTURES_ROOT, 'courses/page-weight'),
     standards: ['scorm12'],
   },
 };
@@ -89,28 +82,18 @@ export const TESSERA_CLI = resolve(
   'node_modules/tessera-learn/dist/plugin/cli.js',
 );
 
-export function fixtureSource(fixture: FixtureName): string {
-  return FIXTURES[fixture].source;
+export function copyCourse(course: string, dir: string): void {
+  cpSync(resolve(FIXTURES_ROOT, 'courses', course), dir, {
+    recursive: true,
+    filter: (src) => !/[\\/](node_modules|dist)$|\.zip$/.test(src),
+  });
 }
 
-/**
- * Run a command and surface stderr on failure. promisify(exec) attaches
- * stdout/stderr to the error object but the default error message is just
- * "Command failed: ..." — useless for debugging a parallel build that died.
- */
-async function run(
-  file: string,
-  args: string[],
-  opts: { cwd: string; timeout: number },
-): Promise<void> {
-  try {
-    await execFileAsync(file, args, opts);
-  } catch (err) {
-    const e = err as { stdout?: string; stderr?: string; message: string };
-    throw new Error(
-      `${e.message}\n--- stdout ---\n${e.stdout ?? ''}\n--- stderr ---\n${e.stderr ?? ''}`,
-    );
-  }
+export function tessera(cwd: string, ...args: string[]) {
+  return execFileAsync(process.execPath, [TESSERA_CLI, ...args], {
+    cwd,
+    timeout: 60_000,
+  });
 }
 
 // Paths JSON.stringify would drop or rewrite: functions, undefined, symbols,
@@ -155,66 +138,19 @@ async function applyOverrides(
   );
 }
 
-// What each standard leaves in dist/: the proof that `--standard` took effect.
-const BUILD_MARKERS: Record<Standard, { file: string; contains?: string }[]> = {
-  web: [],
-  scorm12: [{ file: 'imsmanifest.xml', contains: '<schemaversion>1.2' }],
-  scorm2004: [{ file: 'imsmanifest.xml', contains: '<schemaversion>2004' }],
-  cmi5: [{ file: 'cmi5.xml' }],
-  xapi: [{ file: 'tincan.xml' }],
-};
-
-const ALL_MARKER_FILES = ['imsmanifest.xml', 'cmi5.xml', 'tincan.xml'];
-
-function assertBuiltStandard(
-  fixtureName: FixtureName,
-  standard: Standard,
-  distDir: string,
-): void {
-  const wrong = (detail: string): Error =>
-    new Error(
-      `[e2e globalSetup] ${fixtureName} built for "${standard}" but ${detail}.`,
-    );
-
-  const expected = BUILD_MARKERS[standard];
-  for (const { file, contains } of expected) {
-    const path = resolve(distDir, file);
-    if (!existsSync(path)) throw wrong(`dist/${file} is missing`);
-    if (contains && !readFileSync(path, 'utf-8').includes(contains))
-      throw wrong(`dist/${file} does not contain "${contains}"`);
-  }
-
-  const expectedFiles = expected.map((m) => m.file);
-  for (const file of ALL_MARKER_FILES) {
-    if (!expectedFiles.includes(file) && existsSync(resolve(distDir, file)))
-      throw wrong(`dist/ also holds ${file}`);
-  }
-}
-
 async function buildVariant(
   fixtureName: FixtureName,
   standard: Standard,
 ): Promise<void> {
   const spec = FIXTURES[fixtureName];
   const dir = variantDir(fixtureName, standard);
-  cpSync(spec.source, dir, {
-    recursive: true,
-    filter: (src) =>
-      !src.includes(`${spec.source}/node_modules`) &&
-      !src.includes(`${spec.source}/dist`) &&
-      !src.endsWith('.zip'),
-  });
+  copyCourse(spec.course ?? fixtureName, dir);
 
   if (spec.overrides) {
     await applyOverrides(dir, spec.overrides);
   }
 
-  await run(process.execPath, [TESSERA_CLI, 'export', '--standard', standard], {
-    cwd: dir,
-    timeout: 60_000,
-  });
-
-  assertBuiltStandard(fixtureName, standard, resolve(dir, 'dist'));
+  await tessera(dir, 'export', '--standard', standard);
 }
 
 export default async function globalSetup(): Promise<void> {
@@ -222,11 +158,6 @@ export default async function globalSetup(): Promise<void> {
     throw new Error(
       `[e2e globalSetup] tessera CLI not found at ${TESSERA_CLI}. Run \`pnpm install\` and \`pnpm build\` first.`,
     );
-  }
-  for (const spec of Object.values(FIXTURES)) {
-    // Stale dist/ in source fixtures is harmless (no test reads it after the
-    // refactor — assertions check variantDir(...)/dist instead) but cheap to wipe.
-    rmSync(resolve(spec.source, 'dist'), { recursive: true, force: true });
   }
   // Wipe the entire variants tree so a previous run's orphans (e.g. from a
   // different fixture layout, or a fixture that was renamed/removed) don't

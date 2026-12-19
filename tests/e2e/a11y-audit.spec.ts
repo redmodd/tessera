@@ -201,10 +201,8 @@ export default {};
       // for a while, and streams the WAV.
       writeFileSync(
         resolve(dir, 'vite.config.js'),
-        `import { tesseraPlugin } from 'tessera-learn/plugin';
-export default {
+        `export default {
   plugins: [
-    tesseraPlugin(),
     {
       name: 'slow-late-html',
       configurePreviewServer(server) {

@@ -1,6 +1,4 @@
 import { test, expect } from '@playwright/test';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import {
   existsSync,
   mkdirSync,
@@ -11,9 +9,7 @@ import {
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { STANDARDS } from '../../packages/tessera-learn/src/runtime/standards.js';
-import { TESSERA_CLI, VARIANTS_ROOT } from './global-setup.js';
-
-const execFileAsync = promisify(execFile);
+import { VARIANTS_ROOT, tessera } from './global-setup.js';
 
 // One shared workspace built in beforeAll, mutated by the per-standard tests.
 // Serial keeps the file on a single worker so beforeAll runs once and the tests
@@ -68,15 +64,6 @@ function writeCourse(name: string, title: string, standard: string): void {
   );
 }
 
-async function runExport(course: string): Promise<string> {
-  const { stdout } = await execFileAsync(
-    process.execPath,
-    [TESSERA_CLI, 'export', course],
-    { cwd: wsRoot, timeout: 60_000 },
-  );
-  return stdout;
-}
-
 function bundleContains(courseRoot: string, needle: string): boolean {
   const dist = join(courseRoot, 'dist');
   const walk = (dir: string): boolean =>
@@ -114,8 +101,8 @@ test.afterAll(() => {
 
 test.describe('Workspace — many courses, shared design system', () => {
   test('each named course exports independently with $shared bundled', async () => {
-    await runExport('alpha');
-    await runExport('beta');
+    await tessera(wsRoot, 'export', 'alpha');
+    await tessera(wsRoot, 'export', 'beta');
 
     const alpha = join(wsRoot, 'courses', 'alpha');
     const beta = join(wsRoot, 'courses', 'beta');
@@ -137,23 +124,18 @@ test.describe('Workspace — many courses, shared design system', () => {
 
   test('validate stays clean on a $shared-importing course', async () => {
     // Validate is import-agnostic; resolving (exit 0) proves a $shared import stays clean.
-    await expect(
-      execFileAsync(process.execPath, [TESSERA_CLI, 'validate', 'alpha'], {
-        cwd: wsRoot,
-        timeout: 30_000,
-      }),
-    ).resolves.toBeDefined();
+    await tessera(wsRoot, 'validate', 'alpha');
   });
 
   for (const { id: standard, name } of Object.values(STANDARDS)) {
     test(`exports a $shared-importing course to ${standard}`, async () => {
       writeCourse('alpha', 'Alpha Course', standard);
-      const out = await runExport('alpha');
+      const { stdout } = await tessera(wsRoot, 'export', 'alpha');
 
       const alpha = join(wsRoot, 'courses', 'alpha');
       expect(existsSync(join(alpha, 'dist', 'index.html'))).toBe(true);
       expect(bundleContains(alpha, SHARED_MARKER)).toBe(true);
-      expect(out).toContain(`✓ ${name} export:`);
+      expect(stdout).toContain(`✓ ${name} export:`);
     });
   }
 });
