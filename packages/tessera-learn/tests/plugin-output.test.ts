@@ -902,7 +902,75 @@ describe('dev dependency scan', () => {
   });
 
   it.each([
-    ['a page imports', ''],
+    ['names no runtime', '{}', ''],
+    [
+      'sets jsx to preserve',
+      '{ "compilerOptions": { "jsx": "preserve" } }',
+      '',
+    ],
+    ['turns oxc off', '{}', 'oxc: false,'],
+  ])(
+    'finds packages when a plugin compiles JSX and the course %s',
+    async (_what, tsconfig, userConfig) => {
+      installPackages(projectRoot, 'good', 'in-jsx');
+      writeSource('tsconfig.json', tsconfig);
+      writeSource(
+        'tessera.config.js',
+        `const jsx = {
+  name: 'jsx',
+  enforce: 'pre',
+  transform: (_code, id) => (id.endsWith('.tsx') ? 'export default 1;' : null),
+};
+export default { ${userConfig} plugins: [jsx] };`,
+      );
+      writeSource(
+        'components/Part.tsx',
+        `import 'in-jsx'; export default () => <b />;`,
+      );
+      writeSource(
+        'layout.svelte',
+        `<script>import 'good'; import './components/Part.tsx';</script>`,
+      );
+
+      const { errors, found } = await startDev(projectRoot, projectRoot);
+
+      expect(errors).toEqual([]);
+      expect(found).toEqual(expect.arrayContaining(['good', 'in-jsx']));
+    },
+  );
+
+  it('keeps the tsconfig an author sets for packages', async () => {
+    writeSource(
+      'tessera.config.js',
+      `export default { optimizeDeps: { rolldownOptions: { tsconfig: './deps.json' } } };`,
+    );
+    const config = await resolveConfig(
+      await resolveTesseraConfig(projectRoot, projectRoot, {
+        command: 'serve',
+        mode: 'development',
+      }),
+      'serve',
+    );
+    expect(config.optimizeDeps.rolldownOptions?.tsconfig).toBe('./deps.json');
+  });
+
+  const UNBUNDLED = 'export default = ;';
+  const UNREADABLE = `export default 'abc;`;
+
+  it.each([
+    ['a page imports', '', 'index.js', UNBUNDLED],
+    [
+      'a page imports, with exports Vite cannot read,',
+      '',
+      'index.js',
+      UNREADABLE,
+    ],
+    [
+      'a page imports as a component',
+      '',
+      'Part.svelte',
+      '<script>export let a; let b = $state(1);</script>{a}{b}',
+    ],
     [
       'a page imports, with holdUntilCrawlEnd off',
       // Vite reports the failure twice only if it comes after the crawl ends.
@@ -914,17 +982,30 @@ describe('dev dependency scan', () => {
 export default {
   optimizeDeps: { holdUntilCrawlEnd: false, rolldownOptions: { plugins: [slow] } },
 };`,
+      'index.js',
+      UNBUNDLED,
     ],
     [
       'tessera.config.js includes',
-      `export default { optimizeDeps: { include: ['broken'] } };`,
+      `export default { optimizeDeps: { include: ['broken/index.js'] } };`,
+      'index.js',
+      UNBUNDLED,
+    ],
+    [
+      'tessera.config.js includes, with exports Vite cannot read,',
+      `export default { optimizeDeps: { include: ['broken/index.js'] } };`,
+      'index.js',
+      UNREADABLE,
     ],
   ])(
     'keeps serving pages when a package %s cannot be bundled',
-    async (_how, userConfig) => {
+    async (_how, userConfig, file, source) => {
       installPackages(projectRoot, 'good', 'broken');
-      writeSource('node_modules/broken/index.js', 'export default = ;');
-      writeSource(PAGE, titledPage(`<script>import 'broken';</script>`));
+      writeSource(`node_modules/broken/${file}`, source);
+      writeSource(
+        PAGE,
+        titledPage(`<script>import 'broken/${file}';</script>`),
+      );
       writeSource('components/part.js', `import 'good';`);
       if (userConfig) writeSource('tessera.config.js', userConfig);
       const root = realpathSync(projectRoot);
@@ -960,7 +1041,7 @@ await module.runDev(${JSON.stringify(root)}, ${JSON.stringify(root)});`,
         { timeout: 20_000 },
       );
       expect(child.exitCode, output).toBeNull();
-      expect(output).toContain('node_modules/broken/index.js');
+      expect(output).toContain(`node_modules/broken/${file}`);
 
       const origin = /http:\/\/localhost:\d+/.exec(output)![0];
       // A second restart can refuse a request or leave its URL stale.
@@ -975,6 +1056,9 @@ await module.runDev(${JSON.stringify(root)}, ${JSON.stringify(root)});`,
         },
         { timeout: 5_000 },
       );
+
+      await fetch(`${origin}/${PAGE}`);
+      expect(child.exitCode, output).toBeNull();
     },
     30_000,
   );

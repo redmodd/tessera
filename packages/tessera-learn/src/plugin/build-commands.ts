@@ -18,16 +18,30 @@ export async function runDev(
   // in the author's optimizeDeps.include fails again, so that goes next.
   let restarted: Promise<unknown> = listening;
   let reported: unknown;
-  process.on('unhandledRejection', (error) => {
+  process.on('unhandledRejection', async (error, promise) => {
+    // Vite reads each package's exports before it bundles them.
+    const { discovered = {} } =
+      server.environments.client.depsOptimizer?.metadata ?? {};
+    const reads = Object.values(discovered).map((dep) => dep.exportsData);
+    // Vite reports this one itself when it bundles the package.
+    if (reads.some((read) => read === promise)) return;
+    const results = await Promise.allSettled(reads);
     // Vite can reject twice with the same error.
     if (error === reported) return;
     const message = errorMessage(error);
     const { entries, include } = config.optimizeDeps ?? {};
-    if (
-      !message.includes('Error during dependency optimization') ||
-      !(entries?.length || include?.length)
-    )
-      throw error;
+    const fromPackage =
+      message.includes('Error during dependency optimization') ||
+      results.some(
+        (result) => result.status === 'rejected' && result.reason === error,
+      );
+    if (!fromPackage || !(entries?.length || include?.length)) {
+      // Thrown here, it would come back as another unhandled rejection.
+      process.nextTick(() => {
+        throw error;
+      });
+      return;
+    }
     reported = error;
     server.config.logger.error(message, { timestamp: true });
     config.optimizeDeps = {

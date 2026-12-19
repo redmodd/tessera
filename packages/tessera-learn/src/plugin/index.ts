@@ -307,7 +307,7 @@ function tesseraConfigDefaultsPlugin(): Plugin {
           rolldownOptions: {
             plugins: [dependencyScanPlugin(() => resolved)],
             // One that can't be loaded would fail the scan.
-            tsconfig: false,
+            tsconfig: config.optimizeDeps?.rolldownOptions?.tsconfig ?? false,
           },
         },
       };
