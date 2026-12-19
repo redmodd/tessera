@@ -97,8 +97,7 @@ test.describe('Tier 2 — runtime accessibility audit', () => {
   });
 
   // tessera.config.js loads after runAudit starts and before its build
-  // validates, so the edit it makes lands between the two. A fixture no other
-  // audit uses: the audit build goes to the fixture's shared node_modules.
+  // validates, so the edit it makes lands between the two.
   test('scans with the a11y settings its build validated', async () => {
     test.setTimeout(120_000);
     const dir = copyVariant('quiz-timing', 'audit-settings');
@@ -205,7 +204,7 @@ export default {};
         `import { tesseraPlugin } from 'tessera-learn/plugin';
 export default {
   plugins: [
-    tesseraPlugin({ standardOverride: process.env.TESSERA_STANDARD }),
+    tesseraPlugin(),
     {
       name: 'slow-late-html',
       configurePreviewServer(server) {

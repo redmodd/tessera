@@ -15,6 +15,7 @@ import { pathToFileURL } from 'node:url';
 const execFileAsync = promisify(execFile);
 
 const REPO_ROOT = process.cwd();
+const FIXTURES_ROOT = resolve(REPO_ROOT, 'tests/fixtures');
 export const VARIANTS_ROOT = resolve(REPO_ROOT, 'tests/.e2e-variants');
 
 export type Standard = 'web' | 'scorm12' | 'scorm2004' | 'cmi5' | 'xapi';
@@ -38,39 +39,39 @@ interface FixtureSpec {
 
 const FIXTURES: Record<FixtureName, FixtureSpec> = {
   free: {
-    source: resolve(REPO_ROOT, 'tests/fixtures/free'),
+    source: resolve(FIXTURES_ROOT, 'courses/free'),
     standards: ['web', 'scorm12', 'scorm2004', 'cmi5', 'xapi'],
   },
   'custom-quiz': {
-    source: resolve(REPO_ROOT, 'tests/fixtures/custom-quiz'),
+    source: resolve(FIXTURES_ROOT, 'courses/custom-quiz'),
     standards: ['scorm12', 'scorm2004', 'cmi5', 'xapi'],
   },
   'custom-layout': {
-    source: resolve(REPO_ROOT, 'tests/fixtures/custom-layout'),
+    source: resolve(FIXTURES_ROOT, 'courses/custom-layout'),
     standards: ['web'],
   },
   'broken-page': {
-    source: resolve(REPO_ROOT, 'tests/fixtures/broken-page'),
+    source: resolve(FIXTURES_ROOT, 'courses/broken-page'),
     standards: ['web'],
   },
   // Its own fixture, not extra pages in `free`: cmi.core.score.raw is the
   // course score, so adding graded quizzes to `free` would change what every
   // existing roundtrip assertion there sees.
   'completion-quiz': {
-    source: resolve(REPO_ROOT, 'tests/fixtures/free'),
+    source: resolve(FIXTURES_ROOT, 'courses/free'),
     standards: ['scorm2004'],
     overrides: { completion: { mode: 'quiz' } },
   },
   'quiz-timing': {
-    source: resolve(REPO_ROOT, 'tests/fixtures/quiz-timing'),
+    source: resolve(FIXTURES_ROOT, 'courses/quiz-timing'),
     standards: ['scorm12', 'scorm2004', 'cmi5', 'xapi'],
   },
   'standalone-weight': {
-    source: resolve(REPO_ROOT, 'tests/fixtures/standalone-weight'),
+    source: resolve(FIXTURES_ROOT, 'courses/standalone-weight'),
     standards: ['scorm12', 'scorm2004', 'cmi5'],
   },
   'page-weight': {
-    source: resolve(REPO_ROOT, 'tests/fixtures/page-weight'),
+    source: resolve(FIXTURES_ROOT, 'courses/page-weight'),
     standards: ['scorm12'],
   },
 };
@@ -79,20 +80,14 @@ export function variantDir(fixture: FixtureName, standard: Standard): string {
   return resolve(VARIANTS_ROOT, fixture, standard);
 }
 
-// vite is only installed inside each fixture's node_modules in this pnpm
-// workspace — it's not hoisted to the repo root. Use the fixture's binary
-// directly rather than relying on PATH or root-level resolution.
-export function viteBin(fixture: FixtureName): string {
-  return resolve(FIXTURES[fixture].source, 'node_modules/.bin/vite');
-}
+// pnpm doesn't hoist these to the repo root.
+export const VITE_BIN = resolve(FIXTURES_ROOT, 'node_modules/.bin/vite');
 
 // Run with `node` directly; pnpm skips the .bin/tessera shim when dist isn't built at install time (CI builds after).
-export function tesseraCli(fixture: FixtureName): string {
-  return resolve(
-    FIXTURES[fixture].source,
-    'node_modules/tessera-learn/dist/plugin/cli.js',
-  );
-}
+export const TESSERA_CLI = resolve(
+  FIXTURES_ROOT,
+  'node_modules/tessera-learn/dist/plugin/cli.js',
+);
 
 export function fixtureSource(fixture: FixtureName): string {
   return FIXTURES[fixture].source;
@@ -106,7 +101,7 @@ export function fixtureSource(fixture: FixtureName): string {
 async function run(
   file: string,
   args: string[],
-  opts: { cwd: string; timeout: number; env?: NodeJS.ProcessEnv },
+  opts: { cwd: string; timeout: number },
 ): Promise<void> {
   try {
     await execFileAsync(file, args, opts);
@@ -160,8 +155,7 @@ async function applyOverrides(
   );
 }
 
-// What each standard leaves in dist/: the proof that TESSERA_STANDARD actually
-// reached the plugin, since a fixture that ignores it still builds successfully.
+// What each standard leaves in dist/: the proof that `--standard` took effect.
 const BUILD_MARKERS: Record<Standard, { file: string; contains?: string }[]> = {
   web: [],
   scorm12: [{ file: 'imsmanifest.xml', contains: '<schemaversion>1.2' }],
@@ -179,9 +173,7 @@ function assertBuiltStandard(
 ): void {
   const wrong = (detail: string): Error =>
     new Error(
-      `[e2e globalSetup] ${fixtureName} built for "${standard}" but ${detail}. ` +
-        `Check that ${fixtureName}/vite.config.js passes the standard through: ` +
-        `tesseraPlugin({ standardOverride: process.env.TESSERA_STANDARD }).`,
+      `[e2e globalSetup] ${fixtureName} built for "${standard}" but ${detail}.`,
     );
 
   const expected = BUILD_MARKERS[standard];
@@ -213,41 +205,25 @@ async function buildVariant(
       !src.endsWith('.zip'),
   });
 
-  // Symlink the fixture's node_modules into the variant. Without this,
-  // `import { tesseraPlugin } from 'tessera-learn/plugin'` in the variant's
-  // vite.config.js cannot resolve — tessera-learn is a workspace symlink at
-  // <fixture>/node_modules/tessera-learn and is not hoisted to the repo root.
-  symlinkSync(
-    resolve(spec.source, 'node_modules'),
-    resolve(dir, 'node_modules'),
-    'dir',
-  );
-
   if (spec.overrides) {
     await applyOverrides(dir, spec.overrides);
   }
 
-  // `vite build [root]` — root is a positional arg in vite v8, not a --flag.
-  await run(viteBin(fixtureName), ['build', dir], {
+  await run(process.execPath, [TESSERA_CLI, 'export', '--standard', standard], {
     cwd: dir,
     timeout: 60_000,
-    env: { ...process.env, TESSERA_STANDARD: standard },
   });
 
   assertBuiltStandard(fixtureName, standard, resolve(dir, 'dist'));
 }
 
 export default async function globalSetup(): Promise<void> {
-  for (const [name, spec] of Object.entries(FIXTURES) as [
-    FixtureName,
-    FixtureSpec,
-  ][]) {
-    const bin = viteBin(name);
-    if (!existsSync(bin)) {
-      throw new Error(
-        `[e2e globalSetup] vite binary not found at ${bin}. Run \`pnpm install\` first.`,
-      );
-    }
+  if (!existsSync(TESSERA_CLI)) {
+    throw new Error(
+      `[e2e globalSetup] tessera CLI not found at ${TESSERA_CLI}. Run \`pnpm install\` and \`pnpm build\` first.`,
+    );
+  }
+  for (const spec of Object.values(FIXTURES)) {
     // Stale dist/ in source fixtures is harmless (no test reads it after the
     // refactor — assertions check variantDir(...)/dist instead) but cheap to wipe.
     rmSync(resolve(spec.source, 'dist'), { recursive: true, force: true });
@@ -257,6 +233,13 @@ export default async function globalSetup(): Promise<void> {
   // leak into this run. Cheaper than scanning for unexpected entries.
   rmSync(VARIANTS_ROOT, { recursive: true, force: true });
   mkdirSync(VARIANTS_ROOT, { recursive: true });
+
+  // Lets every course under VARIANTS_ROOT resolve svelte and tessera-learn.
+  symlinkSync(
+    resolve(FIXTURES_ROOT, 'node_modules'),
+    resolve(VARIANTS_ROOT, 'node_modules'),
+    'dir',
+  );
 
   const tasks = (Object.keys(FIXTURES) as FixtureName[]).flatMap((name) =>
     FIXTURES[name].standards.map((standard) => buildVariant(name, standard)),

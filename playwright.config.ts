@@ -137,15 +137,13 @@ export default defineConfig({
   projects: crossBrowser
     ? crossBrowserProjects(crossBrowser)
     : chromiumProjects,
-  // The fixtures read TESSERA_STANDARD for the variant pre-build; the servers
-  // Playwright starts blank it so an exported value in a developer's shell can't
-  // turn a dev server into an LMS build. A server reused via reuseExistingServer
-  // keeps whatever environment it was started with.
+  // Each course's tessera.config.js sets its port, which must match PORTS, and
+  // its own cacheDir: by default the servers would share the workspace's.
   webServer: Object.entries(crossBrowser ? { free: PORTS.free } : PORTS).map(
     ([fixture, port]) => ({
-      command: `cd tests/fixtures/${fixture} && pnpm dev --port ${port}`,
+      command: `node node_modules/tessera-learn/dist/plugin/cli.js dev ${fixture}`,
+      cwd: 'tests/fixtures',
       port,
-      env: { TESSERA_STANDARD: '' },
       reuseExistingServer: !process.env.CI,
       timeout: 20000,
     }),

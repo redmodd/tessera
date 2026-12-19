@@ -29,7 +29,7 @@ packages/
   create-tessera/    # Scaffolder
 tests/
   e2e/               # Playwright specs
-  fixtures/          # Course projects used by e2e (committed)
+  fixtures/          # Tessera workspace whose courses e2e uses (committed)
 AGENTS.md            # Monorepo dev guide (working on Tessera itself)
 ```
 

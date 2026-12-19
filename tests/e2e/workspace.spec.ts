@@ -7,12 +7,11 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { STANDARDS } from '../../packages/tessera-learn/src/runtime/standards.js';
-import { VARIANTS_ROOT, fixtureSource, tesseraCli } from './global-setup.js';
+import { TESSERA_CLI, VARIANTS_ROOT } from './global-setup.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -25,7 +24,7 @@ test.describe.configure({ mode: 'serial' });
 // build errors (non-zero exit); if it resolves, this string lands in the bundle.
 const SHARED_MARKER = 'SHARED_COMPONENT_MARKER';
 
-// Build the workspace tree under VARIANTS_ROOT (inside the repo so the symlinked
+// Build the workspace tree under VARIANTS_ROOT (its symlinked
 // node_modules resolves svelte/tessera-learn the way a real course would).
 const wsRoot = resolve(VARIANTS_ROOT, 'workspace-smoke');
 
@@ -72,7 +71,7 @@ function writeCourse(name: string, title: string, standard: string): void {
 async function runExport(course: string): Promise<string> {
   const { stdout } = await execFileAsync(
     process.execPath,
-    [tesseraCli('free'), 'export', course],
+    [TESSERA_CLI, 'export', course],
     { cwd: wsRoot, timeout: 60_000 },
   );
   return stdout;
@@ -92,16 +91,8 @@ function bundleContains(courseRoot: string, needle: string): boolean {
 }
 
 test.beforeAll(() => {
-  const source = fixtureSource('free');
   rmSync(wsRoot, { recursive: true, force: true });
   mkdirSync(join(wsRoot, 'courses'), { recursive: true });
-
-  // One node_modules at the workspace root — the shape a real workspace has.
-  symlinkSync(
-    resolve(source, 'node_modules'),
-    resolve(wsRoot, 'node_modules'),
-    'dir',
-  );
 
   // Shared design system imported by every course via $shared.
   writeFileEnsuring(
@@ -147,11 +138,10 @@ test.describe('Workspace — many courses, shared design system', () => {
   test('validate stays clean on a $shared-importing course', async () => {
     // Validate is import-agnostic; resolving (exit 0) proves a $shared import stays clean.
     await expect(
-      execFileAsync(
-        process.execPath,
-        [tesseraCli('free'), 'validate', 'alpha'],
-        { cwd: wsRoot, timeout: 30_000 },
-      ),
+      execFileAsync(process.execPath, [TESSERA_CLI, 'validate', 'alpha'], {
+        cwd: wsRoot,
+        timeout: 30_000,
+      }),
     ).resolves.toBeDefined();
   });
 

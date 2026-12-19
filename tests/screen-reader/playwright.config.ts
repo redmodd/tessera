@@ -22,8 +22,8 @@ export default withGuidepup({
     use: { browserName },
   })),
   webServer: {
-    command: `pnpm build && pnpm exec vite preview --port ${port} --strictPort`,
-    cwd: '../fixtures/screen-reader',
+    command: `node node_modules/tessera-learn/dist/plugin/cli.js export screen-reader && pnpm exec vite preview courses/screen-reader --port ${port} --strictPort`,
+    cwd: '../fixtures',
     port,
     timeout: 60000,
   },

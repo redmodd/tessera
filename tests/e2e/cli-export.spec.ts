@@ -6,11 +6,10 @@ import {
   existsSync,
   readdirSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { resolve } from 'node:path';
-import { VARIANTS_ROOT, fixtureSource, tesseraCli } from './global-setup.js';
+import { TESSERA_CLI, VARIANTS_ROOT, fixtureSource } from './global-setup.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -25,14 +24,8 @@ function copyFreeFixture(projectDir: string): void {
       !src.includes(`${source}/dist`) &&
       !src.endsWith('.zip'),
   });
-  symlinkSync(
-    resolve(source, 'node_modules'),
-    resolve(projectDir, 'node_modules'),
-    'dir',
-  );
 }
 
-// Covers the `tessera export` path; the fixtures' raw `vite build` never does.
 test.describe('CLI — tessera export', () => {
   const projectDir = resolve(VARIANTS_ROOT, 'cli-smoke');
 
@@ -45,7 +38,7 @@ test.describe('CLI — tessera export', () => {
   test('builds dist/ via the CLI', async () => {
     const { stdout, stderr } = await execFileAsync(
       process.execPath,
-      [tesseraCli('free'), 'export'],
+      [TESSERA_CLI, 'export'],
       { cwd: projectDir, timeout: 60_000 },
     );
 
@@ -75,7 +68,7 @@ export default { plugins: [{ name: 'save-during-build', ${hook} }] };
     );
     return execFileAsync(
       process.execPath,
-      [tesseraCli('free'), 'export', '--standard', 'cmi5'],
+      [TESSERA_CLI, 'export', '--standard', 'cmi5'],
       { cwd: projectDir, timeout: 60_000 },
     );
   }
