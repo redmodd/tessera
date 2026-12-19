@@ -170,6 +170,12 @@ jobs:
 
       - run: pnpm changeset status --since=origin/main
 
+      - name: Course template change releases create-tessera
+        run: |
+          git diff --quiet origin/main...HEAD -- packages/tessera-learn/templates/course && exit 0
+          git diff origin/main...HEAD -- '.changeset/*.md' | grep -qE "^\+['\"]create-tessera['\"]:" ||
+            { echo "::error::create-tessera ships a copy of packages/tessera-learn/templates/course: add it to the changeset"; exit 1; }
+
   # Required check: skipped matrix jobs never report their expanded names.
   ci:
     name: CI

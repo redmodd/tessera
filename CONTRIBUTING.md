@@ -76,7 +76,7 @@ Start the entry with a label when the reader may need to act:
 
 Fixes and additions take no label. In an entry with several paragraphs, label each paragraph that needs one. `**Breaking:**` and `**Behavior change:**` ship as a `minor` while the packages are below 1.0.
 
-`create-tessera` and `tessera-learn` are version-locked (changesets `fixed`): a changeset for either one releases **both** at the same new version, so they always share a version number. This is what lets `create-tessera` pin `tessera-learn` to its own version.
+`create-tessera` and `tessera-learn` are versioned separately: a changeset releases only the packages it names. `create-tessera` looks up the latest `tessera-learn` on npm when it runs, so a framework release doesn't need a `create-tessera` one. It does ship a copy of `packages/tessera-learn/templates/course/`, so a change there needs a changeset that names both packages. CI checks this.
 
 Only PRs confined to root-level files (root docs, CI config, the top-level `tests/` suite) can skip the changeset.
 

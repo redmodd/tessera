@@ -6,12 +6,14 @@ import {
   mkdtempSync,
   rmSync,
   cpSync,
+  writeFileSync,
 } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { delimiter, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execSync, spawnSync } from 'node:child_process';
 
 let testDir: string;
+let binDir: string;
 
 const PKG_ROOT = resolve(import.meta.dirname, '..');
 const CLI_PATH = resolve(PKG_ROOT, 'dist', 'index.js');
@@ -24,14 +26,31 @@ function runCLI(args: string[], cli = CLI_PATH) {
   const { stdout, stderr, status } = spawnSync(
     process.execPath,
     [cli, ...args],
-    { cwd: testDir, encoding: 'utf-8', timeout: 30000 },
+    {
+      cwd: testDir,
+      encoding: 'utf-8',
+      timeout: 30000,
+      env: { ...process.env, PATH: binDir + delimiter + process.env.PATH },
+    },
   );
   return { stdout, stderr, output: stdout + stderr, exitCode: status };
 }
 
+// Stands in for the registry lookup; `test:templates` runs the real one.
+function stubNpm(script: string) {
+  writeFileSync(join(binDir, 'npm'), `#!/bin/sh\n${script}\n`, {
+    mode: 0o755,
+  });
+}
+
 beforeEach(() => {
   testDir = mkdtempSync(join(tmpdir(), 'tessera-scaffold-test-'));
-  return () => rmSync(testDir, { recursive: true, force: true });
+  binDir = mkdtempSync(join(tmpdir(), 'tessera-scaffold-bin-'));
+  stubNpm(`echo '{"version":"9.8.7","peerDependencies.svelte":"^5.99.0"}'`);
+  return () => {
+    rmSync(testDir, { recursive: true, force: true });
+    rmSync(binDir, { recursive: true, force: true });
+  };
 });
 
 // Build CLI (and copy the course template) before tests run.
@@ -111,15 +130,22 @@ describe('create-tessera workspace scaffold', () => {
     expect(pkg.devDependencies.vite).toBeUndefined();
   });
 
-  it('pins the tessera-learn, svelte and pnpm versions this repo uses', () => {
+  it('pins the latest published tessera-learn, its svelte range and the pnpm version this repo uses', () => {
     runCLI(['my-courses']);
     const pkg = readJson(testDir, 'my-courses', 'package.json');
-    const own = readJson(PKG_ROOT, 'package.json');
-    const framework = readJson(PKG_ROOT, '..', 'tessera-learn', 'package.json');
     const root = readJson(PKG_ROOT, '..', '..', 'package.json');
-    expect(pkg.dependencies['tessera-learn']).toBe(own.version);
-    expect(pkg.devDependencies.svelte).toBe(framework.peerDependencies.svelte);
+    expect(pkg.dependencies['tessera-learn']).toBe('9.8.7');
+    expect(pkg.devDependencies.svelte).toBe('^5.99.0');
     expect(pkg.packageManager).toBe(root.packageManager);
+  });
+
+  it('scaffolds nothing when the version lookup fails', () => {
+    stubNpm('echo "npm error code ENOTFOUND" >&2; exit 1');
+    const { stderr, exitCode } = runCLI(['my-courses']);
+    expect(exitCode).toBe(1);
+    expect(stderr).toContain('could not look up the latest tessera-learn');
+    expect(stderr).toContain('ENOTFOUND');
+    expect(existsSync(resolve(testDir, 'my-courses'))).toBe(false);
   });
 
   it('scaffolds standalone when tessera-learn is not resolvable (published install)', () => {

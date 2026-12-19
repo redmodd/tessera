@@ -1,14 +1,12 @@
+import { execSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { resolve, join } from 'node:path';
 import { parseCliArgs, wantsHelp } from 'tessera-learn/cli-args';
 import { validateProjectName, toTitleCase } from 'tessera-learn/project-name';
 import { copyTemplate } from 'tessera-learn/template-copy';
-// Releases in lockstep with tessera-learn, so this is also the version to pin.
-import { version } from '../package.json';
-// Outside this package, so they exist only in the repo: the build inlines them.
+// Outside this package, so it exists only in the repo: the build inlines it.
 import { packageManager } from '../../../package.json';
-import { peerDependencies } from '../../tessera-learn/package.json';
 
 const PKG_ROOT = resolve(import.meta.dirname, '..');
 
@@ -62,6 +60,20 @@ function scaffold(dir: string, tokens: Tokens) {
   );
 }
 
+// npm, not fetch, so the user's .npmrc registry and proxy settings apply.
+function latestFramework(): Tokens {
+  const latest = JSON.parse(
+    execSync(
+      'npm view tessera-learn@latest version peerDependencies.svelte --json --fetch-retries=0',
+      { encoding: 'utf-8', stdio: 'pipe', timeout: 30_000 },
+    ),
+  );
+  return {
+    TESSERA_VERSION: latest.version,
+    SVELTE_VERSION: latest['peerDependencies.svelte'],
+  };
+}
+
 function fail(message: string): never {
   process.stderr.write(`Error: ${message}\n\n`);
   process.stderr.write(USAGE);
@@ -94,12 +106,21 @@ function main() {
     process.exit(1);
   }
 
+  let framework: Tokens;
+  try {
+    framework = latestFramework();
+  } catch (error) {
+    process.stderr.write(
+      `Error: could not look up the latest tessera-learn version on npm. Check your connection and try again.\n\n${(error as Error).message}\n`,
+    );
+    process.exit(1);
+  }
+
   scaffold(projectDir, {
+    ...framework,
     PROJECT_NAME: name,
     PROJECT_TITLE: toTitleCase(SEED_COURSE),
     COURSE_ID: `urn:uuid:${randomUUID()}`,
-    TESSERA_VERSION: version,
-    SVELTE_VERSION: peerDependencies.svelte,
     PACKAGE_MANAGER: packageManager,
   });
 
