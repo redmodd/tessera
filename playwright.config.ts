@@ -7,7 +7,19 @@ const PORTS = {
   'custom-quiz': 5183,
 } as const;
 
+// Each course's tessera.config.js sets its port, which must match PORTS, and
+// its own cacheDir: by default the servers would share the workspace's.
+const devServer = (course: keyof typeof PORTS) => ({
+  command: `node node_modules/tessera-learn/dist/plugin/cli.js dev ${course}`,
+  cwd: 'tests/fixtures',
+  port: PORTS[course],
+  reuseExistingServer: !process.env.CI,
+  timeout: 20000,
+});
+
 const freeURL = `http://localhost:${PORTS.free}`;
+// The projects before the mobile ones have already started the free server.
+const mobileServer = { ...devServer('free'), reuseExistingServer: true };
 const mobileUse = {
   baseURL: freeURL,
   viewport: { width: 375, height: 667 },
@@ -30,6 +42,7 @@ const crossBrowser =
 const crossBrowserProjects = (browserName: CrossBrowser): Project[] => [
   {
     name: browserName,
+    webServer: devServer('free'),
     use: { browserName, baseURL: freeURL },
     testMatch: /\/(navigation|components|quiz)\.spec\.ts$/,
   },
@@ -38,6 +51,7 @@ const crossBrowserProjects = (browserName: CrossBrowser): Project[] => [
     ? [
         {
           name: 'mobile-webkit',
+          webServer: mobileServer,
           use: { ...mobileUse, browserName },
           testMatch: /mobile\.spec\.ts$/,
         },
@@ -48,6 +62,7 @@ const crossBrowserProjects = (browserName: CrossBrowser): Project[] => [
 const chromiumProjects: Project[] = [
   {
     name: 'free-mode',
+    webServer: devServer('free'),
     use: {
       browserName: 'chromium',
       baseURL: freeURL,
@@ -66,6 +81,7 @@ const chromiumProjects: Project[] = [
   },
   {
     name: 'custom-layout',
+    webServer: devServer('custom-layout'),
     use: {
       browserName: 'chromium',
       baseURL: `http://localhost:${PORTS['custom-layout']}`,
@@ -74,6 +90,7 @@ const chromiumProjects: Project[] = [
   },
   {
     name: 'custom-quiz',
+    webServer: devServer('custom-quiz'),
     use: {
       browserName: 'chromium',
       baseURL: `http://localhost:${PORTS['custom-quiz']}`,
@@ -82,6 +99,7 @@ const chromiumProjects: Project[] = [
   },
   {
     name: 'sequential-mode',
+    webServer: devServer('sequential'),
     use: {
       browserName: 'chromium',
       baseURL: `http://localhost:${PORTS.sequential}`,
@@ -90,6 +108,7 @@ const chromiumProjects: Project[] = [
   },
   {
     name: 'mobile',
+    webServer: mobileServer,
     use: { ...mobileUse, browserName: 'chromium' },
     testMatch: /mobile\.spec\.ts$/,
   },
@@ -137,15 +156,4 @@ export default defineConfig({
   projects: crossBrowser
     ? crossBrowserProjects(crossBrowser)
     : chromiumProjects,
-  // Each course's tessera.config.js sets its port, which must match PORTS, and
-  // its own cacheDir: by default the servers would share the workspace's.
-  webServer: Object.entries(crossBrowser ? { free: PORTS.free } : PORTS).map(
-    ([fixture, port]) => ({
-      command: `node node_modules/tessera-learn/dist/plugin/cli.js dev ${fixture}`,
-      cwd: 'tests/fixtures',
-      port,
-      reuseExistingServer: !process.env.CI,
-      timeout: 20000,
-    }),
-  ),
 });

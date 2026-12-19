@@ -99,7 +99,7 @@ Playwright is configured in [`playwright.config.ts`](./playwright.config.ts). By
 | `lms-variants`    | n/a  | pre-built variants                      | `lms-variants.spec.ts`, `standalone-retry.spec.ts`           |
 | `a11y-audit`      | n/a  | pre-built variants                      | `a11y-audit.spec.ts`                                         |
 
-Playwright starts the dev servers with `tessera dev <course>`. Each of those four courses has a `tessera.config.js` that sets its port and its own Vite `cacheDir`, so the servers don't share one cache.
+Playwright starts only the dev servers the selected projects use, with `tessera dev <course>`. Each of those four courses has a `tessera.config.js` that sets its port and its own Vite `cacheDir`, so the servers don't share one cache.
 
 ### Firefox and WebKit
 
@@ -114,7 +114,7 @@ On macOS, WebKit's Tab skips links and buttons, as Safari does by default, so Ta
 
 ### The variant pre-build
 
-The `export`, `lms`, `lms-variants` and `a11y-audit` projects don't use the dev servers, though Playwright starts all four for any project. They read pre-built `dist/` output for each export standard (`web`, `scorm12`, `scorm2004`, `cmi5`, `xapi`).
+The `export`, `lms`, `lms-variants` and `a11y-audit` projects don't use the dev servers. They read pre-built `dist/` output for each export standard (`web`, `scorm12`, `scorm2004`, `cmi5`, `xapi`).
 
 Building those mid-test would mutate the source fixtures and serialise the suite. Instead, [`tests/e2e/global-setup.ts`](./tests/e2e/global-setup.ts) runs once before any spec:
 
