@@ -47,6 +47,7 @@ import {
 } from './validation/diagnostics.js';
 import { ChangeBurst } from './change-burst.js';
 import { buildCsp } from './csp.js';
+import { svelteScanPlugin } from './dependency-scan.js';
 import { runExport } from './export.js';
 import { errorMessage } from '../runtime/errors.js';
 import { PACKAGE_ROOT } from './package-root.js';
@@ -298,7 +299,13 @@ function tesseraConfigDefaultsPlugin(): Plugin {
         optimizeDeps: {
           exclude: ['tessera-learn'],
           // Vite scans HTML files by default, and a course has none in dev.
-          entries: ['pages/**/*.svelte', '*.svelte', 'course.runtime.js'],
+          entries: [
+            'pages/**/*.svelte',
+            LAYOUT_OVERRIDE.projectFile,
+            QUIZ_OVERRIDE.projectFile,
+            COURSE_RUNTIME_OVERRIDE.projectFile,
+          ],
+          rolldownOptions: { plugins: [svelteScanPlugin()] },
         },
       };
     },

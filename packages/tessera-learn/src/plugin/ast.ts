@@ -376,6 +376,54 @@ function importsOf(root: Node): ScriptImport[] {
   return imports;
 }
 
+/**
+ * TypeScript that loads the modules a component does, and nothing else. Leaves
+ * out a type-only import, and is empty if the component doesn't parse.
+ */
+export function moduleRequests(source: string): string {
+  const { root } = parseRoot(source);
+  if (!root) return '';
+  const imports: string[] = [];
+  const expressions: string[] = [];
+  walkNodes(root, (node) => {
+    if (
+      node.type === 'ImportExpression' ||
+      (node.type === 'CallExpression' && isImportMetaGlob(node.callee as Node))
+    ) {
+      expressions.push(source.slice(node.start, node.end));
+    } else if (
+      MODULE_DECLARATIONS.has(node.type) &&
+      node.source &&
+      !isTypeOnly(node)
+    ) {
+      imports.push(`import ${(node.source as Node).raw as string};\n`);
+    }
+  });
+  // Exported, so the bundler doesn't drop them as unused.
+  return `${imports.join('')}export default [${expressions.join(', ')}];`;
+}
+
+const MODULE_DECLARATIONS: ReadonlySet<string> = new Set([
+  'ImportDeclaration',
+  'ExportNamedDeclaration',
+  'ExportAllDeclaration',
+]);
+
+function isImportMetaGlob(callee: Node): boolean {
+  return (
+    callee.type === 'MemberExpression' &&
+    (callee.object as Node).type === 'MetaProperty' &&
+    (callee.property as Node).name === 'glob'
+  );
+}
+
+function isTypeOnly(node: Node): boolean {
+  const isType = ({ importKind, exportKind }: Node) =>
+    importKind === 'type' || exportKind === 'type';
+  const specifiers = (node.specifiers as Node[] | undefined) ?? [];
+  return isType(node) || (specifiers.length > 0 && specifiers.every(isType));
+}
+
 const TsParser = Parser.extend(
   tsPlugin() as unknown as Parameters<typeof Parser.extend>[0],
 );

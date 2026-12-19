@@ -16,9 +16,15 @@ import {
   readdirSync,
   symlinkSync,
 } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { EventEmitter } from 'node:events';
-import { createServer, normalizePath, resolveConfig, type Plugin } from 'vite';
+import {
+  createLogger,
+  createServer,
+  normalizePath,
+  resolveConfig,
+  type Plugin,
+} from 'vite';
 import { tesseraPlugin } from '../src/plugin/index.js';
 import {
   buildInlineConfig,
@@ -687,45 +693,174 @@ describe('dev terminal clearing', () => {
 });
 
 describe('dev dependency scan', () => {
-  it('finds the packages a course imports when the server starts', async () => {
-    const importers = {
-      'from-page': 'pages/01-section/01-lesson/page.svelte',
-      'from-layout': 'layout.svelte',
-      'from-quiz': 'quiz.svelte',
-      'from-runtime': 'course.runtime.js',
-    };
-    writeConfig('web');
-    writeLessonPage(projectRoot);
-    for (const [name, file] of Object.entries(importers)) {
-      const packageDir = resolve(projectRoot, 'node_modules', name);
+  const PAGE = 'pages/01-section/01-lesson/page.svelte';
+
+  function installPackages(root: string, ...names: string[]) {
+    for (const name of names) {
+      const packageDir = resolve(root, 'node_modules', name);
       mkdirSync(packageDir, { recursive: true });
       writeFileSync(
         resolve(packageDir, 'package.json'),
         JSON.stringify({ name, version: '1.0.0', main: 'index.js' }),
       );
       writeFileSync(resolve(packageDir, 'index.js'), 'export default 1;');
+    }
+  }
+
+  function writeSource(file: string, source: string) {
+    const path = resolve(projectRoot, file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, source);
+  }
+
+  async function startDev(root: string, workspaceRoot: string) {
+    const errors: string[] = [];
+    const server = await createServer({
+      ...buildInlineConfig(root, workspaceRoot),
+      customLogger: {
+        ...createLogger('silent'),
+        error: (message) => errors.push(message),
+      },
+      server: { port: 0 },
+    });
+    onTestFinished(() => server.close());
+    await server.listen();
+    const depsOptimizer = server.environments.client.depsOptimizer!;
+    await depsOptimizer.scanProcessing;
+    const { discovered, optimized } = depsOptimizer.metadata;
+    const found = Object.keys({ ...discovered, ...optimized });
+    return { server, depsOptimizer, errors, found };
+  }
+
+  beforeEach(() => {
+    writeConfig('web');
+    writeLessonPage(projectRoot);
+  });
+
+  it('finds the packages a course imports when the server starts', async () => {
+    const importers = {
+      'from-page': PAGE,
+      'from-layout': 'layout.svelte',
+      'from-quiz': 'quiz.svelte',
+      'from-runtime': 'course.runtime.js',
+    };
+    installPackages(projectRoot, ...Object.keys(importers));
+    for (const [name, file] of Object.entries(importers)) {
       const script = `import '${name}';`;
-      writeFileSync(
-        resolve(projectRoot, file),
+      writeSource(
+        file,
         file.endsWith('.svelte')
           ? titledPage(`<script>${script}</script>`)
           : script,
       );
     }
 
-    const server = await createServer({
-      ...buildInlineConfig(projectRoot, projectRoot),
-      logLevel: 'silent',
-    });
-    onTestFinished(() => server.close());
-    await server.listen();
-    const { depsOptimizer } = server.environments.client;
-    await depsOptimizer!.scanProcessing;
+    const { found } = await startDev(projectRoot, projectRoot);
 
-    const { discovered, optimized } = depsOptimizer!.metadata;
-    expect(Object.keys({ ...discovered, ...optimized })).toEqual(
-      expect.arrayContaining(Object.keys(importers)),
+    expect(found).toEqual(expect.arrayContaining(Object.keys(importers)));
+  });
+
+  it('finds every form of import a component can hold', async () => {
+    const names = [
+      'in-module',
+      'in-instance',
+      'dynamic',
+      'in-markup',
+      'unused-in-ts',
+      'through-component',
+      'through-glob',
+    ];
+    installPackages(projectRoot, ...names);
+    writeSource(
+      PAGE,
+      `<script module lang="ts">
+  import value from 'in-module';
+  export const pageConfig = { title: 'Page' };
+</script>
+<script lang="ts">
+  import type { Absent } from 'absent-type';
+  import { type Other } from 'absent-type';
+  import other from 'in-instance';
+  import Unused from 'unused-in-ts';
+  import Part, { label } from '../../../components/Part.svelte';
+  const parts = import.meta.glob<Absent>('../../../components/glob/*.svelte');
+  const load = () => import('dynamic');
+</script>
+{#await import('in-markup')}{label}{/await}`,
     );
+    writeSource(
+      'components/Part.svelte',
+      `<script module>
+  import 'through-component';
+  export const label = 'x';
+  export { row };
+</script>
+{#snippet row()}row{/snippet}`,
+    );
+    writeSource(
+      'components/glob/One.svelte',
+      `<script>import 'through-glob';</script>`,
+    );
+
+    const { errors, found } = await startDev(projectRoot, projectRoot);
+
+    expect(errors).toEqual([]);
+    expect(found).toEqual(expect.arrayContaining(names));
+  });
+
+  it.each([
+    [
+      'a template string',
+      "<Code src={`<script>\nimport x from 'absent';\n</script>`} />",
+    ],
+    ['{@html}', '{@html "<script> x = ; </" + "script>"}'],
+  ])('ignores a script tag inside %s', async (_where, markup) => {
+    installPackages(projectRoot, 'good');
+    writeSource(PAGE, `${markup}\n${titledPage()}`);
+    writeSource('layout.svelte', `<script>import 'good';</script>`);
+
+    const { errors, found } = await startDev(projectRoot, projectRoot);
+
+    expect(errors).toEqual([]);
+    expect(found).toContain('good');
+  });
+
+  it('ignores a root component the course does not load', async () => {
+    installPackages(projectRoot, 'good');
+    writeSource('layout.svelte', `<script>import 'good';</script>`);
+    writeSource('Old.svelte', `<script>import 'absent';</script>`);
+
+    const { errors, found } = await startDev(projectRoot, projectRoot);
+
+    expect(errors).toEqual([]);
+    expect(found).toContain('good');
+  });
+
+  it("keeps a course's packages when another course's server starts", async () => {
+    const workspace = projectRoot;
+    installPackages(workspace, 'dep');
+    writeFileSync(resolve(workspace, 'package.json'), '{}');
+    const start = (name: string, body: string) => {
+      projectRoot = resolve(workspace, 'courses', name);
+      mkdirSync(resolve(projectRoot, 'pages'), { recursive: true });
+      writeConfig('web');
+      writeLessonPage(projectRoot);
+      writeSource(PAGE, titledPage(body));
+      return startDev(projectRoot, workspace);
+    };
+
+    const { server, depsOptimizer } = await start(
+      'one',
+      `<script>import 'dep';</script>`,
+    );
+    const dep = await vi.waitUntil(() => depsOptimizer.metadata.optimized.dep);
+    const second = await start('two', '');
+    await second.server.environments.client.waitForRequestsIdle();
+
+    const url = depsOptimizer.getOptimizedDepId(dep);
+    const origin = server.resolvedUrls!.local[0];
+    const response = await fetch(new URL(`/@fs${url}`, origin));
+    expect(response.status).toBe(200);
   });
 });
 
