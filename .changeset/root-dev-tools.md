@@ -3,4 +3,4 @@
 'create-tessera': patch
 ---
 
-Internal: shared development tools are declared once for the whole repo. No change for course authors.
+Internal: shared development and build tools are declared once for the whole repo. No change for course authors.
