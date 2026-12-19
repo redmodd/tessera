@@ -14,13 +14,28 @@ export async function runDev(
   const server = await createServer(config);
   const listening = server.listen();
   // Vite doesn't catch a package that fails to bundle at startup. Without the
-  // scan it bundles each one when a page loads it, and catches the failure.
-  process.once('unhandledRejection', (error) => {
+  // scan it bundles each one when a page loads it, and catches the failure. One
+  // in the author's optimizeDeps.include fails again, so that goes next.
+  let restarted: Promise<unknown> = listening;
+  let reported: unknown;
+  process.on('unhandledRejection', (error) => {
+    // Vite can reject twice with the same error.
+    if (error === reported) return;
     const message = errorMessage(error);
-    if (!message.includes('Error during dependency optimization')) throw error;
+    const { entries, include } = config.optimizeDeps ?? {};
+    if (
+      !message.includes('Error during dependency optimization') ||
+      !(entries?.length || include?.length)
+    )
+      throw error;
+    reported = error;
     server.config.logger.error(message, { timestamp: true });
-    config.optimizeDeps = { ...config.optimizeDeps, entries: [] };
-    void listening.then(() => server.restart());
+    config.optimizeDeps = {
+      ...config.optimizeDeps,
+      entries: [],
+      include: entries?.length ? include : [],
+    };
+    restarted = restarted.then(() => server.restart());
   });
   await listening;
   server.printUrls();

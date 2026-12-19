@@ -1,4 +1,9 @@
-import { normalizePath, type Plugin, type Rollup } from 'vite';
+import {
+  normalizePath,
+  type Plugin,
+  type ResolvedConfig,
+  type Rollup,
+} from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { resolve, dirname, join, relative } from 'node:path';
 import {
@@ -47,7 +52,7 @@ import {
 } from './validation/diagnostics.js';
 import { ChangeBurst } from './change-burst.js';
 import { buildCsp } from './csp.js';
-import { svelteScanPlugin } from './dependency-scan.js';
+import { dependencyScanPlugin } from './dependency-scan.js';
 import { runExport } from './export.js';
 import { errorMessage } from '../runtime/errors.js';
 import { PACKAGE_ROOT } from './package-root.js';
@@ -284,6 +289,7 @@ const BROWSER_TARGET = [
 ];
 
 function tesseraConfigDefaultsPlugin(): Plugin {
+  let resolved: ResolvedConfig;
   return {
     name: 'tessera:config-defaults',
     enforce: 'pre',
@@ -299,12 +305,15 @@ function tesseraConfigDefaultsPlugin(): Plugin {
         optimizeDeps: {
           exclude: ['tessera-learn'],
           rolldownOptions: {
-            plugins: [svelteScanPlugin()],
+            plugins: [dependencyScanPlugin(() => resolved)],
             // One that can't be loaded would fail the scan.
             tsconfig: false,
           },
         },
       };
+    },
+    configResolved(config) {
+      resolved = config;
     },
     // Runs after every config hook, so a target from tessera.config.js or a
     // plugin is visible. Vite concatenates arrays when merging, so only fill an

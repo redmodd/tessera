@@ -724,7 +724,10 @@ describe('dev dependency scan', () => {
   async function startDev(root: string, workspaceRoot: string) {
     const errors: string[] = [];
     const server = await createServer({
-      ...buildInlineConfig(root, workspaceRoot),
+      ...(await resolveTesseraConfig(root, workspaceRoot, {
+        command: 'serve',
+        mode: 'development',
+      })),
       customLogger: {
         ...createLogger('silent'),
         error: (message) => errors.push(message),
@@ -866,45 +869,115 @@ describe('dev dependency scan', () => {
     expect(found).toContain('good');
   });
 
-  it('keeps serving pages when a package cannot be bundled', async () => {
-    installPackages(projectRoot, 'good', 'broken');
-    writeSource('node_modules/broken/index.js', 'export default = ;');
-    writeSource(PAGE, titledPage(`<script>import 'broken';</script>`));
-    writeSource('components/part.js', `import 'good';`);
-    const root = realpathSync(projectRoot);
+  it.each([
+    [
+      'tsconfig.json',
+      'tsconfig.json',
+      '{ "compilerOptions": { "jsx": "react-jsx", "jsxImportSource": "ui" } }',
+    ],
+    [
+      'tessera.config.js',
+      'tessera.config.js',
+      `export default { oxc: { jsx: { importSource: 'ui' } } };`,
+    ],
+  ])('finds the JSX runtime %s names', async (_where, file, source) => {
+    installPackages(projectRoot, 'good', 'ui');
+    writeSource(
+      'node_modules/ui/package.json',
+      '{ "name": "ui", "exports": { "./jsx-dev-runtime": "./index.js" } }',
+    );
+    writeSource(file, source);
+    writeSource('components/Part.tsx', 'export default () => <b />;');
+    writeSource(
+      'layout.svelte',
+      `<script>import 'good'; import './components/Part.tsx';</script>`,
+    );
 
-    // Vitest fails a run on any unhandled rejection, so this has its own process.
-    const child = spawn(
-      process.execPath,
-      [
-        '--input-type=module',
-        '--eval',
-        `import { runnerImport } from 'vite';
-const { module } = await runnerImport(${JSON.stringify(resolve(import.meta.dirname, '../src/plugin/build-commands.ts'))});
+    const { errors, found } = await startDev(projectRoot, projectRoot);
+
+    expect(errors).toEqual([]);
+    expect(found).toEqual(
+      expect.arrayContaining(['good', 'ui/jsx-dev-runtime']),
+    );
+  });
+
+  it.each([
+    ['a page imports', ''],
+    [
+      'a page imports, with holdUntilCrawlEnd off',
+      // Vite reports the failure twice only if it comes after the crawl ends.
+      `const slow = {
+  name: 'slow',
+  load: (id) =>
+    id.includes('broken') ? new Promise((done) => setTimeout(done, 500)) : null,
+};
+export default {
+  optimizeDeps: { holdUntilCrawlEnd: false, rolldownOptions: { plugins: [slow] } },
+};`,
+    ],
+    [
+      'tessera.config.js includes',
+      `export default { optimizeDeps: { include: ['broken'] } };`,
+    ],
+  ])(
+    'keeps serving pages when a package %s cannot be bundled',
+    async (_how, userConfig) => {
+      installPackages(projectRoot, 'good', 'broken');
+      writeSource('node_modules/broken/index.js', 'export default = ;');
+      writeSource(PAGE, titledPage(`<script>import 'broken';</script>`));
+      writeSource('components/part.js', `import 'good';`);
+      if (userConfig) writeSource('tessera.config.js', userConfig);
+      const root = realpathSync(projectRoot);
+
+      // Vitest fails a run on any unhandled rejection, so this has its own process.
+      const child = spawn(
+        process.execPath,
+        [
+          '--input-type=module',
+          '--eval',
+          `import { createServer } from 'vite';
+const loader = await createServer({
+  configFile: false,
+  logLevel: 'silent',
+  optimizeDeps: { noDiscovery: true },
+  server: { middlewareMode: true, ws: false, watch: null },
+});
+const module = await loader.ssrLoadModule(${JSON.stringify(resolve(import.meta.dirname, '../src/plugin/build-commands.ts'))});
 await module.runDev(${JSON.stringify(root)}, ${JSON.stringify(root)});`,
-      ],
-      {
-        cwd: resolve(import.meta.dirname, '..'),
-        env: { ...process.env, NO_COLOR: '1' },
-      },
-    );
-    onTestFinished(() => void child.kill());
-    let output = '';
-    child.stdout.on('data', (chunk) => (output += chunk));
-    child.stderr.on('data', (chunk) => (output += chunk));
+        ],
+        {
+          cwd: resolve(import.meta.dirname, '..'),
+          env: { ...process.env, NO_COLOR: '1' },
+        },
+      );
+      onTestFinished(() => void child.kill());
+      let output = '';
+      child.stdout.on('data', (chunk) => (output += chunk));
+      child.stderr.on('data', (chunk) => (output += chunk));
 
-    await vi.waitUntil(
-      () => child.exitCode !== null || output.includes('server restarted'),
-      { timeout: 20_000 },
-    );
-    expect(child.exitCode, output).toBeNull();
-    expect(output).toContain('node_modules/broken/index.js');
+      await vi.waitUntil(
+        () => child.exitCode !== null || output.includes('server restarted'),
+        { timeout: 20_000 },
+      );
+      expect(child.exitCode, output).toBeNull();
+      expect(output).toContain('node_modules/broken/index.js');
 
-    const origin = /http:\/\/localhost:\d+/.exec(output)![0];
-    const part = await fetch(`${origin}/components/part.js`);
-    const good = /"(\/[^"]*\/deps\/good\.js[^"]*)"/.exec(await part.text())![1];
-    expect((await fetch(origin + good)).status).toBe(200);
-  }, 30_000);
+      const origin = /http:\/\/localhost:\d+/.exec(output)![0];
+      // A second restart can refuse a request or leave its URL stale.
+      await vi.waitFor(
+        async () => {
+          expect(child.exitCode, output).toBeNull();
+          const part = await fetch(`${origin}/components/part.js`);
+          const [, good] = /"(\/[^"]*\/deps\/good\.js[^"]*)"/.exec(
+            await part.text(),
+          )!;
+          expect((await fetch(origin + good)).status).toBe(200);
+        },
+        { timeout: 5_000 },
+      );
+    },
+    30_000,
+  );
 
   it('ignores a root component the course does not load', async () => {
     installPackages(projectRoot, 'good');

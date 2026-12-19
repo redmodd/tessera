@@ -2,4 +2,4 @@
 'tessera-learn': patch
 ---
 
-`tessera dev` finds the third-party packages a course uses when it starts, so the page no longer reloads by itself the first time one loads. Each course keeps its own Vite cache in its `node_modules/.vite`, so starting one course's dev server can't remove the packages another is using. A page saved as UTF-8 with a byte order mark no longer fails validation with a `pageConfig` error.
+The first time `tessera dev` starts a course, and the first time after an install, it finds the third-party packages the course uses, so the page no longer reloads by itself when one first loads. Each course keeps its own Vite cache in its `node_modules/.vite`, so starting one course's dev server can't remove the packages another is using. A page saved as UTF-8 with a byte order mark no longer fails validation with a `pageConfig` error.
