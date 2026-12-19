@@ -1,5 +1,30 @@
 # tessera-learn
 
+## 0.16.0
+
+### Minor Changes
+
+- a058e40: The built-in icons share one outlined style and follow the theme colors, replacing emoji and text symbols. The default `--tessera-warning` is darker (`#b45309`) so the warning icon stands out on light themes; set a lighter one on dark themes. The info callout uses `--tessera-primary-on-bg` when it's set.
+- 31199eb: In an immediate-feedback `Quiz`, keyboard focus stays on the Submit button after the last question, unless the question's feedback takes it.
+  
+  On phones, quiz progress reads "Question 2 of 3" instead of "2/3".
+  
+  **Breaking:** these quiz classes are gone. Style the replacement instead:
+  
+  - `.tessera-quiz-progress-desktop`, `.tessera-quiz-progress-mobile` → `.tessera-quiz-progress-text`
+  - `.tessera-quiz-btn-submit` → `.tessera-quiz-nav .tessera-btn-primary`
+
+### Patch Changes
+
+- 1708147: - `acorn` 8.19.0 → 8.19.2
+- 72e84ed: - `vite` 8.4.1 → 8.4.2
+- e4ef9f5: - `playwright` 1.65.2 → 1.66.0
+  - `svelte-check` 4.7.9 → 4.8.0
+  - `tsdown` 0.23.8 → 0.23.10
+- f981a12: An LMS package opened where no LMS is found shows the "This course couldn't start" screen instead of a blank page.
+- 10e3fcd: Internal: a question that unmounts right after Submit or Try again no longer runs its pending focus move. No change for learners or authors.
+- ffef7c7: Internal: shared development and build tools are declared once for the whole repo. No change for course authors.
+
 ## 0.15.0
 
 ### Minor Changes
