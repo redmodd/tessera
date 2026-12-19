@@ -15,7 +15,7 @@ import {
   waitForServer,
   waitForTesseraContent,
 } from './helpers.js';
-import type { Standard } from './global-setup.js';
+import type { StandardId } from '../../packages/tessera-learn/src/runtime/standards.js';
 
 /** Each interaction recorded for q-retry, in order, as its correct flag. */
 type Results = () => Promise<boolean[]>;
@@ -27,7 +27,7 @@ interface Launch {
 }
 
 interface Mode {
-  standard: Standard;
+  standard: StandardId;
   port: number;
   launch(page: Page, base: string): Promise<Launch>;
 }

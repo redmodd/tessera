@@ -28,7 +28,7 @@ import {
   waitForServer,
   waitForTesseraContent,
 } from './helpers.js';
-import type { Standard } from './global-setup.js';
+import type { StandardId } from '../../packages/tessera-learn/src/runtime/standards.js';
 
 /**
  * SCORM 1.2 roundtrips that `free` cannot host.
@@ -171,7 +171,7 @@ interface BankLaunch {
 }
 
 interface BankMode {
-  standard: Standard;
+  standard: StandardId;
   port: number;
   launch(page: Page, base: string): Promise<BankLaunch>;
 }

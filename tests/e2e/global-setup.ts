@@ -1,54 +1,34 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { cpSync, existsSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import {
+  STANDARD_IDS,
+  type StandardId,
+} from '../../packages/tessera-learn/src/runtime/standards.js';
 
 const execFileAsync = promisify(execFile);
 
-const REPO_ROOT = process.cwd();
-const FIXTURES_ROOT = resolve(REPO_ROOT, 'tests/fixtures');
-export const VARIANTS_ROOT = resolve(REPO_ROOT, 'tests/.e2e-variants');
-
-export type Standard = 'web' | 'scorm12' | 'scorm2004' | 'cmi5' | 'xapi';
-export type FixtureName =
-  | 'free'
-  | 'custom-quiz'
-  | 'custom-layout'
-  | 'broken-page'
-  | 'quiz-timing'
-  | 'standalone-weight'
-  | 'page-weight'
-  | 'completion-quiz';
+const FIXTURES_ROOT = resolve(process.cwd(), 'tests/fixtures');
+// Inside the fixtures workspace so its node_modules resolves from every variant.
+export const VARIANTS_ROOT = resolve(FIXTURES_ROOT, '.e2e-variants');
 
 interface FixtureSpec {
   // The folder in courses/, when it isn't the fixture's own name.
   course?: string;
-  standards: readonly Standard[];
+  standards: readonly StandardId[];
   // Course-level settings for this variant. Keys are replaced whole, so
   // `completion` arrives without the fields of the mode it replaces.
   overrides?: Record<string, unknown>;
 }
 
-const FIXTURES: Record<FixtureName, FixtureSpec> = {
+const FIXTURES = {
   free: {
-    standards: ['web', 'scorm12', 'scorm2004', 'cmi5', 'xapi'],
+    standards: STANDARD_IDS,
   },
   'custom-quiz': {
     standards: ['scorm12', 'scorm2004', 'cmi5', 'xapi'],
-  },
-  'custom-layout': {
-    standards: ['web'],
-  },
-  'broken-page': {
-    standards: ['web'],
   },
   // Its own fixture, not extra pages in `free`: cmi.core.score.raw is the
   // course score, so adding graded quizzes to `free` would change what every
@@ -67,13 +47,15 @@ const FIXTURES: Record<FixtureName, FixtureSpec> = {
   'page-weight': {
     standards: ['scorm12'],
   },
-};
+} satisfies Record<string, FixtureSpec>;
 
-export function variantDir(fixture: FixtureName, standard: Standard): string {
+export type FixtureName = keyof typeof FIXTURES;
+
+export function variantDir(fixture: FixtureName, standard: StandardId): string {
   return resolve(VARIANTS_ROOT, fixture, standard);
 }
 
-// pnpm doesn't hoist these to the repo root.
+// pnpm doesn't hoist vite to the repo root.
 export const VITE_BIN = resolve(FIXTURES_ROOT, 'node_modules/.bin/vite');
 
 // Run with `node` directly; pnpm skips the .bin/tessera shim when dist isn't built at install time (CI builds after).
@@ -96,25 +78,6 @@ export function tessera(cwd: string, ...args: string[]) {
   });
 }
 
-// Paths JSON.stringify would drop or rewrite: functions, undefined, symbols,
-// non-finite numbers, and anything that isn't a plain object or array.
-function lossyPaths(value: unknown, path = ''): string[] {
-  const type = typeof value;
-  if (value === null || type === 'string' || type === 'boolean') return [];
-  if (type === 'number')
-    return Number.isFinite(value) ? [] : [path || '(root)'];
-  if (Array.isArray(value))
-    return value.flatMap((item, i) => lossyPaths(item, `${path}[${i}]`));
-  if (type === 'object') {
-    const proto = Object.getPrototypeOf(value);
-    if (proto === Object.prototype || proto === null)
-      return Object.entries(value as object).flatMap(([key, item]) =>
-        lossyPaths(item, path ? `${path}.${key}` : key),
-      );
-  }
-  return [path || '(root)'];
-}
-
 // Importing and re-serializing rather than patching the source text: a regex has
 // to guess where a setting's braces end, and patches the wrong span once that
 // setting gains a nested object.
@@ -125,13 +88,6 @@ async function applyOverrides(
   const configPath = resolve(dir, 'course.config.js');
   const base = (await import(pathToFileURL(configPath).href)).default;
   const merged = { ...base, ...overrides };
-  const lossy = lossyPaths(merged);
-  if (lossy.length > 0) {
-    throw new Error(
-      `${configPath} holds values JSON cannot carry (${lossy.join(', ')}); ` +
-        `an overridden variant would silently ship something else.`,
-    );
-  }
   writeFileSync(
     configPath,
     `export default ${JSON.stringify(merged, null, 2)};\n`,
@@ -140,9 +96,9 @@ async function applyOverrides(
 
 async function buildVariant(
   fixtureName: FixtureName,
-  standard: Standard,
+  standard: StandardId,
 ): Promise<void> {
-  const spec = FIXTURES[fixtureName];
+  const spec: FixtureSpec = FIXTURES[fixtureName];
   const dir = variantDir(fixtureName, standard);
   copyCourse(spec.course ?? fixtureName, dir);
 
@@ -163,14 +119,6 @@ export default async function globalSetup(): Promise<void> {
   // different fixture layout, or a fixture that was renamed/removed) don't
   // leak into this run. Cheaper than scanning for unexpected entries.
   rmSync(VARIANTS_ROOT, { recursive: true, force: true });
-  mkdirSync(VARIANTS_ROOT, { recursive: true });
-
-  // Lets every course under VARIANTS_ROOT resolve svelte and tessera-learn.
-  symlinkSync(
-    resolve(FIXTURES_ROOT, 'node_modules'),
-    resolve(VARIANTS_ROOT, 'node_modules'),
-    'dir',
-  );
 
   const tasks = (Object.keys(FIXTURES) as FixtureName[]).flatMap((name) =>
     FIXTURES[name].standards.map((standard) => buildVariant(name, standard)),

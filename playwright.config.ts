@@ -1,11 +1,16 @@
 import { defineConfig, type Project } from '@playwright/test';
+import { TESSERA_CLI } from './tests/e2e/global-setup.js';
+import customLayout from './tests/fixtures/courses/custom-layout/tessera.config.js';
+import customQuiz from './tests/fixtures/courses/custom-quiz/tessera.config.js';
+import free from './tests/fixtures/courses/free/tessera.config.js';
+import sequential from './tests/fixtures/courses/sequential/tessera.config.js';
 
 const PORTS = {
-  free: 5180,
-  sequential: 5181,
-  'custom-layout': 5182,
-  'custom-quiz': 5183,
-} as const;
+  free: free.server.port,
+  sequential: sequential.server.port,
+  'custom-layout': customLayout.server.port,
+  'custom-quiz': customQuiz.server.port,
+};
 
 const freeURL = `http://localhost:${PORTS.free}`;
 const mobileUse = {
@@ -122,7 +127,7 @@ export default defineConfig({
   failOnFlakyTests: !!process.env.CI,
   reporter: process.env.CI ? 'dot' : 'list',
   // Pre-builds every fixture variant in global-setup.ts's FIXTURES map into
-  // tests/.e2e-variants/{fixture}/{standard} so specs read pre-built dist/
+  // tests/fixtures/.e2e-variants/{fixture}/{standard} so specs read pre-built dist/
   // output instead of mutating the source fixtures and rebuilding mid-suite.
   // The cross-browser projects use only the free dev server.
   globalSetup: crossBrowser ? undefined : './tests/e2e/global-setup.ts',
@@ -137,11 +142,11 @@ export default defineConfig({
   projects: crossBrowser
     ? crossBrowserProjects(crossBrowser)
     : chromiumProjects,
-  // Each course's tessera.config.js sets its port, which must match PORTS, and
-  // its own cacheDir: by default the servers would share the workspace's.
+  // Each course's tessera.config.js sets its port and its own cacheDir: by
+  // default the servers would share the workspace's.
   webServer: Object.entries(crossBrowser ? { free: PORTS.free } : PORTS).map(
     ([fixture, port]) => ({
-      command: `node node_modules/tessera-learn/dist/plugin/cli.js dev ${fixture}`,
+      command: `node "${TESSERA_CLI}" dev ${fixture}`,
       cwd: 'tests/fixtures',
       port,
       reuseExistingServer: !process.env.CI,

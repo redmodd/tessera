@@ -8,6 +8,7 @@ on:
     paths:
       - .github/workflows/screen-reader.yml
       - tests/screen-reader/**
+      - tests/e2e/global-setup.ts
       - tests/fixtures/package.json
       - tests/fixtures/courses/screen-reader/**
       - packages/tessera-learn/src/**

@@ -1,4 +1,5 @@
 {
   "extends": ["../tsconfig.json", "../tsconfig.test.json"],
+  "compilerOptions": { "allowJs": true },
   "include": ["e2e", "screen-reader", "../playwright.config.ts"]
 }

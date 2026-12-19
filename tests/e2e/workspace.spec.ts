@@ -20,8 +20,8 @@ test.describe.configure({ mode: 'serial' });
 // build errors (non-zero exit); if it resolves, this string lands in the bundle.
 const SHARED_MARKER = 'SHARED_COMPONENT_MARKER';
 
-// Build the workspace tree under VARIANTS_ROOT (its symlinked
-// node_modules resolves svelte/tessera-learn the way a real course would).
+// Build the workspace tree under VARIANTS_ROOT, where svelte and tessera-learn
+// resolve from the fixtures' node_modules.
 const wsRoot = resolve(VARIANTS_ROOT, 'workspace-smoke');
 
 function writeFileEnsuring(path: string, content: string): void {
@@ -79,7 +79,6 @@ function bundleContains(courseRoot: string, needle: string): boolean {
 
 test.beforeAll(() => {
   rmSync(wsRoot, { recursive: true, force: true });
-  mkdirSync(join(wsRoot, 'courses'), { recursive: true });
 
   // Shared design system imported by every course via $shared.
   writeFileEnsuring(
