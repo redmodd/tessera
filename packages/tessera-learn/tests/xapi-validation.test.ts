@@ -595,7 +595,7 @@ describe('xapi config validation — course.runtime.js resolvers', () => {
     const testRoot = projectWith(destination());
     writeFile(testRoot, 'course.runtime.js', 'export const xapi = {');
     expect(validateProject(testRoot).errors).toContain(
-      'course.runtime.js: could not parse, JavaScript syntax error',
+      'course.runtime.js: could not parse, Unexpected token (1:21)',
     );
   });
 

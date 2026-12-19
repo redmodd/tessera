@@ -4,6 +4,7 @@ import {
   OBJECT_CONFIG_SECTIONS,
   resolveConfigRead,
   READ_FAILURE_MESSAGES,
+  readFailureMessage,
   type CourseConfigRead,
 } from '../manifest.js';
 import { defaultExportFunctions } from '../ast.js';
@@ -102,7 +103,7 @@ export function parseConfig(
     if (read.reason === 'not-data') {
       reportNonDataConfig(read.source, d);
     } else {
-      d.error(READ_FAILURE_MESSAGES[read.reason]);
+      d.error(readFailureMessage(read));
     }
     return { config: null, profile };
   }

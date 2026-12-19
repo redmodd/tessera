@@ -3492,7 +3492,7 @@ describe('parse failures', () => {
     [
       'a syntax error',
       'export default {',
-      'could not parse, JavaScript syntax error',
+      'could not parse, Unexpected token (1:16)',
     ],
     [
       'a non-data value',
@@ -3544,11 +3544,38 @@ describe('parse failures', () => {
     ]);
   });
 
-  it('surfaces an unparseable page as a validator error', () => {
+  it.each([
+    [
+      'course.config.js',
+      'export default {\n  title: "T"\n  version: "1.0.0",\n};',
+      'Unexpected token (3:2)',
+    ],
+    [
+      'pages/01-section/_meta.js',
+      'export default {\n  title: "S"\n  pages: ["page"],\n};',
+      'Unexpected token (3:2)',
+    ],
+    [
+      'course.runtime.js',
+      'export const xapi = {\n  a: {}\n  b: {},\n};',
+      'Unexpected token (3:2)',
+    ],
+    [
+      'pages/01-section/01-lesson/page.svelte',
+      '<script module>\n  export const pageConfig = {\n    title: "P"\n    weight: 1,\n  };\n</script>',
+      'Unexpected token (4:4)',
+    ],
+    [
+      'pages/01-section/01-lesson/page.svelte',
+      '<h1>Title</h1>\n<div>\n  {#if true}\n</div>',
+      '`</div>` attempted to close an element that was not open (4:0)',
+    ],
+  ])('says where the syntax error in %s is', (file, source, message) => {
     createValidProject(testRoot);
-    writePage(testRoot, `<MultipleChoice question={ />`);
-    const { errors } = validateProject(testRoot);
-    expect(has(errors, 'could not parse')).toBe(true);
+    writeFile(testRoot, file, source);
+    expect(validateProject(testRoot).errors).toContain(
+      `${file}: could not parse, ${message}`,
+    );
   });
 
   it('does not cascade content errors on an unparseable page', () => {

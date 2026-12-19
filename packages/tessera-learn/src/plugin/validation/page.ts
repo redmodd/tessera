@@ -11,7 +11,7 @@ import {
   literalValue,
   staticQuestionId,
   QUESTION_COMPONENT_NAMES,
-  READ_FAILURE_MESSAGES,
+  readFailureMessage,
   STATIC_LITERAL_RULE,
   type MetaFile,
   type PageConfig,
@@ -85,7 +85,7 @@ function validatePageFile(
 
   const parseError = getParseError(content);
   if (parseError) {
-    d.error(`could not parse, ${parseError}`);
+    d.error(parseError);
     return {
       page: {
         fileRel,
@@ -337,14 +337,14 @@ function validatePageList(
 
 function validateMetaFile(metaPath: string, d: Diagnostics): MetaFile | null {
   const { meta, problem, rejectedPages } = readMetaFile(metaPath);
-  if (problem === 'missing') {
+  if (problem?.reason === 'missing') {
     d.error(
       'missing. Every section and lesson folder with pages needs a _meta.js with a "title".',
     );
     return null;
   }
   if (problem) {
-    d.error(READ_FAILURE_MESSAGES[problem]);
+    d.error(readFailureMessage(problem));
     return null;
   }
 
