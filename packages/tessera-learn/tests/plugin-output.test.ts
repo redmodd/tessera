@@ -686,6 +686,49 @@ describe('dev terminal clearing', () => {
   });
 });
 
+describe('dev dependency scan', () => {
+  it('finds the packages a course imports when the server starts', async () => {
+    const importers = {
+      'from-page': 'pages/01-section/01-lesson/page.svelte',
+      'from-layout': 'layout.svelte',
+      'from-quiz': 'quiz.svelte',
+      'from-runtime': 'course.runtime.js',
+    };
+    writeConfig('web');
+    writeLessonPage(projectRoot);
+    for (const [name, file] of Object.entries(importers)) {
+      const packageDir = resolve(projectRoot, 'node_modules', name);
+      mkdirSync(packageDir, { recursive: true });
+      writeFileSync(
+        resolve(packageDir, 'package.json'),
+        JSON.stringify({ name, version: '1.0.0', main: 'index.js' }),
+      );
+      writeFileSync(resolve(packageDir, 'index.js'), 'export default 1;');
+      const script = `import '${name}';`;
+      writeFileSync(
+        resolve(projectRoot, file),
+        file.endsWith('.svelte')
+          ? titledPage(`<script>${script}</script>`)
+          : script,
+      );
+    }
+
+    const server = await createServer({
+      ...buildInlineConfig(projectRoot, projectRoot),
+      logLevel: 'silent',
+    });
+    onTestFinished(() => server.close());
+    await server.listen();
+    const { depsOptimizer } = server.environments.client;
+    await depsOptimizer!.scanProcessing;
+
+    const { discovered, optimized } = depsOptimizer!.metadata;
+    expect(Object.keys({ ...discovered, ...optimized })).toEqual(
+      expect.arrayContaining(Object.keys(importers)),
+    );
+  });
+});
+
 describe('build browser target', () => {
   async function resolvedTarget(tesseraConfig?: string) {
     if (tesseraConfig) {
