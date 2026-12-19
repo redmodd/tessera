@@ -12,7 +12,7 @@ export default defineConfig(
     '**/test-results/**',
     '**/playwright-report/**',
     '**/.vite/**',
-    'tests/.e2e-variants/**',
+    'tests/fixtures/.e2e-variants/**',
   ]),
 
   js.configs.recommended,
