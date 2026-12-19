@@ -1,4 +1,5 @@
 import { build, createServer } from 'vite';
+import { errorMessage } from '../runtime/errors.js';
 import { resolveTesseraConfig } from './inline-config.js';
 import type { StandardId } from '../runtime/standards.js';
 
@@ -11,7 +12,17 @@ export async function runDev(
     mode: 'development',
   });
   const server = await createServer(config);
-  await server.listen();
+  const listening = server.listen();
+  // Vite doesn't catch a package that fails to bundle at startup. Without the
+  // scan it bundles each one when a page loads it, and catches the failure.
+  process.once('unhandledRejection', (error) => {
+    const message = errorMessage(error);
+    if (!message.includes('Error during dependency optimization')) throw error;
+    server.config.logger.error(message, { timestamp: true });
+    config.optimizeDeps = { ...config.optimizeDeps, entries: [] };
+    void listening.then(() => server.restart());
+  });
+  await listening;
   server.printUrls();
   server.bindCLIShortcuts({
     print: true,

@@ -113,8 +113,9 @@ function describeError(error: unknown): string {
 }
 
 function parseRoot(source: string): ParseResult {
+  // Svelte drops a byte order mark, which would put every offset one off.
   return rootCache.get(source, () =>
-    tryParse(() => parse(source, { modern: true })),
+    tryParse(() => parse(source.replace(/^\uFEFF/, ' '), { modern: true })),
   );
 }
 
@@ -386,9 +387,15 @@ export function moduleRequests(source: string): string {
   const imports: string[] = [];
   const expressions: string[] = [];
   walkNodes(root, (node) => {
-    if (
-      node.type === 'ImportExpression' ||
-      (node.type === 'CallExpression' && isImportMetaGlob(node.callee as Node))
+    if (node.type === 'ImportExpression') {
+      const request = node.source as Node;
+      // Any other request can't be resolved, and may not parse out of context.
+      if (isFixedString(request)) {
+        expressions.push(`import(${source.slice(request.start, request.end)})`);
+      }
+    } else if (
+      node.type === 'CallExpression' &&
+      isImportMetaGlob(node.callee as Node)
     ) {
       expressions.push(source.slice(node.start, node.end));
     } else if (
@@ -408,6 +415,14 @@ const MODULE_DECLARATIONS: ReadonlySet<string> = new Set([
   'ExportNamedDeclaration',
   'ExportAllDeclaration',
 ]);
+
+function isFixedString(node: Node): boolean {
+  return (
+    node.type === 'Literal' ||
+    (node.type === 'TemplateLiteral' &&
+      (node.expressions as Node[]).length === 0)
+  );
+}
 
 function isImportMetaGlob(callee: Node): boolean {
   return (

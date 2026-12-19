@@ -3,6 +3,11 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { mergeConfig, type ConfigEnv, type InlineConfig } from 'vite';
 import { tesseraPlugin } from './index.js';
+import {
+  COURSE_RUNTIME_OVERRIDE,
+  LAYOUT_OVERRIDE,
+  QUIZ_OVERRIDE,
+} from './override-plugin.js';
 import type { StandardId } from '../runtime/standards.js';
 
 // Base Vite config for every Tessera command (dev, export, a11y build).
@@ -16,6 +21,9 @@ import type { StandardId } from '../runtime/standards.js';
 //
 // cacheDir is the course's own: Vite's default is the workspace's, where a
 // second course's dev server deletes the packages the first one bundled.
+//
+// optimizeDeps.entries is set because Vite scans HTML files by default, and a
+// course has none in dev. runDev clears it if a package can't be bundled.
 export function buildInlineConfig(
   projectRoot: string,
   workspaceRoot: string,
@@ -25,6 +33,14 @@ export function buildInlineConfig(
     root: projectRoot,
     configFile: false,
     cacheDir: 'node_modules/.vite',
+    optimizeDeps: {
+      entries: [
+        'pages/**/*.svelte',
+        LAYOUT_OVERRIDE.projectFile,
+        QUIZ_OVERRIDE.projectFile,
+        COURSE_RUNTIME_OVERRIDE.projectFile,
+      ],
+    },
     plugins: [tesseraPlugin({ standardOverride })],
     resolve: { alias: { $shared: resolve(workspaceRoot, 'shared') } },
     server: { fs: { allow: [workspaceRoot] } },

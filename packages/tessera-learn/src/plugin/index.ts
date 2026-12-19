@@ -298,14 +298,11 @@ function tesseraConfigDefaultsPlugin(): Plugin {
         // doesn't run vite-plugin-svelte's preprocessor, so skip pre-bundling.
         optimizeDeps: {
           exclude: ['tessera-learn'],
-          // Vite scans HTML files by default, and a course has none in dev.
-          entries: [
-            'pages/**/*.svelte',
-            LAYOUT_OVERRIDE.projectFile,
-            QUIZ_OVERRIDE.projectFile,
-            COURSE_RUNTIME_OVERRIDE.projectFile,
-          ],
-          rolldownOptions: { plugins: [svelteScanPlugin()] },
+          rolldownOptions: {
+            plugins: [svelteScanPlugin()],
+            // One that can't be loaded would fail the scan.
+            tsconfig: false,
+          },
         },
       };
     },

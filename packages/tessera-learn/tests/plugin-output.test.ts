@@ -14,9 +14,11 @@ import {
   rmSync,
   existsSync,
   readdirSync,
+  realpathSync,
   symlinkSync,
 } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import {
   createLogger,
@@ -122,6 +124,12 @@ describe('manifest virtual module', () => {
     ))!;
 
     expect((await importCode(code)).pages[0].title).toBe(title);
+  });
+
+  it('reads the config of a page that starts with a byte order mark', async () => {
+    writePage(`\uFEFF${titledPage('', 'Saved as UTF-8 with BOM')}`);
+    const manifest = await loadManifest();
+    expect(manifest.pages[0].title).toBe('Saved as UTF-8 with BOM');
   });
 
   it('keeps a quiz pool named __proto__', async () => {
@@ -824,6 +832,79 @@ describe('dev dependency scan', () => {
     expect(errors).toEqual([]);
     expect(found).toContain('good');
   });
+
+  it.each([
+    [
+      'a byte order mark',
+      `\uFEFF<script>const load = () => import('good');</script>`,
+    ],
+    [
+      'a dynamic import that only parses in its class',
+      `<script>
+  import 'good';
+  class Loader { #path = './x.js'; load() { return import(this.#path); } }
+</script>`,
+    ],
+  ])('finds the packages in a component with %s', async (_what, layout) => {
+    installPackages(projectRoot, 'good');
+    writeSource('layout.svelte', layout);
+
+    const { errors, found } = await startDev(projectRoot, projectRoot);
+
+    expect(errors).toEqual([]);
+    expect(found).toContain('good');
+  });
+
+  it('finds packages when the tsconfig.json cannot be loaded', async () => {
+    installPackages(projectRoot, 'good');
+    writeSource('layout.svelte', `<script>import 'good';</script>`);
+    writeSource('tsconfig.json', '{ "extends": "./absent.json" }');
+
+    const { errors, found } = await startDev(projectRoot, projectRoot);
+
+    expect(errors).toEqual([]);
+    expect(found).toContain('good');
+  });
+
+  it('keeps serving pages when a package cannot be bundled', async () => {
+    installPackages(projectRoot, 'good', 'broken');
+    writeSource('node_modules/broken/index.js', 'export default = ;');
+    writeSource(PAGE, titledPage(`<script>import 'broken';</script>`));
+    writeSource('components/part.js', `import 'good';`);
+    const root = realpathSync(projectRoot);
+
+    // Vitest fails a run on any unhandled rejection, so this has its own process.
+    const child = spawn(
+      process.execPath,
+      [
+        '--input-type=module',
+        '--eval',
+        `import { runnerImport } from 'vite';
+const { module } = await runnerImport(${JSON.stringify(resolve(import.meta.dirname, '../src/plugin/build-commands.ts'))});
+await module.runDev(${JSON.stringify(root)}, ${JSON.stringify(root)});`,
+      ],
+      {
+        cwd: resolve(import.meta.dirname, '..'),
+        env: { ...process.env, NO_COLOR: '1' },
+      },
+    );
+    onTestFinished(() => void child.kill());
+    let output = '';
+    child.stdout.on('data', (chunk) => (output += chunk));
+    child.stderr.on('data', (chunk) => (output += chunk));
+
+    await vi.waitUntil(
+      () => child.exitCode !== null || output.includes('server restarted'),
+      { timeout: 20_000 },
+    );
+    expect(child.exitCode, output).toBeNull();
+    expect(output).toContain('node_modules/broken/index.js');
+
+    const origin = /http:\/\/localhost:\d+/.exec(output)![0];
+    const part = await fetch(`${origin}/components/part.js`);
+    const good = /"(\/[^"]*\/deps\/good\.js[^"]*)"/.exec(await part.text())![1];
+    expect((await fetch(origin + good)).status).toBe(200);
+  }, 30_000);
 
   it('ignores a root component the course does not load', async () => {
     installPackages(projectRoot, 'good');
