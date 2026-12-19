@@ -112,115 +112,11 @@ importers:
         specifier: ^4.8.0
         version: 4.8.0(picomatch@4.0.7)(svelte@5.60.2(@typescript-eslint/types@8.75.0))(typescript@6.0.3)
 
-  tests/fixtures/broken-page:
+  tests/fixtures:
     dependencies:
       tessera-learn:
         specifier: workspace:*
-        version: link:../../../packages/tessera-learn
-    devDependencies:
-      svelte:
-        specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.75.0)
-      vite:
-        specifier: ^8.4.2
-        version: 8.4.2(@types/node@26.6.12)(yaml@2.9.1)
-
-  tests/fixtures/custom-layout:
-    dependencies:
-      tessera-learn:
-        specifier: workspace:*
-        version: link:../../../packages/tessera-learn
-    devDependencies:
-      svelte:
-        specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.75.0)
-      vite:
-        specifier: ^8.4.2
-        version: 8.4.2(@types/node@26.6.12)(yaml@2.9.1)
-
-  tests/fixtures/custom-quiz:
-    dependencies:
-      tessera-learn:
-        specifier: workspace:*
-        version: link:../../../packages/tessera-learn
-    devDependencies:
-      svelte:
-        specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.75.0)
-      vite:
-        specifier: ^8.4.2
-        version: 8.4.2(@types/node@26.6.12)(yaml@2.9.1)
-
-  tests/fixtures/free:
-    dependencies:
-      tessera-learn:
-        specifier: workspace:*
-        version: link:../../../packages/tessera-learn
-    devDependencies:
-      svelte:
-        specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.75.0)
-      vite:
-        specifier: ^8.4.2
-        version: 8.4.2(@types/node@26.6.12)(yaml@2.9.1)
-
-  tests/fixtures/page-weight:
-    dependencies:
-      tessera-learn:
-        specifier: workspace:*
-        version: link:../../../packages/tessera-learn
-    devDependencies:
-      svelte:
-        specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.75.0)
-      vite:
-        specifier: ^8.4.2
-        version: 8.4.2(@types/node@26.6.12)(yaml@2.9.1)
-
-  tests/fixtures/quiz-timing:
-    dependencies:
-      tessera-learn:
-        specifier: workspace:*
-        version: link:../../../packages/tessera-learn
-    devDependencies:
-      svelte:
-        specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.75.0)
-      vite:
-        specifier: ^8.4.2
-        version: 8.4.2(@types/node@26.6.12)(yaml@2.9.1)
-
-  tests/fixtures/screen-reader:
-    dependencies:
-      tessera-learn:
-        specifier: workspace:*
-        version: link:../../../packages/tessera-learn
-    devDependencies:
-      svelte:
-        specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.75.0)
-      vite:
-        specifier: ^8.4.2
-        version: 8.4.2(@types/node@26.6.12)(yaml@2.9.1)
-
-  tests/fixtures/sequential:
-    dependencies:
-      tessera-learn:
-        specifier: workspace:*
-        version: link:../../../packages/tessera-learn
-    devDependencies:
-      svelte:
-        specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.75.0)
-      vite:
-        specifier: ^8.4.2
-        version: 8.4.2(@types/node@26.6.12)(yaml@2.9.1)
-
-  tests/fixtures/standalone-weight:
-    dependencies:
-      tessera-learn:
-        specifier: workspace:*
-        version: link:../../../packages/tessera-learn
+        version: link:../../packages/tessera-learn
     devDependencies:
       svelte:
         specifier: ^5.60.2

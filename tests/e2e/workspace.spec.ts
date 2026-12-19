@@ -1,20 +1,15 @@
 import { test, expect } from '@playwright/test';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import {
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { STANDARDS } from '../../packages/tessera-learn/src/runtime/standards.js';
-import { VARIANTS_ROOT, fixtureSource, tesseraCli } from './global-setup.js';
-
-const execFileAsync = promisify(execFile);
+import { VARIANTS_ROOT, tessera } from './global-setup.js';
 
 // One shared workspace built in beforeAll, mutated by the per-standard tests.
 // Serial keeps the file on a single worker so beforeAll runs once and the tests
@@ -25,8 +20,8 @@ test.describe.configure({ mode: 'serial' });
 // build errors (non-zero exit); if it resolves, this string lands in the bundle.
 const SHARED_MARKER = 'SHARED_COMPONENT_MARKER';
 
-// Build the workspace tree under VARIANTS_ROOT (inside the repo so the symlinked
-// node_modules resolves svelte/tessera-learn the way a real course would).
+// Build the workspace tree under VARIANTS_ROOT, where svelte and tessera-learn
+// resolve from the fixtures' node_modules.
 const wsRoot = resolve(VARIANTS_ROOT, 'workspace-smoke');
 
 function writeFileEnsuring(path: string, content: string): void {
@@ -69,15 +64,6 @@ function writeCourse(name: string, title: string, standard: string): void {
   );
 }
 
-async function runExport(course: string): Promise<string> {
-  const { stdout } = await execFileAsync(
-    process.execPath,
-    [tesseraCli('free'), 'export', course],
-    { cwd: wsRoot, timeout: 60_000 },
-  );
-  return stdout;
-}
-
 function bundleContains(courseRoot: string, needle: string): boolean {
   const dist = join(courseRoot, 'dist');
   const walk = (dir: string): boolean =>
@@ -92,16 +78,7 @@ function bundleContains(courseRoot: string, needle: string): boolean {
 }
 
 test.beforeAll(() => {
-  const source = fixtureSource('free');
   rmSync(wsRoot, { recursive: true, force: true });
-  mkdirSync(join(wsRoot, 'courses'), { recursive: true });
-
-  // One node_modules at the workspace root — the shape a real workspace has.
-  symlinkSync(
-    resolve(source, 'node_modules'),
-    resolve(wsRoot, 'node_modules'),
-    'dir',
-  );
 
   // Shared design system imported by every course via $shared.
   writeFileEnsuring(
@@ -123,8 +100,8 @@ test.afterAll(() => {
 
 test.describe('Workspace — many courses, shared design system', () => {
   test('each named course exports independently with $shared bundled', async () => {
-    await runExport('alpha');
-    await runExport('beta');
+    await tessera(wsRoot, 'export', 'alpha');
+    await tessera(wsRoot, 'export', 'beta');
 
     const alpha = join(wsRoot, 'courses', 'alpha');
     const beta = join(wsRoot, 'courses', 'beta');
@@ -146,24 +123,18 @@ test.describe('Workspace — many courses, shared design system', () => {
 
   test('validate stays clean on a $shared-importing course', async () => {
     // Validate is import-agnostic; resolving (exit 0) proves a $shared import stays clean.
-    await expect(
-      execFileAsync(
-        process.execPath,
-        [tesseraCli('free'), 'validate', 'alpha'],
-        { cwd: wsRoot, timeout: 30_000 },
-      ),
-    ).resolves.toBeDefined();
+    await tessera(wsRoot, 'validate', 'alpha');
   });
 
   for (const { id: standard, name } of Object.values(STANDARDS)) {
     test(`exports a $shared-importing course to ${standard}`, async () => {
       writeCourse('alpha', 'Alpha Course', standard);
-      const out = await runExport('alpha');
+      const { stdout } = await tessera(wsRoot, 'export', 'alpha');
 
       const alpha = join(wsRoot, 'courses', 'alpha');
       expect(existsSync(join(alpha, 'dist', 'index.html'))).toBe(true);
       expect(bundleContains(alpha, SHARED_MARKER)).toBe(true);
-      expect(out).toContain(`✓ ${name} export:`);
+      expect(stdout).toContain(`✓ ${name} export:`);
     });
   }
 });

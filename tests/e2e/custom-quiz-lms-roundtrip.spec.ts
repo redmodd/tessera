@@ -23,7 +23,7 @@ import {
  * Phase 5 Task 2 Step 4 — load-bearing custom-quiz LMS roundtrip.
  *
  * Mirrors `lms-roundtrip.spec.ts` but builds the *custom-quiz* fixture
- * (`tests/fixtures/custom-quiz/`) against each of the four LMS export
+ * (`tests/fixtures/courses/custom-quiz/`) against each of the four LMS export
  * standards (SCORM 1.2 / SCORM 2004 / cmi5 / xAPI — no `web`, which has no
  * LMS to report to) and asserts that a project-supplied `quiz.svelte` reports
  * per-question interactions and a final score to every adapter the same way

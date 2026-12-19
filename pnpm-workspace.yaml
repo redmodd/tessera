@@ -1,6 +1,6 @@
 packages:
   - 'packages/*'
-  - 'tests/fixtures/*'
+  - 'tests/fixtures'
 allowBuilds:
   esbuild: true
 # Only @guidepup/setup's macOS screen recording uses it, and it pulls in ffmpeg-static.

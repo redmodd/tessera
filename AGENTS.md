@@ -28,7 +28,7 @@ packages/
 tests/
   e2e/               # Playwright specs across all export modes
   screen-reader/     # NVDA (Windows) + VoiceOver (macOS) check via Guidepup; own Playwright config
-  fixtures/          # course projects the e2e suite drives (committed)
+  fixtures/          # one Tessera workspace; the e2e suite drives its courses/ (committed)
 AGENTS.md            # this file: monorepo dev guide
 CONTRIBUTING.md      # setup, conventions, releases
 TESTING.md           # test layout + how to run/debug
@@ -54,8 +54,8 @@ Per-package or single-file runs and the e2e variant pre-build are documented in 
 ## Conventions that bite
 
 - **Comments are sparse and earn their place.** Code should read on its own: don't add comments that restate what the code does. Comment only the non-obvious _why_ (a workaround, an LMS quirk, a deliberate deviation), and match the comment density of the file you're editing. Prefer a clearer name or smaller function over a comment.
-- **Build before e2e and `pnpm check`.** The fixtures import `tessera-learn`'s Vite plugin from its built `dist/`, and `pnpm check` type-checks the e2e specs that import it, so `pnpm build` must run first.
-- **Fixtures are committed and hand-tailored.** `tests/fixtures/*` are tracked source, not scaffolder output. Edit them like any other code; don't regenerate them with `npm create tessera`. Only `tests/.e2e-variants/` (per-run build output) is gitignored.
+- **Build before e2e and `pnpm check`.** The fixtures run the `tessera` CLI from `tessera-learn`'s built `dist/`, and `pnpm check` type-checks the e2e specs that import it, so `pnpm build` must run first.
+- **Fixtures are committed and hand-tailored.** `tests/fixtures/` is one Tessera workspace, with a single `package.json` and a folder per course in `courses/`. They are tracked source, not scaffolder output. Edit them like any other code; don't regenerate them with `npm create tessera`. Only `tests/fixtures/.e2e-variants/` (per-run build output) is gitignored.
 - **Five delivery modes, always.** Any change to the runtime API surface or an adapter must hold across SCORM 1.2 / SCORM 2004 4e / cmi5 / xAPI 1.0.3 / web. Prefer a unit test in `packages/tessera-learn/tests/` plus an e2e roundtrip, and note in the PR which modes you tested.
 - **Edit the authoring guide in place, in `packages/tessera-learn/`.** Its `AGENTS.md` loads into every authoring session, so it holds only what every task needs and routes the rest to `docs/`. Update it when a change alters what it documents.
 - **Shared dev tools live only in the root `package.json`**, so their bumps need no changeset: `vitest`, `@vitest/coverage-v8`, `jsdom`, `typescript`, `@types/node`, `scorm-again` and `tsdown`. A `tsdown` bump that changes what `dist/` does still needs one, added by hand.

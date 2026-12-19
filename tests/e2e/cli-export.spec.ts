@@ -1,58 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
-import {
-  cpSync,
-  existsSync,
-  readdirSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { VARIANTS_ROOT, fixtureSource, tesseraCli } from './global-setup.js';
-
-const execFileAsync = promisify(execFile);
-
-// Inside the repo so workspace dep resolution matches a real course (a /tmp dir can't resolve svelte).
-function copyFreeFixture(projectDir: string): void {
-  const source = fixtureSource('free');
-  rmSync(projectDir, { recursive: true, force: true });
-  cpSync(source, projectDir, {
-    recursive: true,
-    filter: (src) =>
-      !src.includes(`${source}/node_modules`) &&
-      !src.includes(`${source}/dist`) &&
-      !src.endsWith('.zip'),
-  });
-  symlinkSync(
-    resolve(source, 'node_modules'),
-    resolve(projectDir, 'node_modules'),
-    'dir',
-  );
-}
-
-// Covers the `tessera export` path; the fixtures' raw `vite build` never does.
-test.describe('CLI — tessera export', () => {
-  const projectDir = resolve(VARIANTS_ROOT, 'cli-smoke');
-
-  test.beforeAll(() => copyFreeFixture(projectDir));
-
-  test.afterAll(() => {
-    rmSync(projectDir, { recursive: true, force: true });
-  });
-
-  test('builds dist/ via the CLI', async () => {
-    const { stdout, stderr } = await execFileAsync(
-      process.execPath,
-      [tesseraCli('free'), 'export'],
-      { cwd: projectDir, timeout: 60_000 },
-    );
-
-    expect(stdout + stderr).toContain('Web export');
-    expect(existsSync(resolve(projectDir, 'dist', 'index.html'))).toBe(true);
-  });
-});
+import { VARIANTS_ROOT, copyCourse, tessera } from './global-setup.js';
 
 test.describe('Export: a source a plugin saves during the build', () => {
   const page = 'pages/03-assessment/02-graded-quiz/quiz.svelte';
@@ -65,7 +14,7 @@ test.describe('Export: a source a plugin saves during the build', () => {
 
   function exportSavingFrom(name: string, hook: string) {
     projectDir = resolve(VARIANTS_ROOT, name);
-    copyFreeFixture(projectDir);
+    copyCourse('free', projectDir);
     writeFileSync(
       resolve(projectDir, 'tessera.config.js'),
       `import { appendFileSync } from 'node:fs';
@@ -73,11 +22,7 @@ test.describe('Export: a source a plugin saves during the build', () => {
 export default { plugins: [{ name: 'save-during-build', ${hook} }] };
 `,
     );
-    return execFileAsync(
-      process.execPath,
-      [tesseraCli('free'), 'export', '--standard', 'cmi5'],
-      { cwd: projectDir, timeout: 60_000 },
-    );
+    return tessera(projectDir, 'export', '--standard', 'cmi5');
   }
 
   test('fails the export and writes no package when the save follows validation', async () => {

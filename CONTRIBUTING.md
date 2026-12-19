@@ -29,7 +29,7 @@ packages/
   create-tessera/    # Scaffolder
 tests/
   e2e/               # Playwright specs
-  fixtures/          # Course projects used by e2e (committed)
+  fixtures/          # Tessera workspace whose courses e2e uses (committed)
 AGENTS.md            # Monorepo dev guide (working on Tessera itself)
 ```
 
@@ -49,7 +49,7 @@ The course authoring guide lives at `packages/tessera-learn/AGENTS.md`, with on-
 - E2E: `pnpm test:e2e`. If you change adapter behavior (SCORM 1.2, SCORM 2004, cmi5, xAPI 1.0.3, web) or navigation/progress logic, run the e2e suite locally before opening a PR.
 - New features should ship with tests. Bug fixes should ship with a regression test that fails before your change and passes after.
 
-See [TESTING.md](./TESTING.md) for full details: single-test runs, the variant pre-build that produces `tests/.e2e-variants/`, debugging failed CI runs, etc.
+See [TESTING.md](./TESTING.md) for full details: single-test runs, the variant pre-build that produces `tests/fixtures/.e2e-variants/`, debugging failed CI runs, etc.
 
 ## Adapter changes
 

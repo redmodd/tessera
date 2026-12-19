@@ -1,11 +1,7 @@
 {
-  "name": "test-project-e2e",
+  "name": "test-fixtures",
   "private": true,
   "type": "module",
-  "scripts": {
-    "dev": "vite dev",
-    "build": "vite build"
-  },
   "dependencies": {
     "tessera-learn": "workspace:*"
   },

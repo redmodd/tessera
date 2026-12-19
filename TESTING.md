@@ -21,8 +21,8 @@ packages/
 tests/
   e2e/                   # Playwright specs across all export modes
   screen-reader/         # NVDA (Windows) + VoiceOver (macOS) check; own Playwright config
-  fixtures/              # course projects used by the e2e suite (committed)
-  .e2e-variants/         # generated per run by globalSetup; gitignored
+  fixtures/              # Tessera workspace whose courses the e2e suite uses (committed)
+    .e2e-variants/       # generated per run by globalSetup; gitignored
 ```
 
 ## Running tests
@@ -51,7 +51,7 @@ pnpm exec vitest tests/scorm12.test.ts
 ### End-to-end tests (Playwright)
 
 ```bash
-pnpm build           # tessera-learn must be built first: fixtures import its plugin
+pnpm build           # tessera-learn must be built first: fixtures run its CLI
 pnpm test:e2e        # runs all Playwright projects
 ```
 
@@ -87,17 +87,19 @@ pnpm exec playwright show-report
 
 Playwright is configured in [`playwright.config.ts`](./playwright.config.ts). By default, nine Chromium projects each target a different fixture / mode:
 
-| Project           | Port | Fixture                         | Specs                                                        |
-| ----------------- | ---- | ------------------------------- | ------------------------------------------------------------ |
-| `free-mode`       | 5180 | `tests/fixtures/free`           | every spec no other project runs                             |
-| `sequential-mode` | 5181 | `tests/fixtures/sequential`     | `sequential.spec.ts`                                         |
-| `custom-layout`   | 5182 | `tests/fixtures/custom-layout`  | `layout-override.spec.ts`                                    |
-| `custom-quiz`     | 5183 | `tests/fixtures/custom-quiz`    | `custom-quiz.spec.ts`                                        |
-| `mobile`          | 5180 | `tests/fixtures/free` (375x667) | `mobile.spec.ts`                                             |
-| `export`          | n/a  | pre-built variants              | `export.spec.ts`, `cli-export.spec.ts`                       |
-| `lms`             | n/a  | pre-built variants              | `lms-roundtrip.spec.ts`, `custom-quiz-lms-roundtrip.spec.ts` |
-| `lms-variants`    | n/a  | pre-built variants              | `lms-variants.spec.ts`, `standalone-retry.spec.ts`           |
-| `a11y-audit`      | n/a  | pre-built variants              | `a11y-audit.spec.ts`                                         |
+| Project           | Port | Fixture                                 | Specs                                                        |
+| ----------------- | ---- | --------------------------------------- | ------------------------------------------------------------ |
+| `free-mode`       | 5180 | `tests/fixtures/courses/free`           | every spec no other project runs                             |
+| `sequential-mode` | 5181 | `tests/fixtures/courses/sequential`     | `sequential.spec.ts`                                         |
+| `custom-layout`   | 5182 | `tests/fixtures/courses/custom-layout`  | `layout-override.spec.ts`                                    |
+| `custom-quiz`     | 5183 | `tests/fixtures/courses/custom-quiz`    | `custom-quiz.spec.ts`                                        |
+| `mobile`          | 5180 | `tests/fixtures/courses/free` (375x667) | `mobile.spec.ts`                                             |
+| `export`          | n/a  | pre-built variants                      | `export.spec.ts`, `cli-export.spec.ts`                       |
+| `lms`             | n/a  | pre-built variants                      | `lms-roundtrip.spec.ts`, `custom-quiz-lms-roundtrip.spec.ts` |
+| `lms-variants`    | n/a  | pre-built variants                      | `lms-variants.spec.ts`, `standalone-retry.spec.ts`           |
+| `a11y-audit`      | n/a  | unbuilt course copies                   | `a11y-audit.spec.ts`                                         |
+
+Playwright starts the dev servers with `tessera dev <course>`. Each of those four courses has a `tessera.config.js` that sets its port and its own Vite `cacheDir`, so the servers don't share one cache.
 
 ### Firefox and WebKit
 
@@ -112,39 +114,30 @@ On macOS, WebKit's Tab skips links and buttons, as Safari does by default, so Ta
 
 ### The variant pre-build
 
-The `export`, `lms`, `lms-variants` and `a11y-audit` projects don't use the dev servers, though Playwright starts all four for any project. They read pre-built `dist/` output for each export standard (`web`, `scorm12`, `scorm2004`, `cmi5`, `xapi`).
+The `export`, `lms`, `lms-variants` and `a11y-audit` projects don't use the dev servers, though Playwright starts all four for any project. `a11y-audit` copies courses and lets the audit build them. The others read pre-built `dist/` output for each export standard (`web`, `scorm12`, `scorm2004`, `cmi5`, `xapi`).
 
 Building those mid-test would mutate the source fixtures and serialise the suite. Instead, [`tests/e2e/global-setup.ts`](./tests/e2e/global-setup.ts) runs once before any spec:
 
-1. Wipes `tests/.e2e-variants/`.
+1. Wipes `tests/fixtures/.e2e-variants/`. It sits inside the fixtures workspace so variants resolve that workspace's `node_modules`.
 2. For each fixture in the `FIXTURES` map and the standards it declares (`web`/`scorm12`/`scorm2004`/`cmi5`/`xapi`):
-   - Copies the fixture into `tests/.e2e-variants/{fixture}/{standard}/`
-   - Symlinks the fixture's `node_modules` into the variant (workspace deps aren't hoisted to the repo root).
-   - Runs `vite build` in parallel with `TESSERA_STANDARD` set to that variant.
-
-A variant-built fixture's `vite.config.js` must forward that env var to the plugin:
-
-```js
-tesseraPlugin({ standardOverride: process.env.TESSERA_STANDARD });
-```
-
-Without it the variant builds whatever `course.config.js` declares, so globalSetup checks the built `dist/` for that standard's manifest and fails the run rather than let the wrong standard through.
+   - Copies the fixture into `tests/fixtures/.e2e-variants/{fixture}/{standard}/`
+   - Runs `tessera export --standard <standard>` there, in parallel.
 
 A fixture entry can also carry `overrides` for a variant that differs by a course-level setting, since one `course.config.js` holds one value per axis. globalSetup re-emits the copied config with those keys replaced:
 
 ```js
 'completion-quiz': {
-  source: resolve(REPO_ROOT, 'tests/fixtures/free'),
+  course: 'free',
   standards: ['scorm2004'],
   overrides: { completion: { mode: 'quiz' } },
 },
 ```
 
-Tests then read `tests/.e2e-variants/{fixture}/{standard}/dist/` instead of touching the source fixtures. Every e2e run rebuilds the variants before any spec executes, so expect a pause at startup.
+Tests then read `tests/fixtures/.e2e-variants/{fixture}/{standard}/dist/` instead of touching the source fixtures. Every e2e run rebuilds the variants before any spec executes, so expect a pause at startup.
 
 ### Screen reader check
 
-`tests/screen-reader/` drives the OS's screen reader through [Guidepup](https://github.com/guidepup/guidepup-playwright) against the `tests/fixtures/screen-reader` course and asserts what it speaks for the question widgets: NVDA on Windows (Chromium, Firefox), VoiceOver on macOS (Chromium, WebKit). It has its own Playwright config and workflow, `screen-reader.yml`, with one job per reader and browser. It is not a required check. Run it from the Actions tab (`workflow_dispatch`); it also runs on PRs that touch the workflow's `paths`. Each test writes its spoken phrases to `spoken-phrases.txt`.
+`tests/screen-reader/` drives the OS's screen reader through [Guidepup](https://github.com/guidepup/guidepup-playwright) against the `tests/fixtures/courses/screen-reader` course and asserts what it speaks for the question widgets: NVDA on Windows (Chromium, Firefox), VoiceOver on macOS (Chromium, WebKit). It has its own Playwright config and workflow, `screen-reader.yml`, with one job per reader and browser. It is not a required check. Run it from the Actions tab (`workflow_dispatch`); it also runs on PRs that touch the workflow's `paths`. Each test writes its spoken phrases to `spoken-phrases.txt`.
 
 VoiceOver capture misses speech more often than NVDA's, especially in WebKit, so check a WebKit miss by hand in Safari before calling it a bug. The text-field checks are `fixme` or skipped under WebKit for this reason.
 
@@ -168,7 +161,7 @@ pnpm exec playwright test -c tests/screen-reader/playwright.config.ts   # --proj
 
 ### Fixtures are committed
 
-Unlike many monorepos, the fixture projects under `tests/fixtures/` are tracked in git. Only `tests/.e2e-variants/` (the per-run build output) is gitignored. Don't try to scaffold them with `npm create tessera`: the fixtures contain hand-tailored content (custom quiz components, sequential nav config, etc.) that the scaffolder doesn't produce.
+Unlike many monorepos, the fixture courses under `tests/fixtures/courses/` are tracked in git. `tests/fixtures/` is a Tessera workspace: its one `package.json` serves every course, so a new fixture starts as a folder in `courses/`. To pre-build it, add it to `FIXTURES` in `global-setup.ts`. To give it a dev server, add a `tessera.config.js` and list it in `PORTS` in `playwright.config.ts`. Only `tests/fixtures/.e2e-variants/` (the per-run build output) is gitignored. Don't try to scaffold them with `npm create tessera`: the fixtures contain hand-tailored content (custom quiz components, sequential nav config, etc.) that the scaffolder doesn't produce.
 
 If you change a fixture's content, treat it like any other source change: commit it, note in the PR description what scenario it exercises.
 

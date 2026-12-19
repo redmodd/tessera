@@ -2,28 +2,20 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import type AxeBuilder from '@axe-core/playwright';
 import { execFile, type ChildProcess } from 'node:child_process';
-import {
-  variantDir,
-  viteBin,
-  type FixtureName,
-  type Standard,
-} from './global-setup.js';
+import type { StandardId } from '../../packages/tessera-learn/src/runtime/standards.js';
+import { VITE_BIN, variantDir, type FixtureName } from './global-setup.js';
 
 export function startPreview(
   fixture: FixtureName,
-  standard: Standard,
+  standard: StandardId,
   port: number,
 ): ChildProcess {
-  const dir = variantDir(fixture, standard);
   // Suites in parallel workers preview the same variant on their own ports;
   // without --bypass-lock Vite refuses a second preview of one project.
   return execFile(
-    viteBin(fixture),
-    ['preview', dir, '--port', String(port), '--strictPort', '--bypass-lock'],
-    // vite preview loads the variant's vite.config.js, which reads
-    // TESSERA_STANDARD. An invalid value exported in the developer's shell
-    // fails validation and the server never binds.
-    { cwd: dir, env: { ...process.env, TESSERA_STANDARD: '' } },
+    VITE_BIN,
+    ['preview', '--port', String(port), '--strictPort', '--bypass-lock'],
+    { cwd: variantDir(fixture, standard) },
   );
 }
 

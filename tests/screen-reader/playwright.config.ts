@@ -1,4 +1,5 @@
 import { withGuidepup } from '@guidepup/playwright';
+import { TESSERA_CLI } from '../e2e/global-setup.js';
 
 const port = 5190;
 
@@ -22,8 +23,8 @@ export default withGuidepup({
     use: { browserName },
   })),
   webServer: {
-    command: `pnpm build && pnpm exec vite preview --port ${port} --strictPort`,
-    cwd: '../fixtures/screen-reader',
+    command: `node "${TESSERA_CLI}" export screen-reader && pnpm exec vite preview courses/screen-reader --port ${port} --strictPort`,
+    cwd: '../fixtures',
     port,
     timeout: 60000,
   },
