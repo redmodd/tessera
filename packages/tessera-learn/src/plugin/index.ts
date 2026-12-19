@@ -1,9 +1,4 @@
-import {
-  normalizePath,
-  type Plugin,
-  type ResolvedConfig,
-  type Rollup,
-} from 'vite';
+import { normalizePath, type Plugin, type Rollup } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { resolve, dirname, join, relative } from 'node:path';
 import {
@@ -289,7 +284,6 @@ const BROWSER_TARGET = [
 ];
 
 function tesseraConfigDefaultsPlugin(): Plugin {
-  let resolved: ResolvedConfig;
   return {
     name: 'tessera:config-defaults',
     enforce: 'pre',
@@ -305,15 +299,12 @@ function tesseraConfigDefaultsPlugin(): Plugin {
         optimizeDeps: {
           exclude: ['tessera-learn'],
           rolldownOptions: {
-            plugins: [dependencyScanPlugin(() => resolved)],
+            plugins: [dependencyScanPlugin()],
             // One that can't be loaded would fail the scan.
             tsconfig: config.optimizeDeps?.rolldownOptions?.tsconfig ?? false,
           },
         },
       };
-    },
-    configResolved(config) {
-      resolved = config;
     },
     // Runs after every config hook, so a target from tessera.config.js or a
     // plugin is visible. Vite concatenates arrays when merging, so only fill an
