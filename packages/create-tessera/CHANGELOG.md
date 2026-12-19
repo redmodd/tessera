@@ -1,5 +1,12 @@
 # create-tessera
 
+## 0.16.0
+
+### Patch Changes
+
+- e4ef9f5: - `tsdown` 0.23.8 → 0.23.10
+- ffef7c7: Internal: shared development and build tools are declared once for the whole repo. No change for course authors.
+
 ## 0.15.0
 
 ### Patch Changes
