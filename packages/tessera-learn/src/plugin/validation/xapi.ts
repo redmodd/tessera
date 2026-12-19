@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { READ_FAILURE_MESSAGES } from '../manifest.js';
 import { readCourseRuntimeExports, type RuntimeXAPIHooks } from '../ast.js';
 import {
   validateAgent,
@@ -44,9 +43,9 @@ export function readRuntimeXAPIHooks(
   if (!existsSync(runtimePath)) return 'none';
   const runtime = readCourseRuntimeExports(readFileSync(runtimePath, 'utf-8'));
   return d.within(COURSE_RUNTIME_FILE, () => {
-    if (!runtime) {
+    if ('parseError' in runtime) {
       d.partial = true;
-      d.error(READ_FAILURE_MESSAGES['parse-error']);
+      d.error(runtime.parseError);
       return 'unknown';
     }
     if (runtime.hasDefaultExport) {

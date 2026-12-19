@@ -54,35 +54,44 @@ export function titleOf(value: unknown): string {
   return isNonBlankString(value) ? value.trim() : '(no title)';
 }
 
-type ReadFailure =
-  | { ok: false; reason: 'missing' | 'parse-error' | 'no-export' }
-  | { ok: false; reason: 'not-data'; source: string };
+type ReadFailure = { ok: false; message: string } & (
+  | { reason: 'missing' | 'parse-error' | 'no-export' }
+  | { reason: 'not-data'; source: string }
+);
 
 export const STATIC_LITERAL_RULE =
   'must be a static object literal (no variables, function calls, template literals, or computed values)';
 
-export const READ_FAILURE_MESSAGES: Record<ReadFailure['reason'], string> = {
-  missing: 'not found in project root',
-  'parse-error': 'could not parse, JavaScript syntax error',
-  'no-export': 'must use `export default { ... }` syntax',
-  'not-data': `the default export ${STATIC_LITERAL_RULE}`,
-};
-
 function readDefaultExport(
   path: string,
 ): { ok: true; value: unknown } | ReadFailure {
-  if (!existsSync(path)) return { ok: false, reason: 'missing' };
+  if (!existsSync(path))
+    return {
+      ok: false,
+      reason: 'missing',
+      message: 'not found in project root',
+    };
   const source = readFileSync(path, 'utf-8');
   const result = defaultExportObjectLiteral(source);
   if (result.kind === 'parse-error')
-    return { ok: false, reason: 'parse-error' };
-  if (result.kind === 'none') return { ok: false, reason: 'no-export' };
-  if (result.kind === 'invalid')
-    return { ok: false, reason: 'not-data', source };
+    return { ok: false, reason: 'parse-error', message: result.error };
+  if (result.kind === 'none')
+    return {
+      ok: false,
+      reason: 'no-export',
+      message: 'must use `export default { ... }` syntax',
+    };
+  const notData: ReadFailure = {
+    ok: false,
+    reason: 'not-data',
+    message: `the default export ${STATIC_LITERAL_RULE}`,
+    source,
+  };
+  if (result.kind === 'invalid') return notData;
   try {
     return { ok: true, value: JSON5.parse(result.text) };
   } catch {
-    return { ok: false, reason: 'not-data', source };
+    return notData;
   }
 }
 
@@ -94,9 +103,8 @@ export type CourseConfigRead =
 /**
  * Read and JSON5-parse the `export default { ... }` literal from a project's
  * course.config.js. Shared by the build plugin and the validator so the read
- * and parse rules live in one place. The discriminated `reason` lets the
- * validator emit precise errors while callers that just need a value can fall
- * back on `!ok`.
+ * and parse rules live in one place. On failure, `message` is the validator's
+ * error; callers that just need a value can fall back on `!ok`.
  */
 export function readCourseConfig(projectRoot: string): CourseConfigRead {
   const read = readDefaultExport(resolve(projectRoot, COURSE_CONFIG_FILE));
@@ -159,11 +167,11 @@ export interface MetaFile {
  */
 export function readMetaFile(metaPath: string): {
   meta: MetaFile;
-  problem?: ReadFailure['reason'];
+  problem?: ReadFailure;
   rejectedPages?: unknown;
 } {
   const read = readDefaultExport(metaPath);
-  if (!read.ok) return { meta: {}, problem: read.reason };
+  if (!read.ok) return { meta: {}, problem: read };
   const { title, pages } = read.value as Record<string, unknown>;
   if (isStringArray(pages)) return { meta: { title, pages } };
   return { meta: { title }, rejectedPages: pages ?? undefined };

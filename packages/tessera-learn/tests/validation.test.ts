@@ -631,15 +631,6 @@ describe('config validation', () => {
 // ---- _meta.js Validation ----
 
 describe('_meta.js validation', () => {
-  it('errors on _meta.js with syntax error', () => {
-    createValidProject(testRoot);
-    writeFile(testRoot, 'pages/01-section/_meta.js', 'this is broken {');
-    const { errors } = validateProject(testRoot);
-    expect(errors).toContainEqual(
-      expect.stringContaining('_meta.js: could not parse'),
-    );
-  });
-
   it('errors on _meta.js with valid export followed by junk', () => {
     createValidProject(testRoot);
     writeFile(
@@ -3490,11 +3481,6 @@ describe('AST reach — constructs the regex scanner used to skip', () => {
 describe('parse failures', () => {
   it.each([
     [
-      'a syntax error',
-      'export default {',
-      'could not parse, JavaScript syntax error',
-    ],
-    [
       'a non-data value',
       'export default { title: someVariable };',
       'the default export must be a static object literal (no variables, function calls, template literals, or computed values)',
@@ -3544,11 +3530,48 @@ describe('parse failures', () => {
     ]);
   });
 
-  it('surfaces an unparseable page as a validator error', () => {
+  it.each([
+    [
+      'course.config.js',
+      'export default {\n  title: "T"\n  version: "1.0.0",\n};',
+      'Unexpected token (3:2)',
+    ],
+    [
+      'pages/01-section/_meta.js',
+      'export default {\n  title: "S"\n  pages: ["page"],\n};',
+      'Unexpected token (3:2)',
+    ],
+    [
+      'course.runtime.js',
+      'export const xapi = {\n  a: {}\n  b: {},\n};',
+      'Unexpected token (3:2)',
+    ],
+    [
+      'pages/01-section/01-lesson/page.svelte',
+      '<script module>\n  export const pageConfig = {\n    title: "P"\n    weight: 1,\n  };\n</script>',
+      'Unexpected token (4:4)',
+    ],
+    [
+      'pages/01-section/01-lesson/page.svelte',
+      '<h1>Title</h1>\n<div>\n  {#if true}\n</div>',
+      '`</div>` attempted to close an element that was not open (4:0)',
+    ],
+    [
+      'course.config.js',
+      'export default {\r\n  title: "T", #\r\n};',
+      "Unexpected character '\\r' (2:15)",
+    ],
+    [
+      'pages/01-section/01-lesson/page.svelte',
+      '<script module>\n  #\n</script>',
+      "Unexpected character '\\n' (2:3)",
+    ],
+  ])('says where the syntax error in %s is', (file, source, message) => {
     createValidProject(testRoot);
-    writePage(testRoot, `<MultipleChoice question={ />`);
-    const { errors } = validateProject(testRoot);
-    expect(has(errors, 'could not parse')).toBe(true);
+    writeFile(testRoot, file, source);
+    expect(validateProject(testRoot).errors).toContain(
+      `${file}: could not parse, ${message}`,
+    );
   });
 
   it('does not cascade content errors on an unparseable page', () => {

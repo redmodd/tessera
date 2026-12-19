@@ -1,6 +1,6 @@
 import { Parser } from 'acorn';
 import { tsPlugin } from '@sveltejs/acorn-typescript';
-import { parse } from 'svelte/compiler';
+import { parse, type CompileError } from 'svelte/compiler';
 import { errorMessage } from '../runtime/errors.js';
 
 /**
@@ -50,21 +50,21 @@ interface Node {
   [key: string]: unknown;
 }
 
-interface CacheEntry {
-  root: Node | null;
-  error: string | null;
-}
+type ParseResult = { root: Node; error: null } | { root: null; error: string };
 
 /**
  * Parse results keyed by source text. A run that finishes drops the entries
  * nothing has read since the last one finished, so the next run parses only
  * the sources that changed.
  */
-class ParseCache<T> {
-  #entries = new Map<string, T>();
+class ParseCache {
+  #entries = new Map<string, ParseResult>();
   #read = new Set<string>();
 
-  get(source: string, parseSource: (source: string) => T): T {
+  get(
+    source: string,
+    parseSource: (source: string) => ParseResult,
+  ): ParseResult {
     this.#read.add(source);
     let entry = this.#entries.get(source);
     if (entry === undefined) {
@@ -82,8 +82,8 @@ class ParseCache<T> {
   }
 }
 
-const rootCache = new ParseCache<CacheEntry>();
-const jsModuleCache = new ParseCache<Node | null>();
+const rootCache = new ParseCache();
+const jsModuleCache = new ParseCache();
 
 /** Call at the end of a run that read every source, so one cut short drops nothing. */
 export function dropUnreadParses(): void {
@@ -91,19 +91,31 @@ export function dropUnreadParses(): void {
   jsModuleCache.dropUnread();
 }
 
-function parseRoot(source: string): CacheEntry {
-  return rootCache.get(source, () => {
-    try {
-      return {
-        root: parse(source, { modern: true }) as unknown as Node,
-        error: null,
-      };
-    } catch (error) {
-      const message = errorMessage(error);
-      const firstLine = message.split('\n')[0].trim();
-      return { root: null, error: firstLine || 'parse error' };
-    }
-  });
+function tryParse(parseSource: () => unknown): ParseResult {
+  try {
+    return { root: parseSource() as Node, error: null };
+  } catch (error) {
+    return { root: null, error: `could not parse, ${describeError(error)}` };
+  }
+}
+
+/**
+ * Acorn ends its message with `(line:column)`; Svelte has it only in `start`
+ * and ends with a docs link. Either can quote a line break from the source.
+ */
+function describeError(error: unknown): string {
+  const message = errorMessage(error)
+    .replace(/\nhttps:\/\/svelte\.dev\/e\/\w+$/, '')
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n');
+  const { start } = error as Partial<CompileError>;
+  return start ? `${message} (${start.line}:${start.column})` : message;
+}
+
+function parseRoot(source: string): ParseResult {
+  return rootCache.get(source, () =>
+    tryParse(() => parse(source, { modern: true })),
+  );
 }
 
 function walkNodes(
@@ -368,19 +380,17 @@ const TsParser = Parser.extend(
   tsPlugin() as unknown as Parameters<typeof Parser.extend>[0],
 );
 
-function parseJs(source: string, preserveParens = false): Node | null {
-  try {
-    return TsParser.parse(source, {
+function parseJs(source: string, preserveParens = false): ParseResult {
+  return tryParse(() =>
+    TsParser.parse(source, {
       ecmaVersion: 'latest',
       sourceType: 'module',
       preserveParens,
-    }) as unknown as Node;
-  } catch {
-    return null;
-  }
+    }),
+  );
 }
 
-function parseJsModule(source: string): Node | null {
+function parseJsModule(source: string): ParseResult {
   return jsModuleCache.get(source, parseJs);
 }
 
@@ -428,9 +438,9 @@ function findPageConfigInProgram(
  */
 export function defaultExportObjectLiteral(
   jsSource: string,
-): NamedObjectLiteral | { kind: 'parse-error' } {
-  const program = parseJsModule(jsSource);
-  if (!program) return { kind: 'parse-error' };
+): NamedObjectLiteral | { kind: 'parse-error'; error: string } {
+  const { root: program, error } = parseJsModule(jsSource);
+  if (!program) return { kind: 'parse-error', error };
   const value = defaultExportValue(program);
   if (value === undefined) return { kind: 'none' };
   return value?.type === 'ObjectExpression'
@@ -459,7 +469,7 @@ export function defaultExportFunctions(jsSource: string): {
   paths: string[];
   rest: string | null;
 } {
-  const program = parseJs(jsSource, true);
+  const { root: program } = parseJs(jsSource, true);
   const root = program && defaultExportValue(program);
   if (root?.type !== 'ObjectExpression') return { paths: [], rest: null };
   const paths: string[] = [];
@@ -515,15 +525,15 @@ interface CourseRuntimeExports {
 }
 
 /**
- * Statically read the exports of `course.runtime.js`, or null when it doesn't
+ * Statically read the exports of `course.runtime.js`, or say why it doesn't
  * parse. `xapi` is read only from an `export const xapi = { ... }` literal that
  * nothing else in the module references; any other form is `'unknown'`.
  */
 export function readCourseRuntimeExports(
   jsSource: string,
-): CourseRuntimeExports | null {
-  const program = parseJsModule(jsSource);
-  if (!program) return null;
+): CourseRuntimeExports | { parseError: string } {
+  const { root: program, error } = parseJsModule(jsSource);
+  if (!program) return { parseError: error };
   let hasDefaultExport = false;
   let xapiInit: Node | null | undefined;
   let xapiBinding: Node | null = null;
@@ -670,7 +680,7 @@ function pageConfigFromModuleScriptFallback(
     const closeIdx = svelteSource.indexOf(SCRIPT_CLOSE, from);
     if (closeIdx < 0) return { kind: 'none' };
     const body = svelteSource.slice(bodyStart, closeIdx);
-    const program = parseJsModule(body);
+    const { root: program } = parseJsModule(body);
     if (program) return findPageConfigInProgram(program, body);
     from = closeIdx + SCRIPT_CLOSE.length;
   }

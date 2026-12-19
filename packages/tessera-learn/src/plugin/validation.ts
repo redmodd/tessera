@@ -7,7 +7,6 @@ import {
   COURSE_CONFIG_FILE,
   pageSourcePaths,
   readCourseConfig,
-  READ_FAILURE_MESSAGES,
   walkPages,
   type CourseConfigRead,
 } from './manifest.js';
@@ -108,7 +107,7 @@ export function validateProject(
   d.partial = !read.ok;
 
   if (!read.ok && read.reason === 'missing') {
-    d.within(COURSE_CONFIG_FILE, () => d.error(READ_FAILURE_MESSAGES.missing));
+    d.within(COURSE_CONFIG_FILE, () => d.error(read.message));
     return d;
   }
   const runtimeHooks = readRuntimeXAPIHooks(projectRoot, d);
