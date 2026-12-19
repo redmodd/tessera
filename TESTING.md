@@ -99,7 +99,7 @@ Playwright is configured in [`playwright.config.ts`](./playwright.config.ts). By
 | `lms-variants`    | n/a  | pre-built variants                      | `lms-variants.spec.ts`, `standalone-retry.spec.ts`           |
 | `a11y-audit`      | n/a  | unbuilt course copies                   | `a11y-audit.spec.ts`                                         |
 
-Playwright starts the dev servers with `tessera dev <course>`. Each of those four courses has a `tessera.config.js` that sets its port and its own Vite `cacheDir`, so the servers don't share one cache.
+Playwright starts only the dev servers the selected projects use, with `tessera dev <course>`. Each of those four courses has a `tessera.config.js` that sets its port and its own Vite `cacheDir`, so the servers don't share one cache.
 
 ### Firefox and WebKit
 
@@ -114,7 +114,7 @@ On macOS, WebKit's Tab skips links and buttons, as Safari does by default, so Ta
 
 ### The variant pre-build
 
-The `export`, `lms`, `lms-variants` and `a11y-audit` projects don't use the dev servers, though Playwright starts all four for any project. `a11y-audit` copies courses and lets the audit build them. The others read pre-built `dist/` output for each export standard (`web`, `scorm12`, `scorm2004`, `cmi5`, `xapi`).
+The `export`, `lms`, `lms-variants` and `a11y-audit` projects don't use the dev servers. `a11y-audit` copies courses and lets the audit build them. The others read pre-built `dist/` output for each export standard (`web`, `scorm12`, `scorm2004`, `cmi5`, `xapi`).
 
 Building those mid-test would mutate the source fixtures and serialise the suite. Instead, [`tests/e2e/global-setup.ts`](./tests/e2e/global-setup.ts) runs once before any spec:
 
@@ -161,7 +161,7 @@ pnpm exec playwright test -c tests/screen-reader/playwright.config.ts   # --proj
 
 ### Fixtures are committed
 
-Unlike many monorepos, the fixture courses under `tests/fixtures/courses/` are tracked in git. `tests/fixtures/` is a Tessera workspace: its one `package.json` serves every course, so a new fixture starts as a folder in `courses/`. To pre-build it, add it to `FIXTURES` in `global-setup.ts`. To give it a dev server, add a `tessera.config.js` and list it in `PORTS` in `playwright.config.ts`. Only `tests/fixtures/.e2e-variants/` (the per-run build output) is gitignored. Don't try to scaffold them with `npm create tessera`: the fixtures contain hand-tailored content (custom quiz components, sequential nav config, etc.) that the scaffolder doesn't produce.
+Unlike many monorepos, the fixture courses under `tests/fixtures/courses/` are tracked in git. `tests/fixtures/` is a Tessera workspace: its one `package.json` serves every course, so a new fixture starts as a folder in `courses/`. To pre-build it, add it to `FIXTURES` in `global-setup.ts`. To give it a dev server, add a `tessera.config.js`, list it in `PORTS` in `playwright.config.ts` and set `webServer: devServer('<course>')` on its project. Only `tests/fixtures/.e2e-variants/` (the per-run build output) is gitignored. Don't try to scaffold them with `npm create tessera`: the fixtures contain hand-tailored content (custom quiz components, sequential nav config, etc.) that the scaffolder doesn't produce.
 
 If you change a fixture's content, treat it like any other source change: commit it, note in the PR description what scenario it exercises.
 
