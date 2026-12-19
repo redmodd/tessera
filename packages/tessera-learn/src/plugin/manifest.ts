@@ -103,9 +103,8 @@ export type CourseConfigRead =
 /**
  * Read and JSON5-parse the `export default { ... }` literal from a project's
  * course.config.js. Shared by the build plugin and the validator so the read
- * and parse rules live in one place. The discriminated `reason` lets the
- * validator emit precise errors while callers that just need a value can fall
- * back on `!ok`.
+ * and parse rules live in one place. On failure, `message` is the validator's
+ * error; callers that just need a value can fall back on `!ok`.
  */
 export function readCourseConfig(projectRoot: string): CourseConfigRead {
   const read = readDefaultExport(resolve(projectRoot, COURSE_CONFIG_FILE));

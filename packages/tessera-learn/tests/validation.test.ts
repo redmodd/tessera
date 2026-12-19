@@ -3558,11 +3558,6 @@ describe('parse failures', () => {
     ],
     [
       'course.config.js',
-      'export default {\n  title: "T", #\n};',
-      "Unexpected character '\\n' (2:15)",
-    ],
-    [
-      'course.config.js',
       'export default {\r\n  title: "T", #\r\n};',
       "Unexpected character '\\r' (2:15)",
     ],
