@@ -118,6 +118,12 @@ describe('manifest virtual module', () => {
     expect((await importCode(code)).pages[0].title).toBe(title);
   });
 
+  it('reads the config of a page that starts with a byte order mark', async () => {
+    writePage(`\uFEFF${titledPage('', 'Saved as UTF-8 with BOM')}`);
+    const manifest = await loadManifest();
+    expect(manifest.pages[0].title).toBe('Saved as UTF-8 with BOM');
+  });
+
   it('keeps a quiz pool named __proto__', async () => {
     writePage(quizPage(`quiz: { draw: { '__proto__': 2, easy: 1 } }`));
     const manifest = await loadManifest();
