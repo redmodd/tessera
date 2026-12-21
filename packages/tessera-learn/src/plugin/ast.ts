@@ -113,8 +113,9 @@ function describeError(error: unknown): string {
 }
 
 function parseRoot(source: string): ParseResult {
+  // Svelte drops a byte order mark, which would put every offset one off.
   return rootCache.get(source, () =>
-    tryParse(() => parse(source, { modern: true })),
+    tryParse(() => parse(source.replace(/^\uFEFF/, ' '), { modern: true })),
   );
 }
 
