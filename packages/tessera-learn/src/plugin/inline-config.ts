@@ -3,6 +3,11 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { mergeConfig, type ConfigEnv, type InlineConfig } from 'vite';
 import { tesseraPlugin } from './index.js';
+import {
+  COURSE_RUNTIME_OVERRIDE,
+  LAYOUT_OVERRIDE,
+  QUIZ_OVERRIDE,
+} from './override-plugin.js';
 import type { StandardId } from '../runtime/standards.js';
 
 // Base Vite config for every Tessera command (dev, export, a11y build).
@@ -13,6 +18,12 @@ import type { StandardId } from '../runtime/standards.js';
 // per-course Vite root, so it is wired here (where workspaceRoot is known) rather
 // than next to $assets in the plugin. server.fs.allow must list workspaceRoot or
 // the dev server's fs.strict gate refuses to serve $shared files.
+//
+// cacheDir is the course's own: Vite's default is the workspace's, where a
+// second course's dev server deletes the packages the first one bundled.
+//
+// optimizeDeps.entries is set because Vite scans HTML files by default, and a
+// course has none in dev.
 export function buildInlineConfig(
   projectRoot: string,
   workspaceRoot: string,
@@ -21,6 +32,15 @@ export function buildInlineConfig(
   return {
     root: projectRoot,
     configFile: false,
+    cacheDir: 'node_modules/.vite',
+    optimizeDeps: {
+      entries: [
+        'pages/**/*.svelte',
+        LAYOUT_OVERRIDE.projectFile,
+        QUIZ_OVERRIDE.projectFile,
+        COURSE_RUNTIME_OVERRIDE.projectFile,
+      ],
+    },
     plugins: [tesseraPlugin({ standardOverride })],
     resolve: { alias: { $shared: resolve(workspaceRoot, 'shared') } },
     server: { fs: { allow: [workspaceRoot] } },

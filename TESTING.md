@@ -99,7 +99,7 @@ Playwright is configured in [`playwright.config.ts`](./playwright.config.ts). By
 | `lms-variants`    | n/a  | pre-built variants                      | `lms-variants.spec.ts`, `standalone-retry.spec.ts`           |
 | `a11y-audit`      | n/a  | unbuilt course copies                   | `a11y-audit.spec.ts`                                         |
 
-Playwright starts only the dev servers the selected projects use, with `tessera dev <course>`. Each of those four courses has a `tessera.config.js` that sets its port and its own Vite `cacheDir`, so the servers don't share one cache.
+Playwright starts only the dev servers the selected projects use, with `tessera dev <course>`. Each of those four courses has a `tessera.config.js` that sets its port.
 
 ### Firefox and WebKit
 
