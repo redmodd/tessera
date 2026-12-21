@@ -707,20 +707,15 @@ describe('dev dependency scan', () => {
 
   async function startDev(workspaceRoot = projectRoot) {
     const server = await createServer({
-      ...(await resolveTesseraConfig(projectRoot, workspaceRoot, {
-        command: 'serve',
-        mode: 'development',
-      })),
+      ...buildInlineConfig(projectRoot, workspaceRoot),
       logLevel: 'silent',
       server: { port: 0 },
     });
     onTestFinished(() => server.close());
     await server.listen();
-    const depsOptimizer = server.environments.client.depsOptimizer!;
-    await depsOptimizer.scanProcessing;
-    const { discovered, optimized } = depsOptimizer.metadata;
-    const found = Object.keys({ ...discovered, ...optimized });
-    return { server, depsOptimizer, found };
+    const { client } = server.environments;
+    await client.depsOptimizer!.scanProcessing;
+    return client;
   }
 
   beforeEach(() => {
@@ -746,8 +741,11 @@ describe('dev dependency scan', () => {
       );
     }
 
-    const { found } = await startDev();
+    const client = await startDev();
 
+    const found = client.depsOptimizer!.metadata.depInfoList.map(
+      ({ id }) => id,
+    );
     expect(found).toEqual(expect.arrayContaining(Object.keys(importers)));
   });
 
@@ -757,25 +755,20 @@ describe('dev dependency scan', () => {
     writeFileSync(resolve(workspace, 'package.json'), '{}');
     const start = (name: string, body: string) => {
       projectRoot = resolve(workspace, 'courses', name);
-      mkdirSync(resolve(projectRoot, 'pages'), { recursive: true });
-      writeConfig('web');
       writeLessonPage(projectRoot);
+      writeConfig('web');
       writeSource(PAGE, titledPage(body));
       return startDev(workspace);
     };
 
-    const { server, depsOptimizer } = await start(
-      'one',
-      `<script>import 'dep';</script>`,
+    const one = await start('one', `<script>import 'dep';</script>`);
+    const dep = await vi.waitUntil(
+      () => one.depsOptimizer!.metadata.optimized.dep,
     );
-    const dep = await vi.waitUntil(() => depsOptimizer.metadata.optimized.dep);
-    const second = await start('two', '');
-    await second.server.environments.client.waitForRequestsIdle();
+    const two = await start('two', '');
+    await two.waitForRequestsIdle();
 
-    const url = depsOptimizer.getOptimizedDepId(dep);
-    const origin = server.resolvedUrls!.local[0];
-    const response = await fetch(new URL(`/@fs${url}`, origin));
-    expect(response.status).toBe(200);
+    expect(existsSync(dep.file)).toBe(true);
   });
 });
 

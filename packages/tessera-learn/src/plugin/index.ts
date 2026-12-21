@@ -293,9 +293,18 @@ function tesseraConfigDefaultsPlugin(): Plugin {
         clearScreen: config.clearScreen ?? false,
         build: { assetsDir: 'tessera' },
         resolve: { alias: { $assets: resolve(root, 'assets') } },
-        // tessera-learn ships .ts/.svelte.ts source; Vite's dep optimizer
-        // doesn't run vite-plugin-svelte's preprocessor, so skip pre-bundling.
-        optimizeDeps: { exclude: ['tessera-learn'] },
+        optimizeDeps: {
+          // tessera-learn ships .ts/.svelte.ts source; Vite's dep optimizer
+          // doesn't run vite-plugin-svelte's preprocessor, so skip pre-bundling.
+          exclude: ['tessera-learn'],
+          // Vite scans HTML files by default, and a course has none in dev.
+          entries: [
+            'pages/**/*.svelte',
+            LAYOUT_OVERRIDE.projectFile,
+            QUIZ_OVERRIDE.projectFile,
+            COURSE_RUNTIME_OVERRIDE.projectFile,
+          ],
+        },
       };
     },
     // Runs after every config hook, so a target from tessera.config.js or a

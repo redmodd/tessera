@@ -12,7 +12,6 @@ const PORTS = {
   'custom-quiz': customQuiz.server.port,
 };
 
-// Each course's tessera.config.js sets its port.
 const devServer = (course: keyof typeof PORTS) => ({
   command: `node "${TESSERA_CLI}" dev ${course}`,
   cwd: 'tests/fixtures',
