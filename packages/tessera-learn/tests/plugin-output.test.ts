@@ -749,10 +749,12 @@ describe('dev dependency scan', () => {
 
     const client = await startDev();
 
-    const found = client.depsOptimizer!.metadata.depInfoList.map(
-      ({ id }) => id,
+    // Closing the server doesn't stop a bundle still reading the temp folder.
+    await vi.waitFor(() =>
+      expect(Object.keys(client.depsOptimizer!.metadata.optimized)).toEqual(
+        expect.arrayContaining(Object.keys(importers)),
+      ),
     );
-    expect(found).toEqual(expect.arrayContaining(Object.keys(importers)));
   });
 
   it("keeps a course's packages when another course's server starts", async () => {
