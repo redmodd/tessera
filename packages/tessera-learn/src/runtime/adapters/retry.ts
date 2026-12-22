@@ -6,7 +6,7 @@
 export interface LMSErrorReporter {
   code(): unknown;
   message(code: string): string;
-  diagnostic?(code: string): string;
+  diagnostic(code: string): string;
 }
 
 /** Attempt count for LMS retry loops (one initial + two retries). */
@@ -22,8 +22,7 @@ export function lmsCallSucceeded(result: unknown): boolean {
   return result !== false && result !== 'false';
 }
 
-function readLastErrorCode(reporter: LMSErrorReporter | undefined): string {
-  if (!reporter) return '';
+function readLastErrorCode(reporter: LMSErrorReporter): string {
   try {
     return String(reporter.code() ?? '');
   } catch {
@@ -37,23 +36,22 @@ const PERMANENT_LMS_ERRORS = new Set([
 
 type CallContext = string | (() => string);
 
-function formatContext(context: CallContext | undefined): string {
-  const resolved = typeof context === 'function' ? context() : context;
-  return resolved ? ` [${resolved}]` : '';
+function formatContext(context: CallContext): string {
+  return ` [${typeof context === 'function' ? context() : context}]`;
 }
 
 function formatLMSErrorDetail(
-  errorReporter: LMSErrorReporter | undefined,
+  errorReporter: LMSErrorReporter,
   code: string,
 ): string {
-  if (!errorReporter || !code || code === '0') return '';
+  if (!code || code === '0') return '';
   let msg = '';
   let diag = '';
   try {
     msg = errorReporter.message(code);
   } catch {}
   try {
-    diag = errorReporter.diagnostic?.(code) ?? '';
+    diag = errorReporter.diagnostic(code);
   } catch {}
   let detail = ` (LMS error ${code}`;
   if (msg) detail += `: ${msg}`;
@@ -65,8 +63,8 @@ function formatLMSErrorDetail(
 /** Sync call that warns with the LMS error code on failure (terminate-path). */
 export function callSyncOrWarn(
   fn: () => unknown,
-  context: CallContext | undefined,
-  errorReporter?: LMSErrorReporter,
+  context: CallContext,
+  errorReporter: LMSErrorReporter,
 ): void {
   try {
     if (lmsCallSucceeded(fn())) return;
@@ -88,9 +86,9 @@ export function callSyncOrWarn(
  * Makes up to RETRY_ATTEMPTS attempts with exponential backoff.
  * Returns true if the call eventually succeeded, false otherwise.
  *
- * If `errorReporter` is provided, the SCORM `GetLastError` /
- * `GetErrorString` pair is read after each failure and surfaced in the
- * final warning so production triage can name the real failure
+ * The SCORM `GetLastError` / `GetErrorString` pair is read after each
+ * failure and surfaced in the final warning so production triage can name
+ * the real failure
  * (e.g., "101 General Exception" or "102 General Initialization Failure").
  *
  * Note: During page unload (pagehide/beforeunload), only the first
@@ -100,15 +98,16 @@ export function callSyncOrWarn(
  */
 export async function withRetry(
   fn: () => unknown,
-  errorReporter?: LMSErrorReporter,
-  context?: string,
+  errorReporter: LMSErrorReporter,
+  context: string,
 ): Promise<boolean> {
-  return (await retryLoop(fn, errorReporter, context, false)) === 'ok';
+  return (await retryLoop(fn, errorReporter, context)) === 'ok';
 }
 
 type RetryOutcome = 'ok' | 'failed' | 'rejected' | 'aborted';
 
-interface RetryHooks {
+/** Set by WriteQueue, which also drops a write the LMS permanently rejects. */
+interface QueueHooks {
   onBackoff(): void;
   /** Return false to abandon the retry loop. */
   onResume(): boolean;
@@ -116,10 +115,9 @@ interface RetryHooks {
 
 async function retryLoop(
   fn: () => unknown,
-  errorReporter: LMSErrorReporter | undefined,
-  context: CallContext | undefined,
-  dropRejected: boolean,
-  hooks?: RetryHooks,
+  errorReporter: LMSErrorReporter,
+  context: CallContext,
+  queueHooks?: QueueHooks,
 ): Promise<RetryOutcome> {
   let lastErrCode = '';
   let threw = false;
@@ -133,20 +131,16 @@ async function retryLoop(
       lastError = err;
     }
     lastErrCode = readLastErrorCode(errorReporter);
-    if (
-      dropRejected &&
-      !threw &&
-      PERMANENT_LMS_ERRORS.has(Number(lastErrCode))
-    ) {
+    if (queueHooks && !threw && PERMANENT_LMS_ERRORS.has(Number(lastErrCode))) {
       console.warn(
         `Tessera: LMS rejected the call${formatContext(context)}${formatLMSErrorDetail(errorReporter, lastErrCode)}, not retrying`,
       );
       return 'rejected';
     }
     if (attempt < RETRY_ATTEMPTS - 1) {
-      hooks?.onBackoff();
+      queueHooks?.onBackoff();
       await new Promise((r) => setTimeout(r, backoffMs(attempt)));
-      if (hooks && !hooks.onResume()) return 'aborted';
+      if (queueHooks && !queueHooks.onResume()) return 'aborted';
     }
   }
   if (threw) {
@@ -163,7 +157,7 @@ async function retryLoop(
 
 interface QueueEntry {
   fn: () => unknown;
-  context?: CallContext;
+  context: CallContext;
 }
 
 /**
@@ -177,19 +171,21 @@ export class WriteQueue {
   #queue: QueueEntry[] = [];
   #flushing = false;
   /**
-   * The entry that the async flush has shifted off the queue and is
-   * currently awaiting a retry on. drainSync needs to know about this so
-   * it can re-run the entry synchronously — otherwise an entry caught
-   * mid-backoff at unload time vanishes silently.
+   * The entry whose failed attempt the flush is waiting to retry. The backoff
+   * timer won't fire during unload, so drainSync takes the entry back.
    */
   #inFlight: QueueEntry | null = null;
 
-  errorReporter?: LMSErrorReporter;
+  readonly #errorReporter: LMSErrorReporter;
+
+  constructor(errorReporter: LMSErrorReporter) {
+    this.#errorReporter = errorReporter;
+  }
 
   /**
    * Enqueue an operation and trigger a flush.
    */
-  enqueue(fn: () => unknown, context?: CallContext): void {
+  enqueue(fn: () => unknown, context: CallContext): void {
     this.#queue.push({ fn, context });
     if (!this.#flushing) {
       void this.#flush();
@@ -201,10 +197,6 @@ export class WriteQueue {
    * permanent error is dropped after one attempt. Any other failure is
    * re-inserted at the front after retries and the flush stops, so the
    * next trigger (or drainSync) runs it again.
-   *
-   * `#inFlight` is marked *only* while awaiting a backoff: drainSync re-runs
-   * an in-flight entry synchronously, which is only safe when the current
-   * attempt has failed and the next attempt is what we're waiting on.
    */
   async #flush(): Promise<void> {
     this.#flushing = true;
@@ -213,12 +205,9 @@ export class WriteQueue {
       const entry = this.#queue.shift()!;
       const outcome = await retryLoop(
         entry.fn,
-        this.errorReporter,
+        this.#errorReporter,
         entry.context,
-        true,
         {
-          // The next attempt is gated on a backoff timer that won't fire
-          // during page unload; drainSync re-runs the entry instead.
           onBackoff: () => {
             this.#inFlight = entry;
           },
@@ -230,9 +219,6 @@ export class WriteQueue {
         },
       );
 
-      // Aborted: drainSync already re-ran this entry, and a newer flush may own
-      // `#flushing`.
-      if (outcome === 'aborted') return;
       if (outcome === 'failed') {
         this.#queue.unshift(entry);
         break;
@@ -245,22 +231,15 @@ export class WriteQueue {
   /**
    * Synchronously drain the queue (best-effort, single attempt each).
    * Used during page unload where async operations cannot complete.
-   * Aborts any in-progress async flush and re-runs its in-flight entry
-   * synchronously (the awaited backoff timer won't fire during unload).
    */
   drainSync(): void {
-    this.#flushing = false;
     if (this.#inFlight) {
-      // The async flush's retryLoop was suspended at a setTimeout backoff
-      // that won't fire before the page tears down. Put the entry back so the
-      // loop below runs it once and its write isn't lost. The async flush
-      // exits when (if) it ever resumes and finds its entry no longer in flight.
       this.#queue.unshift(this.#inFlight);
       this.#inFlight = null;
     }
     while (this.#queue.length > 0) {
       const entry = this.#queue.shift()!;
-      callSyncOrWarn(entry.fn, entry.context, this.errorReporter);
+      callSyncOrWarn(entry.fn, entry.context, this.#errorReporter);
     }
   }
 }

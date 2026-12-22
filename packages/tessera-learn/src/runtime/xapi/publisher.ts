@@ -5,7 +5,6 @@ import type {
   SendStatementOptions,
   XAPIContext,
   XAPIObject,
-  SendStatementResult,
   DestinationOutcome,
 } from './types.js';
 import { uuidv4 } from './uuid.js';
@@ -402,21 +401,15 @@ export class XAPIPublisher {
   }
 
   /**
-   * Author API. Validates the partial, builds the statement, enqueues it,
-   * resolves with the per-destination outcome (single-element since this
-   * class is single-destination — the fan-out wrapper combines them).
+   * Validates the partial, builds the statement, enqueues it and resolves with
+   * its outcome. Used by the launch adapters; authors send through `XAPIClient`.
    *
    * Validation failures (verb.id missing, object.id missing when supplied,
    * score.scaled out of range) reject before any HTTP traffic happens.
    */
-  async sendStatement(
-    partial: PartialStatement,
-    options?: SendStatementOptions,
-  ): Promise<SendStatementResult> {
+  async sendStatement(partial: PartialStatement): Promise<DestinationOutcome> {
     validatePartialStatement(partial);
-    const statement = this.buildStatement(partial);
-    const outcome = await this.enqueueBuilt(statement, options);
-    return { statementId: statement.id, statement, destinations: [outcome] };
+    return this.enqueueBuilt(this.buildStatement(partial));
   }
 
   /**

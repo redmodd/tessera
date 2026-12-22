@@ -35,7 +35,7 @@ function devFallbackError(standard: LMSStandard): Error {
  * Build a stub publisher whose sends reject with the supplied error, for an
  * explicit destination with no auth and for the dev fallback. The placeholder
  * carries a valid actor so `init()` succeeds and the client can build its
- * statements; `unavailableReason` makes only the network-bound methods reject.
+ * statements; `unavailableReason` makes `enqueueBuilt` reject.
  */
 function makeRejectingPublisher(error: () => Error): XAPIPublisher {
   return new XAPIPublisher({

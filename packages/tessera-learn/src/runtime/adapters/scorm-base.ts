@@ -57,7 +57,7 @@ export interface ScormDialect<TApi> {
 export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
   protected readonly api: TApi;
   protected readonly dialect: ScormDialect<TApi>;
-  protected readonly queue = new WriteQueue();
+  protected readonly queue: WriteQueue;
   protected readonly errorReporter: LMSErrorReporter;
   override readonly stateLimit: number;
   #terminated = false;
@@ -77,7 +77,7 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
       message: (c) => this.dialect.getErrorString(this.api, c),
       diagnostic: (c) => this.dialect.getDiagnostic(this.api, c),
     };
-    this.queue.errorReporter = this.errorReporter;
+    this.queue = new WriteQueue(this.errorReporter);
   }
 
   /**

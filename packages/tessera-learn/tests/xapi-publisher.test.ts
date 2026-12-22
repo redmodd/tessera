@@ -241,7 +241,7 @@ describe('XAPIPublisher — sendStatement validation', () => {
 
     const r = await pub.sendStatement({ verb: { id: 'http://verb/b' } });
 
-    expect(r.destinations[0].ok).toBe(true);
+    expect(r.ok).toBe(true);
     await expect(pub.drained()).resolves.toBeUndefined();
   });
   it('accepts score.scaled in [-1, 1]', async () => {
@@ -251,7 +251,7 @@ describe('XAPIPublisher — sendStatement validation', () => {
       verb: { id: 'http://verb/a' },
       result: { score: { scaled: -0.5 } },
     });
-    expect(r.destinations[0].ok).toBe(true);
+    expect(r.ok).toBe(true);
   });
 });
 
@@ -260,14 +260,14 @@ describe('XAPIPublisher — send + retry', () => {
     mockFetch.mockResolvedValue(respond(204));
     const pub = await initPublisher();
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
-    expect(r.destinations[0]).toMatchObject({ ok: true, status: 204 });
+    expect(r).toMatchObject({ ok: true, status: 204 });
   });
 
   it('treats 409 as success (idempotent replay)', async () => {
     mockFetch.mockResolvedValue(respond(409));
     const pub = await initPublisher();
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
-    expect(r.destinations[0]).toMatchObject({ ok: true, status: 409 });
+    expect(r).toMatchObject({ ok: true, status: 409 });
   });
 
   it('retries on 5xx and eventually succeeds', async () => {
@@ -278,7 +278,7 @@ describe('XAPIPublisher — send + retry', () => {
     const pub = await initPublisher();
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
     expect(mockFetch).toHaveBeenCalledTimes(3);
-    expect(r.destinations[0].ok).toBe(true);
+    expect(r.ok).toBe(true);
   });
 
   it('short-circuits on 4xx (no retry)', async () => {
@@ -286,7 +286,7 @@ describe('XAPIPublisher — send + retry', () => {
     const pub = await initPublisher();
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
     expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(r.destinations[0]).toMatchObject({ ok: false, status: 400 });
+    expect(r).toMatchObject({ ok: false, status: 400 });
   });
 
   it('surfaces the LRS response body in the error message on non-2xx', async () => {
@@ -302,26 +302,31 @@ describe('XAPIPublisher — send + retry', () => {
     );
     const pub = await initPublisher();
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
-    expect(r.destinations[0].ok).toBe(false);
-    expect(r.destinations[0].status).toBe(403);
-    expect(r.destinations[0].error?.message).toContain('Publisher Activity');
+    expect(r.ok).toBe(false);
+    expect(r.status).toBe(403);
+    expect(r.error?.message).toContain('Publisher Activity');
   });
 
   it('per-statement retry: false sends once and reports outcome', async () => {
     mockFetch.mockResolvedValue(respond(503));
     const pub = await initPublisher();
-    const r = await pub.sendStatement(
+    const r = await new XAPIClient([pub]).sendStatement(
       { verb: { id: 'http://verb/a' } },
       { retry: false },
     );
     expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(r.destinations[0]).toMatchObject({ ok: false, status: 503 });
+    expect(r.destinations[0]).toMatchObject({
+      ok: false,
+      status: 503,
+    });
   });
 
   it('returns the fully-formed statement with actor + timestamp filled', async () => {
     mockFetch.mockResolvedValue(respond(204));
     const pub = await initPublisher();
-    const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
+    const r = await new XAPIClient([pub]).sendStatement({
+      verb: { id: 'http://verb/a' },
+    });
     expect(r.statement.actor).toEqual({
       mbox: 'mailto:test@example.com',
       objectType: 'Agent',
@@ -383,7 +388,7 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
     expect(mockFetch).toHaveBeenCalledTimes(2);
     expect(resolver).toHaveBeenCalledTimes(2);
-    expect(r.destinations[0].ok).toBe(true);
+    expect(r.ok).toBe(true);
   });
 
   it('surfaces the LRS response body when the retry after a 401 fails', async () => {
@@ -392,8 +397,8 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
       .mockResolvedValue(respond(403, 'Forbidden for this agent'));
     const pub = await initPublisher({ auth: vi.fn().mockResolvedValue('tok') });
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
-    expect(r.destinations[0]).toMatchObject({ ok: false, status: 403 });
-    expect(r.destinations[0].error?.message).toBe(
+    expect(r).toMatchObject({ ok: false, status: 403 });
+    expect(r.error?.message).toBe(
       'LRS responded 403: Forbidden for this agent',
     );
   });
@@ -407,7 +412,7 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
     const pub = await initPublisher({ auth: vi.fn().mockResolvedValue('tok') });
     const sent = pub.sendStatement({ verb: { id: 'http://verb/a' } });
     await vi.advanceTimersByTimeAsync(600_000);
-    await expect(sent).resolves.toMatchObject({ destinations: [{ ok: true }] });
+    await expect(sent).resolves.toMatchObject({ ok: true });
     expect(mockFetch).toHaveBeenCalledTimes(3);
   });
 
@@ -419,8 +424,8 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
       .mockRejectedValue(new Error('token endpoint down'));
     const pub = await initPublisher({ auth: resolver });
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
-    expect(r.destinations[0]).toMatchObject({ ok: false, status: 401 });
-    expect(r.destinations[0].error?.message).toMatch(/token endpoint down/);
+    expect(r).toMatchObject({ ok: false, status: 401 });
+    expect(r.error?.message).toMatch(/token endpoint down/);
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
@@ -429,12 +434,12 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
     const resolver = vi.fn().mockResolvedValue('tok');
     const pub = await initPublisher({ auth: resolver });
     const r1 = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
-    expect(r1.destinations[0]).toMatchObject({ ok: false, status: 401 });
+    expect(r1).toMatchObject({ ok: false, status: 401 });
     // Subsequent send should fail-fast without hitting fetch.
     mockFetch.mockClear();
     const r2 = await pub.sendStatement({ verb: { id: 'http://verb/b' } });
     expect(mockFetch).not.toHaveBeenCalled();
-    expect(r2.destinations[0].ok).toBe(false);
+    expect(r2.ok).toBe(false);
   });
 
   it('dead-flag persists for the publisher lifetime — subsequent sends never hit fetch', async () => {
@@ -445,7 +450,7 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
     const pub = await initPublisher({ auth: resolver });
     const r1 = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
     expect(mockFetch).toHaveBeenCalledTimes(2); // initial + one re-resolve attempt
-    expect(r1.destinations[0]).toMatchObject({ ok: false, status: 401 });
+    expect(r1).toMatchObject({ ok: false, status: 401 });
 
     // Pretend the LRS would accept us now — the publisher must not
     // discover that, because the dead-flag short-circuits before fetch.
@@ -454,13 +459,13 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
 
     const r2 = await pub.sendStatement({ verb: { id: 'http://verb/b' } });
     expect(mockFetch).not.toHaveBeenCalled();
-    expect(r2.destinations[0].ok).toBe(false);
-    expect(r2.destinations[0].error?.message).toMatch(/twice in a row/);
-    expect(r2.destinations[0].error?.message).toMatch(/Reload the runtime/);
+    expect(r2.ok).toBe(false);
+    expect(r2.error?.message).toMatch(/twice in a row/);
+    expect(r2.error?.message).toMatch(/Reload the runtime/);
 
     const r3 = await pub.sendStatement({ verb: { id: 'http://verb/c' } });
     expect(mockFetch).not.toHaveBeenCalled();
-    expect(r3.destinations[0].ok).toBe(false);
+    expect(r3.ok).toBe(false);
   });
 
   it('rejects if the auth resolver throws', async () => {
@@ -468,8 +473,8 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
     const resolver = vi.fn().mockRejectedValue(new Error('network'));
     const pub = await initPublisher({ auth: resolver });
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
-    expect(r.destinations[0].ok).toBe(false);
-    expect(r.destinations[0].error?.message).toMatch(/auth resolver/);
+    expect(r.ok).toBe(false);
+    expect(r.error?.message).toMatch(/auth resolver/);
   });
 
   it.each([
@@ -480,7 +485,7 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
     'rejects without a request if the auth resolver returns %j',
     async (credential, message) => {
       const pub = await initPublisher({ auth: async () => credential as any });
-      const r = await pub.sendStatement(
+      const r = await new XAPIClient([pub]).sendStatement(
         { verb: { id: 'http://verb/a' } },
         { retry: false },
       );
@@ -676,12 +681,8 @@ describe('XAPIPublisher — chainTask + markUnloading', () => {
       'http://verb/final',
     ]);
     await expect(final).resolves.toMatchObject({ ok: true });
-    await expect(inflight).resolves.toMatchObject({
-      destinations: [{ ok: true }],
-    });
-    await expect(queued).resolves.toMatchObject({
-      destinations: [{ ok: true }],
-    });
+    await expect(inflight).resolves.toMatchObject({ ok: true });
+    await expect(queued).resolves.toMatchObject({ ok: true });
     expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 
@@ -702,9 +703,7 @@ describe('XAPIPublisher — chainTask + markUnloading', () => {
       'http://verb/retry',
       'http://verb/final',
     ]);
-    await expect(retrying).resolves.toMatchObject({
-      destinations: [{ ok: true }],
-    });
+    await expect(retrying).resolves.toMatchObject({ ok: true });
   });
 
   it('sendFinal with nothing queued posts a single statement', async () => {
@@ -764,10 +763,8 @@ describe('XAPIPublisher — chainTask + markUnloading', () => {
       ['http://verb/bad'],
       ['http://verb/final'],
     ]);
-    await expect(good).resolves.toMatchObject({ destinations: [{ ok: true }] });
-    await expect(bad).resolves.toMatchObject({
-      destinations: [{ ok: false, status: 400 }],
-    });
+    await expect(good).resolves.toMatchObject({ ok: true });
+    await expect(bad).resolves.toMatchObject({ ok: false, status: 400 });
   });
 
   it('sendFinal resends each statement, then the final one alone, when a batch carrying an earlier statement gets a 409', async () => {
@@ -797,9 +794,7 @@ describe('XAPIPublisher — chainTask + markUnloading', () => {
       ['http://verb/retry'],
       ['http://verb/final'],
     ]);
-    await expect(retrying).resolves.toMatchObject({
-      destinations: [{ ok: true, status: 409 }],
-    });
+    await expect(retrying).resolves.toMatchObject({ ok: true, status: 409 });
   });
 });
 

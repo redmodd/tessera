@@ -563,10 +563,7 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
   /** Enqueue a lifecycle statement fire-and-forget. `label` names it in both the LRS-reject and send-failure warnings. */
   protected dispatch(label: string, partial: PartialStatement): void {
     if (!this.publisher || this.#terminated) return;
-    void this.#report(
-      label,
-      this.publisher.sendStatement(partial).then((r) => r.destinations[0]),
-    );
+    void this.#report(label, this.publisher.sendStatement(partial));
   }
 
   /** Warns on LRS non-2xx as well as send failures. The publisher resolves successfully on 4xx/5xx (failure is in the destination outcome), so `.catch` alone misses them. */

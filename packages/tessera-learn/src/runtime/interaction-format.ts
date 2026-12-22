@@ -19,7 +19,6 @@ import {
 export interface InteractionFormat {
   itemDelim: string;
   pairDelim: string;
-  rangeDelim: string;
   /**
    * SCORM 2004 writes a `numeric` or `performance` step range as `min[:]max`,
    * a case-sensitive fill-in with a `{case_matters=true}` prefix and an
@@ -155,7 +154,6 @@ const XAPI_RULES: ValueRules = {
 export const SCORM12_INTERACTION_FORMAT: InteractionFormat = {
   itemDelim: ',',
   pairDelim: '.',
-  rangeDelim: ':',
   bracketSyntax: false,
   optionEncoding: 'index',
   fillInLimit: 10,
@@ -175,7 +173,6 @@ export const SCORM12_INTERACTION_FORMAT: InteractionFormat = {
 export const SCORM2004_INTERACTION_FORMAT: InteractionFormat = {
   itemDelim: '[,]',
   pairDelim: '[.]',
-  rangeDelim: '[:]',
   bracketSyntax: true,
   optionEncoding: 'text',
   fillInLimit: 10,
@@ -485,7 +482,7 @@ function correctItems(
       const { min, max } = i.correct;
       if (min !== undefined && min === max) return [[String(min)]];
       if (!fmt.bracketSyntax) return null;
-      return [[`${min ?? ''}${fmt.rangeDelim}${max ?? ''}`]];
+      return [[`${min ?? ''}[:]${max ?? ''}`]];
     }
     case 'likert':
       return [[fmt.responseId(i.correct as string)]];
