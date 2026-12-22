@@ -81,15 +81,23 @@ export function callSyncOrWarn(
   );
 }
 
+/** Set by WriteQueue, which also drops a write the LMS permanently rejects. */
+interface QueueHooks {
+  onBackoff(): void;
+  /** Return false to abandon the retry loop. */
+  onResume(): boolean;
+}
+
 /**
  * Retry wrapper for LMS API calls.
  * Makes up to RETRY_ATTEMPTS attempts with exponential backoff.
- * Returns true if the call eventually succeeded, false otherwise.
+ * Returns false when every attempt failed. With `queueHooks`, true also
+ * covers a write the LMS permanently rejected or `onResume` abandoned.
  *
  * The SCORM `GetLastError` / `GetErrorString` pair is read after each
  * failure and surfaced in the final warning so production triage can name
- * the real failure
- * (e.g., "101 General Exception" or "102 General Initialization Failure").
+ * the real failure (e.g., "101 General Exception" or "102 General
+ * Initialization Failure").
  *
  * Note: During page unload (pagehide/beforeunload), only the first
  * synchronous attempt will execute — async retries with setTimeout
@@ -99,33 +107,16 @@ export function callSyncOrWarn(
 export async function withRetry(
   fn: () => unknown,
   errorReporter: LMSErrorReporter,
-  context: string,
-): Promise<boolean> {
-  return (await retryLoop(fn, errorReporter, context)) === 'ok';
-}
-
-type RetryOutcome = 'ok' | 'failed' | 'rejected' | 'aborted';
-
-/** Set by WriteQueue, which also drops a write the LMS permanently rejects. */
-interface QueueHooks {
-  onBackoff(): void;
-  /** Return false to abandon the retry loop. */
-  onResume(): boolean;
-}
-
-async function retryLoop(
-  fn: () => unknown,
-  errorReporter: LMSErrorReporter,
   context: CallContext,
   queueHooks?: QueueHooks,
-): Promise<RetryOutcome> {
+): Promise<boolean> {
   let lastErrCode = '';
   let threw = false;
   let lastError: unknown;
   for (let attempt = 0; attempt < RETRY_ATTEMPTS; attempt++) {
     threw = false;
     try {
-      if (lmsCallSucceeded(fn())) return 'ok';
+      if (lmsCallSucceeded(fn())) return true;
     } catch (err) {
       threw = true;
       lastError = err;
@@ -135,12 +126,12 @@ async function retryLoop(
       console.warn(
         `Tessera: LMS rejected the call${formatContext(context)}${formatLMSErrorDetail(errorReporter, lastErrCode)}, not retrying`,
       );
-      return 'rejected';
+      return true;
     }
     if (attempt < RETRY_ATTEMPTS - 1) {
       queueHooks?.onBackoff();
       await new Promise((r) => setTimeout(r, backoffMs(attempt)));
-      if (queueHooks && !queueHooks.onResume()) return 'aborted';
+      if (queueHooks && !queueHooks.onResume()) return true;
     }
   }
   if (threw) {
@@ -152,7 +143,7 @@ async function retryLoop(
   console.warn(
     `Tessera: LMS call failed after retries${formatContext(context)}${formatLMSErrorDetail(errorReporter, lastErrCode)}, continuing without persistence`,
   );
-  return 'failed';
+  return false;
 }
 
 interface QueueEntry {
@@ -170,12 +161,6 @@ interface QueueEntry {
 export class WriteQueue {
   #queue: QueueEntry[] = [];
   #flushing = false;
-  /**
-   * The entry whose failed attempt the flush is waiting to retry. The backoff
-   * timer won't fire during unload, so drainSync takes the entry back.
-   */
-  #inFlight: QueueEntry | null = null;
-
   readonly #errorReporter: LMSErrorReporter;
 
   constructor(errorReporter: LMSErrorReporter) {
@@ -203,23 +188,25 @@ export class WriteQueue {
 
     while (this.#queue.length > 0) {
       const entry = this.#queue.shift()!;
-      const outcome = await retryLoop(
+      const settled = await withRetry(
         entry.fn,
         this.#errorReporter,
         entry.context,
         {
+          // The backoff timer won't fire during unload, so the entry waits in
+          // the queue, where drainSync runs it.
           onBackoff: () => {
-            this.#inFlight = entry;
+            this.#queue.unshift(entry);
           },
           onResume: () => {
-            if (this.#inFlight !== entry) return false;
-            this.#inFlight = null;
+            if (this.#queue[0] !== entry) return false;
+            this.#queue.shift();
             return true;
           },
         },
       );
 
-      if (outcome === 'failed') {
+      if (!settled) {
         this.#queue.unshift(entry);
         break;
       }
@@ -233,10 +220,6 @@ export class WriteQueue {
    * Used during page unload where async operations cannot complete.
    */
   drainSync(): void {
-    if (this.#inFlight) {
-      this.#queue.unshift(this.#inFlight);
-      this.#inFlight = null;
-    }
     while (this.#queue.length > 0) {
       const entry = this.#queue.shift()!;
       callSyncOrWarn(entry.fn, entry.context, this.#errorReporter);

@@ -131,9 +131,7 @@ export async function buildXAPIClient(
   adapter: BaseAdapter,
   hooks?: CourseRuntime['xapi'],
 ): Promise<XAPIClient | null> {
-  const raw = config.xapi;
-  if (raw === undefined || raw === null) return null;
-  const entries: XAPIConfig[] = Array.isArray(raw) ? raw : [raw];
+  const entries = [config.xapi ?? []].flat();
   const profile = standardProfile(config.export?.standard);
   const publishers: XAPIPublisher[] = [];
   for (const entry of entries) {

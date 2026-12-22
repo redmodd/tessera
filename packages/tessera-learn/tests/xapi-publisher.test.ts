@@ -429,19 +429,6 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
-  it('on two consecutive 401s, marks auth dead', async () => {
-    mockFetch.mockResolvedValue(respond(401));
-    const resolver = vi.fn().mockResolvedValue('tok');
-    const pub = await initPublisher({ auth: resolver });
-    const r1 = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
-    expect(r1).toMatchObject({ ok: false, status: 401 });
-    // Subsequent send should fail-fast without hitting fetch.
-    mockFetch.mockClear();
-    const r2 = await pub.sendStatement({ verb: { id: 'http://verb/b' } });
-    expect(mockFetch).not.toHaveBeenCalled();
-    expect(r2.ok).toBe(false);
-  });
-
   it('dead-flag persists for the publisher lifetime — subsequent sends never hit fetch', async () => {
     // First send: two 401s mark dead. Anything after must short-circuit
     // before fetch is touched — the test asserts that explicitly.

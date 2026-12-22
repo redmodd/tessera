@@ -59,7 +59,6 @@ export interface XAPIPublisherOptions {
 interface UnsentEntry {
   statement: Statement;
   settle: (o: DestinationOutcome) => void;
-  taken: boolean;
 }
 
 interface SendOutcome {
@@ -449,7 +448,7 @@ export class XAPIPublisher {
       console.warn(
         `Tessera: xAPI publisher queue depth ${this.#queueDepth} (>= ${QUEUE_DEPTH_WARN}). ` +
           `Each pending statement is retained in the promise chain's closure until it drains; ` +
-          `consider rate-limiting authoring sends or batching before sendStatement.`,
+          `consider rate-limiting authoring sends.`,
       );
     }
     this.#queueDepth++;
@@ -462,7 +461,6 @@ export class XAPIPublisher {
     const entry: UnsentEntry = {
       statement,
       settle: resolveOutcome,
-      taken: false,
     };
     this.#unsent.push(entry);
     this.#queue = this.#queue.then(() =>
@@ -492,7 +490,6 @@ export class XAPIPublisher {
     const flushed = this.#unsent;
     this.#unsent = [];
     this.#closed = true;
-    for (const e of flushed) e.taken = true;
     return this.#sendClosing(body).then(async (outcome) => {
       if (!flushed.length || !isClientError(outcome.status)) {
         for (const e of flushed) this.#settle(e, outcome);
@@ -551,7 +548,7 @@ export class XAPIPublisher {
     entry: UnsentEntry,
     options?: SendStatementOptions,
   ): Promise<SendOutcome | null> {
-    const taken = () => entry.taken;
+    const taken = () => this.#closed;
     return this.#sendRetrying(JSON.stringify(entry.statement), {
       attempts: options?.retry === false ? 1 : RETRY_ATTEMPTS,
       stop: taken,
