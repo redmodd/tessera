@@ -10,7 +10,6 @@ import {
   XAPIStatementError,
 } from '../src/runtime/xapi/validation.js';
 import { XAPIClient } from '../src/runtime/xapi/client.js';
-import type { XAPIAgent } from '../src/runtime/xapi/types.js';
 import { flush, noDeadline, respond, useFakeTimers } from './helpers.js';
 
 const mockFetch = vi.fn();
@@ -104,7 +103,7 @@ describe('XAPIPublisher — construction', () => {
   it('normalizes endpoint trailing slash', async () => {
     mockFetch.mockResolvedValue(respond(204));
     const pub = await initPublisher({
-      endpoint: 'https://lrs.example.com/xapi' as any,
+      endpoint: 'https://lrs.example.com/xapi',
     });
     await pub.sendStatement({ verb: { id: 'http://verb/x' } });
     expect(mockFetch.mock.calls[0][0]).toBe(
@@ -125,7 +124,7 @@ describe('XAPIPublisher — buildStatement', () => {
     const pub = await initPublisher();
     const s = pub.buildStatement(
       { verb: { id: 'http://verb/a' } },
-      { id: 'fixed-id-123' },
+      'fixed-id-123',
     );
     expect(s.id).toBe('fixed-id-123');
   });
@@ -241,7 +240,7 @@ describe('XAPIPublisher — sendStatement validation', () => {
 
     const r = await pub.sendStatement({ verb: { id: 'http://verb/b' } });
 
-    expect(r.destinations[0].ok).toBe(true);
+    expect(r.ok).toBe(true);
     await expect(pub.drained()).resolves.toBeUndefined();
   });
   it('accepts score.scaled in [-1, 1]', async () => {
@@ -251,7 +250,7 @@ describe('XAPIPublisher — sendStatement validation', () => {
       verb: { id: 'http://verb/a' },
       result: { score: { scaled: -0.5 } },
     });
-    expect(r.destinations[0].ok).toBe(true);
+    expect(r.ok).toBe(true);
   });
 });
 
@@ -260,14 +259,14 @@ describe('XAPIPublisher — send + retry', () => {
     mockFetch.mockResolvedValue(respond(204));
     const pub = await initPublisher();
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
-    expect(r.destinations[0]).toMatchObject({ ok: true, status: 204 });
+    expect(r).toMatchObject({ ok: true, status: 204 });
   });
 
   it('treats 409 as success (idempotent replay)', async () => {
     mockFetch.mockResolvedValue(respond(409));
     const pub = await initPublisher();
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
-    expect(r.destinations[0]).toMatchObject({ ok: true, status: 409 });
+    expect(r).toMatchObject({ ok: true, status: 409 });
   });
 
   it('retries on 5xx and eventually succeeds', async () => {
@@ -278,7 +277,7 @@ describe('XAPIPublisher — send + retry', () => {
     const pub = await initPublisher();
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
     expect(mockFetch).toHaveBeenCalledTimes(3);
-    expect(r.destinations[0].ok).toBe(true);
+    expect(r.ok).toBe(true);
   });
 
   it('short-circuits on 4xx (no retry)', async () => {
@@ -286,7 +285,7 @@ describe('XAPIPublisher — send + retry', () => {
     const pub = await initPublisher();
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
     expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(r.destinations[0]).toMatchObject({ ok: false, status: 400 });
+    expect(r).toMatchObject({ ok: false, status: 400 });
   });
 
   it('surfaces the LRS response body in the error message on non-2xx', async () => {
@@ -302,26 +301,31 @@ describe('XAPIPublisher — send + retry', () => {
     );
     const pub = await initPublisher();
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
-    expect(r.destinations[0].ok).toBe(false);
-    expect(r.destinations[0].status).toBe(403);
-    expect(r.destinations[0].error?.message).toContain('Publisher Activity');
+    expect(r.ok).toBe(false);
+    expect(r.status).toBe(403);
+    expect(r.error?.message).toContain('Publisher Activity');
   });
 
   it('per-statement retry: false sends once and reports outcome', async () => {
     mockFetch.mockResolvedValue(respond(503));
     const pub = await initPublisher();
-    const r = await pub.sendStatement(
+    const r = await new XAPIClient([pub]).sendStatement(
       { verb: { id: 'http://verb/a' } },
       { retry: false },
     );
     expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(r.destinations[0]).toMatchObject({ ok: false, status: 503 });
+    expect(r.destinations[0]).toMatchObject({
+      ok: false,
+      status: 503,
+    });
   });
 
   it('returns the fully-formed statement with actor + timestamp filled', async () => {
     mockFetch.mockResolvedValue(respond(204));
     const pub = await initPublisher();
-    const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
+    const r = await new XAPIClient([pub]).sendStatement({
+      verb: { id: 'http://verb/a' },
+    });
     expect(r.statement.actor).toEqual({
       mbox: 'mailto:test@example.com',
       objectType: 'Agent',
@@ -383,7 +387,7 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
     expect(mockFetch).toHaveBeenCalledTimes(2);
     expect(resolver).toHaveBeenCalledTimes(2);
-    expect(r.destinations[0].ok).toBe(true);
+    expect(r.ok).toBe(true);
   });
 
   it('surfaces the LRS response body when the retry after a 401 fails', async () => {
@@ -392,8 +396,8 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
       .mockResolvedValue(respond(403, 'Forbidden for this agent'));
     const pub = await initPublisher({ auth: vi.fn().mockResolvedValue('tok') });
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
-    expect(r.destinations[0]).toMatchObject({ ok: false, status: 403 });
-    expect(r.destinations[0].error?.message).toBe(
+    expect(r).toMatchObject({ ok: false, status: 403 });
+    expect(r.error?.message).toBe(
       'LRS responded 403: Forbidden for this agent',
     );
   });
@@ -407,7 +411,7 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
     const pub = await initPublisher({ auth: vi.fn().mockResolvedValue('tok') });
     const sent = pub.sendStatement({ verb: { id: 'http://verb/a' } });
     await vi.advanceTimersByTimeAsync(600_000);
-    await expect(sent).resolves.toMatchObject({ destinations: [{ ok: true }] });
+    await expect(sent).resolves.toMatchObject({ ok: true });
     expect(mockFetch).toHaveBeenCalledTimes(3);
   });
 
@@ -419,22 +423,9 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
       .mockRejectedValue(new Error('token endpoint down'));
     const pub = await initPublisher({ auth: resolver });
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
-    expect(r.destinations[0]).toMatchObject({ ok: false, status: 401 });
-    expect(r.destinations[0].error?.message).toMatch(/token endpoint down/);
+    expect(r).toMatchObject({ ok: false, status: 401 });
+    expect(r.error?.message).toMatch(/token endpoint down/);
     expect(mockFetch).toHaveBeenCalledTimes(1);
-  });
-
-  it('on two consecutive 401s, marks auth dead', async () => {
-    mockFetch.mockResolvedValue(respond(401));
-    const resolver = vi.fn().mockResolvedValue('tok');
-    const pub = await initPublisher({ auth: resolver });
-    const r1 = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
-    expect(r1.destinations[0]).toMatchObject({ ok: false, status: 401 });
-    // Subsequent send should fail-fast without hitting fetch.
-    mockFetch.mockClear();
-    const r2 = await pub.sendStatement({ verb: { id: 'http://verb/b' } });
-    expect(mockFetch).not.toHaveBeenCalled();
-    expect(r2.destinations[0].ok).toBe(false);
   });
 
   it('dead-flag persists for the publisher lifetime — subsequent sends never hit fetch', async () => {
@@ -445,7 +436,7 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
     const pub = await initPublisher({ auth: resolver });
     const r1 = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
     expect(mockFetch).toHaveBeenCalledTimes(2); // initial + one re-resolve attempt
-    expect(r1.destinations[0]).toMatchObject({ ok: false, status: 401 });
+    expect(r1).toMatchObject({ ok: false, status: 401 });
 
     // Pretend the LRS would accept us now — the publisher must not
     // discover that, because the dead-flag short-circuits before fetch.
@@ -454,13 +445,13 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
 
     const r2 = await pub.sendStatement({ verb: { id: 'http://verb/b' } });
     expect(mockFetch).not.toHaveBeenCalled();
-    expect(r2.destinations[0].ok).toBe(false);
-    expect(r2.destinations[0].error?.message).toMatch(/twice in a row/);
-    expect(r2.destinations[0].error?.message).toMatch(/Reload the runtime/);
+    expect(r2.ok).toBe(false);
+    expect(r2.error?.message).toMatch(/twice in a row/);
+    expect(r2.error?.message).toMatch(/Reload the runtime/);
 
     const r3 = await pub.sendStatement({ verb: { id: 'http://verb/c' } });
     expect(mockFetch).not.toHaveBeenCalled();
-    expect(r3.destinations[0].ok).toBe(false);
+    expect(r3.ok).toBe(false);
   });
 
   it('rejects if the auth resolver throws', async () => {
@@ -468,8 +459,8 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
     const resolver = vi.fn().mockRejectedValue(new Error('network'));
     const pub = await initPublisher({ auth: resolver });
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
-    expect(r.destinations[0].ok).toBe(false);
-    expect(r.destinations[0].error?.message).toMatch(/auth resolver/);
+    expect(r.ok).toBe(false);
+    expect(r.error?.message).toMatch(/auth resolver/);
   });
 
   it.each([
@@ -480,7 +471,7 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
     'rejects without a request if the auth resolver returns %j',
     async (credential, message) => {
       const pub = await initPublisher({ auth: async () => credential as any });
-      const r = await pub.sendStatement(
+      const r = await new XAPIClient([pub]).sendStatement(
         { verb: { id: 'http://verb/a' } },
         { retry: false },
       );
@@ -676,13 +667,27 @@ describe('XAPIPublisher — chainTask + markUnloading', () => {
       'http://verb/final',
     ]);
     await expect(final).resolves.toMatchObject({ ok: true });
-    await expect(inflight).resolves.toMatchObject({
-      destinations: [{ ok: true }],
-    });
-    await expect(queued).resolves.toMatchObject({
-      destinations: [{ ok: true }],
-    });
+    await expect(inflight).resolves.toMatchObject({ ok: true });
+    await expect(queued).resolves.toMatchObject({ ok: true });
     expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('sendFinal settles an in-flight statement with the outcome of its batch', async () => {
+    const inFlight = Promise.withResolvers<Response>();
+    const batch = Promise.withResolvers<Response>();
+    mockFetch
+      .mockReturnValueOnce(inFlight.promise)
+      .mockReturnValueOnce(batch.promise);
+    const pub = await initPublisher();
+    const sent = pub.sendStatement({ verb: { id: 'http://verb/in-flight' } });
+    await flush();
+
+    void pub.sendFinal({ verb: { id: 'http://verb/final' } });
+    inFlight.resolve(respond(400));
+    await flush();
+    batch.resolve(respond(204));
+
+    await expect(sent).resolves.toMatchObject({ ok: true, status: 204 });
   });
 
   it('sendFinal takes a statement waiting to retry into its batch', async () => {
@@ -702,9 +707,7 @@ describe('XAPIPublisher — chainTask + markUnloading', () => {
       'http://verb/retry',
       'http://verb/final',
     ]);
-    await expect(retrying).resolves.toMatchObject({
-      destinations: [{ ok: true }],
-    });
+    await expect(retrying).resolves.toMatchObject({ ok: true });
   });
 
   it('sendFinal with nothing queued posts a single statement', async () => {
@@ -764,10 +767,8 @@ describe('XAPIPublisher — chainTask + markUnloading', () => {
       ['http://verb/bad'],
       ['http://verb/final'],
     ]);
-    await expect(good).resolves.toMatchObject({ destinations: [{ ok: true }] });
-    await expect(bad).resolves.toMatchObject({
-      destinations: [{ ok: false, status: 400 }],
-    });
+    await expect(good).resolves.toMatchObject({ ok: true });
+    await expect(bad).resolves.toMatchObject({ ok: false, status: 400 });
   });
 
   it('sendFinal resends each statement, then the final one alone, when a batch carrying an earlier statement gets a 409', async () => {
@@ -797,31 +798,19 @@ describe('XAPIPublisher — chainTask + markUnloading', () => {
       ['http://verb/retry'],
       ['http://verb/final'],
     ]);
-    await expect(retrying).resolves.toMatchObject({
-      destinations: [{ ok: true, status: 409 }],
-    });
+    await expect(retrying).resolves.toMatchObject({ ok: true, status: 409 });
   });
 });
 
 describe('XAPIClient — fan-out', () => {
-  function makePub(
-    endpoint: string,
-    actor: XAPIAgent = { mbox: 'mailto:a@b.c' },
-  ) {
-    return new XAPIPublisher({
-      endpoint,
-      auth: 'tok',
-      actor,
-      activityId: 'https://example.com/c',
-    });
-  }
-
   it('fans out one statement to every destination with a shared id', async () => {
     mockFetch.mockResolvedValue(respond(204));
-    const p1 = makePub('https://lrs1.example.com/xapi/');
-    const p2 = makePub('https://lrs2.example.com/xapi/');
-    await p1.init();
-    await p2.init();
+    const p1 = await initPublisher({
+      endpoint: 'https://lrs1.example.com/xapi/',
+    });
+    const p2 = await initPublisher({
+      endpoint: 'https://lrs2.example.com/xapi/',
+    });
     const client = new XAPIClient([p1, p2]);
     const r = await client.sendStatement({ verb: { id: 'http://verb/a' } });
     expect(r.destinations).toHaveLength(2);
@@ -840,10 +829,12 @@ describe('XAPIClient — fan-out', () => {
       if (String(url).startsWith('https://lrs1.')) return respond(503);
       return respond(204);
     });
-    const p1 = makePub('https://lrs1.example.com/xapi/');
-    const p2 = makePub('https://lrs2.example.com/xapi/');
-    await p1.init();
-    await p2.init();
+    const p1 = await initPublisher({
+      endpoint: 'https://lrs1.example.com/xapi/',
+    });
+    const p2 = await initPublisher({
+      endpoint: 'https://lrs2.example.com/xapi/',
+    });
     const client = new XAPIClient([p1, p2]);
     const r = await client.sendStatement(
       { verb: { id: 'http://verb/a' } },
@@ -856,22 +847,16 @@ describe('XAPIClient — fan-out', () => {
   });
 
   it("returns the first publisher's actor / activityId / sessionId", async () => {
-    const p1 = new XAPIPublisher({
-      endpoint: 'https://lrs1.example.com/xapi/',
-      auth: 't',
+    const p1 = await initPublisher({
       actor: { mbox: 'mailto:primary@e.c' },
       activityId: 'https://example.com/primary',
       sessionId: 'sess-primary',
     });
-    const p2 = new XAPIPublisher({
-      endpoint: 'https://lrs2.example.com/xapi/',
-      auth: 't',
+    const p2 = await initPublisher({
       actor: { mbox: 'mailto:secondary@e.c' },
       activityId: 'https://example.com/secondary',
       sessionId: 'sess-secondary',
     });
-    await p1.init();
-    await p2.init();
     const client = new XAPIClient([p1, p2]);
     expect(client.getActor()).toEqual({ mbox: 'mailto:primary@e.c' });
     expect(client.getActivityId()).toBe('https://example.com/primary');
@@ -879,8 +864,9 @@ describe('XAPIClient — fan-out', () => {
   });
 
   it('rejects validation failures synchronously before any HTTP traffic', async () => {
-    const p1 = makePub('https://lrs1.example.com/xapi/');
-    await p1.init();
+    const p1 = await initPublisher({
+      endpoint: 'https://lrs1.example.com/xapi/',
+    });
     const client = new XAPIClient([p1]);
     await expect(client.sendStatement({ verb: { id: '' } })).rejects.toThrow(
       XAPIStatementError,
@@ -889,10 +875,12 @@ describe('XAPIClient — fan-out', () => {
   });
 
   it('flush waits for queued sends on every destination', async () => {
-    const launchPub = makePub('https://cmi5.example.com/xapi/');
-    const independentPub = makePub('https://analytics.example.com/xapi/');
-    await launchPub.init();
-    await independentPub.init();
+    const launchPub = await initPublisher({
+      endpoint: 'https://cmi5.example.com/xapi/',
+    });
+    const independentPub = await initPublisher({
+      endpoint: 'https://analytics.example.com/xapi/',
+    });
     const client = new XAPIClient([launchPub, independentPub]);
     const launchSending = Promise.withResolvers<Response>();
     const analyticsSending = Promise.withResolvers<Response>();
@@ -915,8 +903,9 @@ describe('XAPIClient — fan-out', () => {
   });
 
   it('flush gives up on a stalled destination at the deadline', async () => {
-    const pub = makePub('https://analytics.example.com/xapi/');
-    await pub.init();
+    const pub = await initPublisher({
+      endpoint: 'https://analytics.example.com/xapi/',
+    });
     const client = new XAPIClient([pub]);
     mockFetch.mockReturnValue(new Promise(() => {}));
     void client.sendStatement({ verb: { id: 'http://verb/closing' } });
@@ -926,16 +915,12 @@ describe('XAPIClient — fan-out', () => {
 
   it('after the shared launch publisher sends Terminated, drops author sends to it but still sends to independent destinations', async () => {
     mockFetch.mockResolvedValue(respond(204));
-    const launchPub = new XAPIPublisher({
+    const launchPub = await initPublisher({
       endpoint: 'https://cmi5.example.com/xapi/',
-      auth: 'tok',
-      actor: { mbox: 'mailto:a@b.c' },
-      activityId: 'https://example.com/c',
-      cmi5Mode: true,
     });
-    const independentPub = makePub('https://analytics.example.com/xapi/');
-    await launchPub.init();
-    await independentPub.init();
+    const independentPub = await initPublisher({
+      endpoint: 'https://analytics.example.com/xapi/',
+    });
     const client = new XAPIClient([launchPub, independentPub]);
     client.markUnloading();
     await launchPub.sendFinal({ verb: { id: 'http://verb/terminated' } });
@@ -971,8 +956,7 @@ describe('useXAPI registry', () => {
   it('returns the registered client', async () => {
     const { useXAPI, registerXAPIClient } =
       await import('../src/runtime/xapi/registry.js');
-    const p = new XAPIPublisher(basicOpts());
-    await p.init();
+    const p = await initPublisher();
     const client = new XAPIClient([p]);
     registerXAPIClient(client);
     expect(useXAPI()).toBe(client);

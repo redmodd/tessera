@@ -6,20 +6,34 @@ import {
 } from '../src/runtime/adapters/retry.js';
 import { flush, useFakeTimers } from './helpers.js';
 
+const reporter = (code: () => unknown = () => '') => ({
+  code,
+  message: () => '',
+  diagnostic: () => '',
+});
+const write =
+  <T>(calls: T[], name: T) =>
+  () => {
+    calls.push(name);
+    return 'true';
+  };
+const retry = (fn: () => unknown, errorReporter = reporter()) =>
+  withRetry(fn, errorReporter, 'Initialize');
+
 describe('withRetry', () => {
   it('returns true on first success', async () => {
     const fn = vi.fn().mockReturnValue('true');
-    const result = await withRetry(fn);
+    const result = await retry(fn);
     expect(result).toBe(true);
     expect(fn).toHaveBeenCalledTimes(1);
   });
 
   it('returns true for any truthy non-"false" result', async () => {
-    expect(await withRetry(() => 'true')).toBe(true);
-    expect(await withRetry(() => 1)).toBe(true);
-    expect(await withRetry(() => 'ok')).toBe(true);
-    expect(await withRetry(() => undefined)).toBe(true);
-    expect(await withRetry(() => null)).toBe(true);
+    expect(await retry(() => 'true')).toBe(true);
+    expect(await retry(() => 1)).toBe(true);
+    expect(await retry(() => 'ok')).toBe(true);
+    expect(await retry(() => undefined)).toBe(true);
+    expect(await retry(() => null)).toBe(true);
   });
 
   it('retries on false return value', async () => {
@@ -28,14 +42,14 @@ describe('withRetry', () => {
       .mockReturnValueOnce(false)
       .mockReturnValueOnce(false)
       .mockReturnValueOnce('true');
-    const result = await withRetry(fn);
+    const result = await retry(fn);
     expect(result).toBe(true);
     expect(fn).toHaveBeenCalledTimes(3);
   });
 
   it('retries on "false" string return value', async () => {
     const fn = vi.fn().mockReturnValueOnce('false').mockReturnValueOnce('true');
-    const result = await withRetry(fn);
+    const result = await retry(fn);
     expect(result).toBe(true);
     expect(fn).toHaveBeenCalledTimes(2);
   });
@@ -47,17 +61,17 @@ describe('withRetry', () => {
         throw new Error('fail');
       })
       .mockReturnValueOnce('true');
-    const result = await withRetry(fn);
+    const result = await retry(fn);
     expect(result).toBe(true);
     expect(fn).toHaveBeenCalledTimes(2);
   });
 
   it('retries even when the LMS reports a data-model error code', async () => {
     const fn = vi.fn().mockReturnValueOnce('false').mockReturnValueOnce('true');
-    const result = await withRetry(fn, {
-      code: () => '301',
-      message: () => '',
-    });
+    const result = await retry(
+      fn,
+      reporter(() => '301'),
+    );
     expect(result).toBe(true);
     expect(fn).toHaveBeenCalledTimes(2);
   });
@@ -65,7 +79,7 @@ describe('withRetry', () => {
   it('returns false after all retries exhausted', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const fn = vi.fn().mockReturnValue(false);
-    const result = await withRetry(fn);
+    const result = await retry(fn);
     expect(result).toBe(false);
     expect(fn).toHaveBeenCalledTimes(3);
     expect(warnSpy).toHaveBeenCalledWith(
@@ -75,27 +89,26 @@ describe('withRetry', () => {
 });
 
 describe('callSyncOrWarn', () => {
-  it('returns true on success', () => {
-    expect(callSyncOrWarn(() => 'true', 'Commit')).toBe(true);
+  it.each([
+    ['true', 0],
+    [false, 1],
+    ['false', 1],
+  ])('returning %j warns %i times', (result, times) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    callSyncOrWarn(() => result, 'Commit', reporter());
+    expect(warn).toHaveBeenCalledTimes(times);
   });
 
-  it('returns false on false return', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(callSyncOrWarn(() => false, 'Commit')).toBe(false);
-  });
-
-  it('returns false on "false" string', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(callSyncOrWarn(() => 'false', 'Commit')).toBe(false);
-  });
-
-  it('returns false on thrown error', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(
-      callSyncOrWarn(() => {
+  it('warns instead of throwing', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    callSyncOrWarn(
+      () => {
         throw new Error('fail');
-      }, 'Commit'),
-    ).toBe(false);
+      },
+      'Commit',
+      reporter(),
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -108,20 +121,11 @@ describe('WriteQueue', () => {
 
   it('flushes operations sequentially', async () => {
     const order: number[] = [];
-    const queue = new WriteQueue();
+    const queue = new WriteQueue(reporter());
 
-    queue.enqueue(() => {
-      order.push(1);
-      return 'true';
-    });
-    queue.enqueue(() => {
-      order.push(2);
-      return 'true';
-    });
-    queue.enqueue(() => {
-      order.push(3);
-      return 'true';
-    });
+    queue.enqueue(write(order, 1), 'cmi.location');
+    queue.enqueue(write(order, 2), 'cmi.location');
+    queue.enqueue(write(order, 3), 'cmi.location');
 
     await flush();
     expect(order).toEqual([1, 2, 3]);
@@ -135,13 +139,9 @@ describe('WriteQueue', () => {
       const calls: string[] = [];
       let code: unknown = '0';
 
-      const queue = new WriteQueue();
-      queue.errorReporter = { code: () => code, message: () => '' };
+      const queue = new WriteQueue(reporter(() => code));
 
-      queue.enqueue(() => {
-        calls.push('a');
-        return 'true';
-      });
+      queue.enqueue(write(calls, 'a'), 'cmi.location');
       queue.enqueue(() => {
         calls.push('b');
         code = rejected;
@@ -151,7 +151,7 @@ describe('WriteQueue', () => {
         calls.push('c');
         code = '0';
         return 'true';
-      });
+      }, 'cmi.location');
 
       await flush();
 
@@ -176,17 +176,13 @@ describe('WriteQueue', () => {
       const calls: string[] = [];
       let failing = true;
 
-      const queue = new WriteQueue();
-      queue.errorReporter = { code: () => code, message: () => '' };
+      const queue = new WriteQueue(reporter(() => code));
 
       queue.enqueue(() => {
         calls.push('b');
         return failing ? 'false' : 'true';
-      });
-      queue.enqueue(() => {
-        calls.push('c');
-        return 'true';
-      });
+      }, 'cmi.location');
+      queue.enqueue(write(calls, 'c'), 'cmi.location');
 
       await vi.runAllTimersAsync();
 
@@ -194,10 +190,7 @@ describe('WriteQueue', () => {
 
       failing = false;
       calls.length = 0;
-      queue.enqueue(() => {
-        calls.push('d');
-        return 'true';
-      });
+      queue.enqueue(write(calls, 'd'), 'cmi.location');
 
       await vi.runAllTimersAsync();
 
@@ -208,17 +201,11 @@ describe('WriteQueue', () => {
 
   it('drainSync executes all pending operations synchronously', () => {
     const calls: number[] = [];
-    const queue = new WriteQueue();
+    const queue = new WriteQueue(reporter());
 
     // Add items without letting async flush run
-    queue.enqueue(() => {
-      calls.push(1);
-      return 'true';
-    });
-    queue.enqueue(() => {
-      calls.push(2);
-      return 'true';
-    });
+    queue.enqueue(write(calls, 1), 'cmi.location');
+    queue.enqueue(write(calls, 2), 'cmi.location');
 
     // Drain synchronously (simulates page unload)
     queue.drainSync();
@@ -229,16 +216,13 @@ describe('WriteQueue', () => {
 
   it('drainSync continues past failures', () => {
     const calls: string[] = [];
-    const queue = new WriteQueue();
+    const queue = new WriteQueue(reporter());
 
     queue.enqueue(() => {
       calls.push('a');
       return false; // fails — async flush is now mid-backoff
-    });
-    queue.enqueue(() => {
-      calls.push('b');
-      return 'true';
-    });
+    }, 'cmi.location');
+    queue.enqueue(write(calls, 'b'), 'cmi.location');
 
     queue.drainSync();
 
@@ -250,8 +234,7 @@ describe('WriteQueue', () => {
 
   it('drainSync warns with the LMS error for each write that fails at unload', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const queue = new WriteQueue();
-    queue.errorReporter = { code: () => '101', message: () => '' };
+    const queue = new WriteQueue(reporter(() => '101'));
 
     queue.enqueue(() => 'false', 'cmi.location');
     queue.enqueue(() => 'false', 'cmi.exit');
@@ -264,28 +247,19 @@ describe('WriteQueue', () => {
     }
   });
 
-  it('drainSync re-runs the in-flight entry caught mid-backoff', async () => {
+  it('does not run a drained entry again when a write follows the drain', async () => {
+    useFakeTimers();
     const calls: string[] = [];
-    const queue = new WriteQueue();
+    const queue = new WriteQueue(reporter());
 
-    let firstAttempt = true;
     queue.enqueue(() => {
       calls.push('a');
-      if (firstAttempt) {
-        firstAttempt = false;
-        return false; // fail first attempt — async flush sleeps 100ms
-      }
-      return 'true';
-    });
-
-    // Let the first attempt run and the queue settle into backoff.
-    await flush();
-    expect(calls).toEqual(['a']);
-
+      return calls.length > 1;
+    }, 'cmi.location');
     queue.drainSync();
-    // drainSync sees the entry is in-flight (mid-backoff) and retries it
-    // synchronously. This time it succeeds.
-    expect(calls).toEqual(['a', 'a']);
-    expectEmpty(queue, calls);
+    queue.enqueue(write(calls, 'b'), 'cmi.location');
+
+    await vi.runAllTimersAsync();
+    expect(calls).toEqual(['a', 'a', 'b']);
   });
 });

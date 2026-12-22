@@ -32,7 +32,7 @@ function recordedResponse(
       timestampField: 'timestamp',
       timestamp: () => '',
       typeValue: (type) => type,
-      resultLabels: { correct: 'correct', incorrect: 'incorrect' },
+      incorrectLabel: 'incorrect',
     },
     format,
   );
@@ -541,19 +541,6 @@ describe('performance steps', () => {
         SCORM12_INTERACTION_FORMAT,
       ).kept,
     ).toEqual(['s.a[:]b']);
-  });
-
-  it('leaves out a correct step range before checking its other steps', () => {
-    const fmt = { ...SCORM2004_INTERACTION_FORMAT, supportsRange: false };
-    const i: Interaction = {
-      type: 'performance',
-      response: [['s', 3]],
-      correct: [
-        ['s', '1[:]5'],
-        ['t', 'a[,]b'],
-      ],
-    };
-    expect(fitPatterns(i, fmt)).toEqual({ kept: null, warnings: [] });
   });
 });
 

@@ -243,8 +243,7 @@ export function parsePageConfigFromSource(
   content: string,
 ): PageConfigParseResult {
   const literal = pageConfigLiteral(content);
-  if (literal.kind === 'none') return { kind: 'none' };
-  if (literal.kind === 'invalid') return { kind: 'invalid' };
+  if (literal.kind !== 'literal') return literal;
 
   try {
     return { kind: 'ok', value: JSON5.parse(literal.text) };
@@ -496,21 +495,14 @@ export function generateManifest(
 }
 
 /**
- * Order .svelte files: listed in `pages` array first (in order), then unlisted appended alphabetically.
+ * Order .svelte files: listed in `pages` array first (in order), then unlisted in their given order.
  */
 export function orderPageFiles(
   allFiles: string[],
-  pagesArray?: string[],
+  pagesArray: string[] = [],
 ): string[] {
-  if (!pagesArray || pagesArray.length === 0) {
-    return allFiles;
-  }
-
-  const listed = new Set(pagesArray.map(ensureSvelteSuffix));
-  const unlisted = allFiles.filter((f) => !listed.has(f)).sort();
-
-  // Only include listed files that actually exist
-  const validListed = [...listed].filter((f) => allFiles.includes(f));
-
-  return [...validListed, ...unlisted];
+  const listed = pagesArray
+    .map(ensureSvelteSuffix)
+    .filter((f) => allFiles.includes(f));
+  return [...new Set([...listed, ...allFiles])];
 }

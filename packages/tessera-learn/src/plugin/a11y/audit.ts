@@ -14,11 +14,6 @@ import { a11ySettingsFrom, type A11ySettings } from '../validation/a11y.js';
 import { errorMessage } from '../../runtime/errors.js';
 import type { Manifest } from '../../runtime/types.js';
 
-export interface AuditOptions {
-  /** Minimum violation impact that fails the run (CI gate). Default 'serious'. */
-  threshold?: ImpactLevel;
-}
-
 export const IMPACT_LEVELS = [
   'minor',
   'moderate',
@@ -387,10 +382,8 @@ async function loadDeps() {
 export async function runAudit(
   projectRoot: string,
   workspaceRoot: string,
-  options: AuditOptions = {},
+  { threshold = 'serious' }: { threshold?: ImpactLevel } = {},
 ): Promise<number> {
-  const threshold: ImpactLevel = options.threshold ?? 'serious';
-
   const deps = await loadDeps();
   if (!deps) {
     console.error(

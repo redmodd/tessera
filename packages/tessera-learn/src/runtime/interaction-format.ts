@@ -19,17 +19,13 @@ import {
 export interface InteractionFormat {
   itemDelim: string;
   pairDelim: string;
-  rangeDelim: string;
   /**
-   * SCORM 2004 writes a `numeric` or `performance` step range as `min[:]max`;
-   * SCORM 1.2 has no range syntax, so it leaves a correct range out.
+   * SCORM 2004 writes a `numeric` or `performance` step range as `min[:]max`,
+   * a case-sensitive fill-in with a `{case_matters=true}` prefix and an
+   * unnamed step as `[.]answer`. SCORM 1.2 has none of these, so it leaves a
+   * correct range out and names the step `_`.
    */
-  supportsRange: boolean;
-  /**
-   * SCORM 2004 4E RTE §4.2.7 allows fill-in patterns to carry a
-   * `{case_matters=true}` prefix; SCORM 1.2 has no such syntax.
-   */
-  supportsCasePrefix: boolean;
+  bracketSyntax: boolean;
   /**
    * How a choice, sequencing or matching option records. SCORM 1.2 takes one
    * character per id, so `index` records its position. SCORM 2004 has no
@@ -55,8 +51,6 @@ export interface InteractionFormat {
    * part at 250 characters.
    */
   maxPartLength: number;
-  /** SCORM 2004 keeps an unnamed step as `[.]answer`; SCORM 1.2 names it `_`. */
-  namelessSteps: boolean;
   /**
    * What the LMS rejects in a value's encoded items, by type. SCORM 1.2 has
    * none; its option ids are checked while encoding.
@@ -160,15 +154,12 @@ const XAPI_RULES: ValueRules = {
 export const SCORM12_INTERACTION_FORMAT: InteractionFormat = {
   itemDelim: ',',
   pairDelim: '.',
-  rangeDelim: ':',
-  supportsRange: false,
-  supportsCasePrefix: false,
+  bracketSyntax: false,
   optionEncoding: 'index',
   fillInLimit: 10,
   longFillInLimit: 10,
   maxValueLength: () => 255,
   maxPartLength: Infinity,
-  namelessSteps: false,
   formatBoolean: (v) => (v ? 't' : 'f'),
   identifier: scormId,
   responseId: scormId,
@@ -182,16 +173,13 @@ export const SCORM12_INTERACTION_FORMAT: InteractionFormat = {
 export const SCORM2004_INTERACTION_FORMAT: InteractionFormat = {
   itemDelim: '[,]',
   pairDelim: '[.]',
-  rangeDelim: '[:]',
-  supportsRange: true,
-  supportsCasePrefix: true,
+  bracketSyntax: true,
   optionEncoding: 'text',
   fillInLimit: 10,
   longFillInLimit: 1,
   maxValueLength: (type) =>
     type === 'long-fill-in' || type === 'other' ? 4000 : Infinity,
   maxPartLength: 250,
-  namelessSteps: true,
   rules: SCORM2004_RULES,
   formatBoolean: (v) => (v ? 'true' : 'false'),
   identifier: scorm2004Id,
@@ -348,13 +336,9 @@ function positionText(
   fmt: InteractionFormat,
 ): string | undefined {
   if (fmt.optionEncoding !== 'text' || !Array.isArray(options)) return;
-  const idx = options.findIndex((option) => optionId(option) === value);
-  if (
-    idx < 0 ||
-    options.some((option, k) => k > idx && optionId(option) === value)
-  ) {
-    return;
-  }
+  const ids = options.map(optionId);
+  const idx = ids.indexOf(value);
+  if (idx < 0 || ids.lastIndexOf(value) !== idx) return;
   const text = optionText(options[idx]);
   if (!text) return;
   const plain = latin(text);
@@ -399,7 +383,7 @@ function encodePair(
 }
 
 function stepName(step: string, fmt: InteractionFormat): string {
-  return step === '' && fmt.namelessSteps ? '' : fmt.responseId(step);
+  return step === '' && fmt.bracketSyntax ? '' : fmt.responseId(step);
 }
 
 function stepAnswer(
@@ -474,7 +458,7 @@ function correctItems(
   if (i.correct === undefined) return null;
   if (
     i.type === 'performance' &&
-    !fmt.supportsRange &&
+    !fmt.bracketSyntax &&
     i.correct.some(([, a]) => stepRange(a))
   ) {
     return null;
@@ -482,24 +466,21 @@ function correctItems(
   if (isList(i)) return [encodeItems(i, 'correct', fmt)];
   switch (i.type) {
     case 'true-false':
-      return [[fmt.formatBoolean(i.correct as boolean)]];
+      return [[fmt.formatBoolean(i.correct)]];
     case 'fill-in':
-    case 'long-fill-in': {
-      const answers = i.correct as string[];
-      return i.type === 'fill-in'
-        ? answers.map((a) => a.split(fmt.itemDelim))
-        : answers.map((a) => [a]);
-    }
+      return i.correct.map((a) => a.split(fmt.itemDelim));
+    case 'long-fill-in':
+      return i.correct.map((a) => [a]);
     case 'numeric': {
       const { min, max } = i.correct;
       if (min !== undefined && min === max) return [[String(min)]];
-      if (!fmt.supportsRange) return null;
-      return [[`${min ?? ''}${fmt.rangeDelim}${max ?? ''}`]];
+      if (!fmt.bracketSyntax) return null;
+      return [[`${min ?? ''}[:]${max ?? ''}`]];
     }
     case 'likert':
-      return [[fmt.responseId(i.correct as string)]];
+      return [[fmt.responseId(i.correct)]];
     case 'other':
-      return [[i.correct as string]];
+      return [[i.correct]];
   }
 }
 
@@ -508,7 +489,7 @@ function correctItems(
  * apply to the answer alone.
  */
 function casePrefix(i: Interaction, fmt: InteractionFormat): string {
-  return fmt.supportsCasePrefix &&
+  return fmt.bracketSyntax &&
     (i.type === 'fill-in' || i.type === 'long-fill-in') &&
     i.caseMatters
     ? CASE_PREFIX
@@ -610,7 +591,7 @@ export interface ScormInteractionFields {
   timestampField: 'time' | 'timestamp';
   timestamp(): string;
   typeValue(type: Interaction['type']): string;
-  resultLabels: { correct: string; incorrect: string };
+  incorrectLabel: string;
 }
 
 /**
@@ -713,7 +694,7 @@ export function fitPatterns(
       ],
     };
   }
-  if (fmt.supportsRange && reversedRange(i)) {
+  if (fmt.bracketSyntax && reversedRange(i)) {
     return {
       kept: null,
       warnings: [
@@ -1029,10 +1010,7 @@ export function buildScormInteractionFields(
   });
   if (response !== null) fields.push([dialect.responseField, response]);
   if (correct !== null) {
-    fields.push([
-      'result',
-      correct ? dialect.resultLabels.correct : dialect.resultLabels.incorrect,
-    ]);
+    fields.push(['result', correct ? 'correct' : dialect.incorrectLabel]);
   }
   fields.push([dialect.timestampField, dialect.timestamp()]);
   return { id: format.identifier(questionId), fields };

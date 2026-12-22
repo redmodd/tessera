@@ -5,7 +5,6 @@ import type {
   SendStatementOptions,
   XAPIContext,
   XAPIObject,
-  SendStatementResult,
   DestinationOutcome,
 } from './types.js';
 import { uuidv4 } from './uuid.js';
@@ -53,21 +52,16 @@ export interface XAPIPublisherOptions {
   cmi5Mode?: boolean;
   /** cmi5 §10.2.1: the LMS `contextTemplate` every statement's context starts from. */
   contextTemplate?: XAPIContext;
-  /** When set, every send method rejects with the returned Error without hitting the network. */
+  /** When set, `enqueueBuilt` rejects with the returned Error without hitting the network. */
   unavailableReason?: () => Error;
 }
 
 interface UnsentEntry {
-  body: Statement | Statement[];
-  settle: (o: DestinationOutcome) => void;
-  taken: boolean;
+  statement: Statement;
+  settle: (o: SendOutcome) => void;
 }
 
-interface SendOutcome {
-  ok: boolean;
-  status?: number;
-  error?: Error;
-}
+export type SendOutcome = Omit<DestinationOutcome, 'endpoint'>;
 
 /**
  * Soft cap on the number of in-flight statements queued behind the head of
@@ -96,11 +90,11 @@ const fitsKeepalive = (bytes: number): boolean =>
  * Runs `fn` with `bytes` counted against the keepalive quota when they fit
  * beside the keepalive requests in flight, so its sends leave them room.
  */
-function withKeepaliveHeld(bytes: number, fn: () => void): void {
+function withKeepaliveHeld<T>(bytes: number, fn: () => T): T {
   const held = fitsKeepalive(bytes) ? bytes : 0;
   keepaliveBytesInFlight += held;
   try {
-    fn();
+    return fn();
   } finally {
     keepaliveBytesInFlight -= held;
   }
@@ -224,7 +218,7 @@ function outcomeOf(resp: Response): SendOutcome | Promise<SendOutcome> {
  * more, fanned out) via the runtime registry.
  */
 export class XAPIPublisher {
-  readonly #endpoint: string;
+  readonly endpoint: string;
   readonly #statementsUrl: string;
   readonly #activityId: string;
   readonly #activityDefinition: Record<string, unknown> | undefined;
@@ -233,7 +227,6 @@ export class XAPIPublisher {
   readonly #cmi5Mode: boolean;
   readonly #contextTemplate: XAPIContext | null;
 
-  // When set, every send method short-circuits with a rejected promise.
   readonly #unavailableReason: (() => Error) | null;
 
   // Auth — string or resolver. Cached after first resolution.
@@ -255,7 +248,6 @@ export class XAPIPublisher {
   // Sequential send chain — chains promises so statements arrive at the
   // LRS in the order they were enqueued.
   #queue: Promise<void> = Promise.resolve();
-  #queueDepth = 0;
   #queueWarned = false;
   #unloading = false;
   #unsent: UnsentEntry[] = [];
@@ -270,8 +262,8 @@ export class XAPIPublisher {
     if (!opts.activityId) {
       throw new XAPIConfigError('XAPIPublisher: activityId is required');
     }
-    this.#endpoint = opts.endpoint.replace(/\/?$/, '/');
-    this.#statementsUrl = `${this.#endpoint}statements`;
+    this.endpoint = opts.endpoint.replace(/\/?$/, '/');
+    this.#statementsUrl = `${this.endpoint}statements`;
     this.#activityId = opts.activityId;
     this.#activityDefinition = opts.activityDefinition;
     this.#registration = opts.registration;
@@ -349,11 +341,11 @@ export class XAPIPublisher {
    * `context` keys are preserved and publisher-supplied values fill gaps,
    * except that a cmi5 `contextTemplate`'s values win over the caller's.
    *
-   * `opts.id` lets a fan-out wrapper share a single UUID across every
+   * `id` lets a fan-out wrapper share a single UUID across every
    * destination's statement so all LRSes see the same id (idempotent
    * dedupe works across destinations).
    */
-  buildStatement(partial: PartialStatement, opts?: { id?: string }): Statement {
+  buildStatement(partial: PartialStatement, id = uuidv4()): Statement {
     const object = partial.object ?? {
       id: this.#activityId,
       objectType: 'Activity',
@@ -389,7 +381,7 @@ export class XAPIPublisher {
       : { id: partial.verb.id, display: { 'en-US': verbName } };
 
     const statement: Statement = {
-      id: opts?.id ?? uuidv4(),
+      id,
       actor: this.getActor(),
       verb,
       object,
@@ -403,86 +395,66 @@ export class XAPIPublisher {
   }
 
   /**
-   * Author API. Validates the partial, builds the statement, enqueues it,
-   * resolves with the per-destination outcome (single-element since this
-   * class is single-destination — the fan-out wrapper combines them).
+   * Validates the partial, builds the statement, enqueues it and resolves with
+   * its outcome. Used by the launch adapters; authors send through `XAPIClient`.
    *
    * Validation failures (verb.id missing, object.id missing when supplied,
    * score.scaled out of range) reject before any HTTP traffic happens.
    */
-  async sendStatement(
-    partial: PartialStatement,
-    options?: SendStatementOptions & { id?: string },
-  ): Promise<SendStatementResult> {
-    if (this.#unavailableReason) throw this.#unavailableReason();
+  async sendStatement(partial: PartialStatement): Promise<SendOutcome> {
     validatePartialStatement(partial);
-    const statement = this.buildStatement(partial, { id: options?.id });
-    const outcome = await this.enqueueBuilt(statement, options);
-    return { statementId: statement.id, statement, destinations: [outcome] };
+    return this.enqueueBuilt(this.buildStatement(partial));
   }
 
   /**
-   * Enqueue a pre-built statement (or array as a single batch POST) onto
-   * the queue. Returns a promise that resolves with the outcome once the
-   * send settles. Used by `sendStatement` and by the fan-out client, which
-   * builds each destination's statement with a shared id.
+   * Enqueue a pre-built statement. Returns a promise that resolves with the
+   * outcome once the send settles. Used by `sendStatement` and by the fan-out
+   * client, which builds each destination's statement with a shared id.
    */
-  enqueueBuilt(
-    statementOrBatch: Statement | Statement[],
+  async enqueueBuilt(
+    statement: Statement,
     options?: SendStatementOptions,
-  ): Promise<DestinationOutcome> {
+  ): Promise<SendOutcome> {
     if (this.#unavailableReason) {
-      return Promise.reject(this.#unavailableReason());
+      throw this.#unavailableReason();
     }
     if (this.#closed) {
-      return Promise.resolve(
-        this.#toDestination({
-          ok: false,
-          error: new XAPIConfigError(
-            'XAPIPublisher: Terminated was already sent; statement dropped.',
-          ),
-        }),
-      );
+      return {
+        ok: false,
+        error: new XAPIConfigError(
+          'XAPIPublisher: Terminated was already sent; statement dropped.',
+        ),
+      };
     }
-    if (this.#queueDepth >= QUEUE_DEPTH_SATURATED) {
-      return Promise.resolve(
-        this.#toDestination({
-          ok: false,
-          error: new XAPIConfigError(
-            `XAPIPublisher queue saturated (${this.#queueDepth} in-flight); refusing further sends until the LRS catches up.`,
-          ),
-        }),
-      );
+    if (this.#unsent.length >= QUEUE_DEPTH_SATURATED) {
+      return {
+        ok: false,
+        error: new XAPIConfigError(
+          `XAPIPublisher queue saturated (${this.#unsent.length} in-flight); refusing further sends until the LRS catches up.`,
+        ),
+      };
     }
-    if (!this.#queueWarned && this.#queueDepth >= QUEUE_DEPTH_WARN) {
+    if (!this.#queueWarned && this.#unsent.length >= QUEUE_DEPTH_WARN) {
       this.#queueWarned = true;
       console.warn(
-        `Tessera: xAPI publisher queue depth ${this.#queueDepth} (>= ${QUEUE_DEPTH_WARN}). ` +
+        `Tessera: xAPI publisher queue depth ${this.#unsent.length} (>= ${QUEUE_DEPTH_WARN}). ` +
           `Each pending statement is retained in the promise chain's closure until it drains; ` +
-          `consider rate-limiting authoring sends or batching before sendStatement.`,
+          `consider rate-limiting authoring sends.`,
       );
     }
-    this.#queueDepth++;
-    let resolveOutcome!: (o: DestinationOutcome) => void;
-    const outcomePromise = new Promise<DestinationOutcome>((r) => {
-      resolveOutcome = r;
+    return new Promise((settle) => {
+      this.#unsent.push({ statement, settle });
+      this.chainTask(() =>
+        this.#sendRetrying(JSON.stringify(statement), {
+          attempts: options?.retry === false ? 1 : RETRY_ATTEMPTS,
+        }).then((sent) => {
+          // sendFinal took the entry and settles it.
+          if (this.#closed) return;
+          this.#unsent.shift();
+          settle(sent);
+        }),
+      );
     });
-    // Raw .then chaining (not async/await): when the previous send settles,
-    // the next one runs synchronously up to fetch in the same microtask.
-    const entry: UnsentEntry = {
-      body: statementOrBatch,
-      settle: resolveOutcome,
-      taken: false,
-    };
-    this.#unsent.push(entry);
-    this.#queue = this.#queue.then(() =>
-      this.#sendQueued(entry, options).then((outcome) => {
-        if (!outcome) return;
-        this.#unsent.shift();
-        this.#settle(entry, outcome);
-      }),
-    );
-    return outcomePromise;
   }
 
   /**
@@ -491,48 +463,41 @@ export class XAPIPublisher {
    * keepalive requests in flight, so the requests `fn` starts leave the batch
    * its share.
    */
-  holdClosingQuota(partial: PartialStatement, fn: () => void): void {
+  holdClosingQuota<T>(partial: PartialStatement, fn: () => T): T {
     const body = this.#closingBody(this.buildStatement(partial));
-    withKeepaliveHeld(byteLength(body), fn);
+    return withKeepaliveHeld(byteLength(body), fn);
   }
 
-  sendFinal(partial: PartialStatement): Promise<DestinationOutcome> {
-    if (this.#unavailableReason) {
-      return Promise.reject(this.#unavailableReason());
-    }
+  sendFinal(partial: PartialStatement): Promise<SendOutcome> {
     const final = this.buildStatement(partial);
     const body = this.#closingBody(final);
     const flushed = this.#unsent;
     this.#unsent = [];
     this.#closed = true;
-    for (const e of flushed) e.taken = true;
     return this.#sendClosing(body).then(async (outcome) => {
       if (!flushed.length || !isClientError(outcome.status)) {
-        for (const e of flushed) this.#settle(e, outcome);
-        return this.#toDestination(outcome);
+        for (const e of flushed) e.settle(outcome);
+        return outcome;
       }
       for (const e of flushed) {
-        this.#settle(e, await this.#sendClosing(JSON.stringify(e.body)));
+        e.settle(await this.#sendClosing(JSON.stringify(e.statement)));
       }
-      return this.#toDestination(
-        await this.#sendClosing(JSON.stringify(final)),
-      );
+      return this.#sendClosing(JSON.stringify(final));
     });
   }
 
   /**
-   * Chain an arbitrary task on the queue. Used by the launch adapters for
-   * State API writes.
+   * Chain an arbitrary task on the queue. Used for statement sends and for the
+   * launch adapters' State API writes.
    *
    * The task is wrapped so a thrown error never breaks the queue's
    * Promise chain — subsequent enqueues still flow.
    */
-  chainTask(fn: () => Promise<void>): Promise<void> {
+  chainTask(fn: () => Promise<void>): void {
     const closedAtEnqueue = this.#closed;
     this.#queue = this.#queue.then(() =>
       this.#closed !== closedAtEnqueue ? undefined : fn().catch(() => {}),
     );
-    return this.#queue;
   }
 
   /** Resolves once every task queued so far has run. */
@@ -560,40 +525,26 @@ export class XAPIPublisher {
 
   // ---- Internal: send with retry policy ----
 
-  #sendQueued(
-    entry: UnsentEntry,
-    options?: SendStatementOptions,
-  ): Promise<SendOutcome | null> {
-    const taken = () => entry.taken;
-    return this.#sendRetrying(JSON.stringify(entry.body), {
-      attempts: options?.retry === false ? 1 : RETRY_ATTEMPTS,
-      stop: taken,
-    }).then((outcome) => (taken() ? null : outcome));
-  }
-
   #closingBody(final: Statement): string {
     if (!this.#unsent.length) return JSON.stringify(final);
-    return JSON.stringify([...this.#unsent.flatMap((e) => e.body), final]);
+    return JSON.stringify([...this.#unsent.map((e) => e.statement), final]);
   }
 
   #sendClosing(body: string): Promise<SendOutcome> {
-    return this.#sendRetrying(body, {
-      attempts: RETRY_ATTEMPTS,
-      keepalive: true,
-    });
+    return this.#sendRetrying(body, { closing: true });
   }
 
   #sendRetrying(
     body: string,
-    opts: { attempts: number; keepalive?: boolean; stop?: () => boolean },
+    { attempts = RETRY_ATTEMPTS, closing = false },
   ): Promise<SendOutcome> {
-    const stop = opts.stop ?? (() => false);
+    const stop = () => this.#closed && !closing;
 
     const attempt = (n: number): Promise<SendOutcome> => {
-      const isFinal = n === opts.attempts - 1;
+      const isFinal = n === attempts - 1;
       // keepalive on final attempt (so it survives unload) and any
       // attempt after the adapter has flagged the page as unloading.
-      const keepalive = opts.keepalive || isFinal || this.#unloading;
+      const keepalive = closing || isFinal || this.#unloading;
       return this.#sendOnce(body, keepalive).then((outcome) => {
         // 4xx (other than the 401 path which #sendOnce already retried) won't
         // recover, so short-circuit.
@@ -606,16 +557,7 @@ export class XAPIPublisher {
       });
     };
 
-    return stop() ? Promise.resolve<SendOutcome>({ ok: false }) : attempt(0);
-  }
-
-  #settle(entry: UnsentEntry, outcome: SendOutcome): void {
-    this.#queueDepth--;
-    entry.settle(this.#toDestination(outcome));
-  }
-
-  #toDestination(outcome: SendOutcome): DestinationOutcome {
-    return { endpoint: this.#endpoint, ...outcome };
+    return attempt(0);
   }
 
   #sendOnce(body: string, keepalive: boolean): Promise<SendOutcome> {
@@ -629,16 +571,15 @@ export class XAPIPublisher {
     }
     // Hot path: cached auth — fetch fires synchronously inside this
     // function call, in the same microtask the queue's .then() ran.
-    if (this.#cachedAuth !== null) {
-      return this.#fetchWithToken(this.#cachedAuth, body, keepalive);
-    }
-    // Cold path: need to resolve the auth resolver.
-    return this.#resolveAuth()
-      .then((token) => this.#fetchWithToken(token, body, keepalive))
-      .catch((err) => ({
-        ok: false,
-        error: toError(err),
-      }));
+    const send = (token: string) =>
+      this.#post(token, body, keepalive).then((resp) =>
+        this.#handleResponse(resp, body, keepalive),
+      );
+    const sent =
+      this.#cachedAuth !== null
+        ? send(this.#cachedAuth)
+        : this.#resolveAuth().then(send);
+    return sent.catch((err) => ({ ok: false, error: toError(err) }));
   }
 
   #post(token: string, body: string, keepalive: boolean): Promise<Response> {
@@ -648,19 +589,6 @@ export class XAPIPublisher {
       body,
       keepalive,
     });
-  }
-
-  #fetchWithToken(
-    token: string,
-    body: string,
-    keepalive: boolean,
-  ): Promise<SendOutcome> {
-    return this.#post(token, body, keepalive)
-      .then((resp) => this.#handleResponse(resp, body, keepalive))
-      .catch((err) => ({
-        ok: false,
-        error: toError(err),
-      }));
   }
 
   #handleResponse(

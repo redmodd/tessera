@@ -24,9 +24,6 @@ export class XAPIClient {
   readonly #publishers: XAPIPublisher[];
 
   constructor(publishers: XAPIPublisher[]) {
-    if (publishers.length === 0) {
-      throw new Error('XAPIClient: at least one publisher is required');
-    }
     this.#publishers = publishers;
   }
 
@@ -48,12 +45,13 @@ export class XAPIClient {
     validatePartialStatement(partial);
     const id = uuidv4();
     const statements = this.#publishers.map((pub) =>
-      pub.buildStatement(partial, { id }),
+      pub.buildStatement(partial, id),
     );
     const destinations = await Promise.all(
-      this.#publishers.map((pub, i) =>
-        pub.enqueueBuilt(statements[i], options),
-      ),
+      this.#publishers.map(async (pub, i) => ({
+        endpoint: pub.endpoint,
+        ...(await pub.enqueueBuilt(statements[i], options)),
+      })),
     );
     return { statementId: id, statement: statements[0], destinations };
   }

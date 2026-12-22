@@ -19,6 +19,7 @@ import {
   XAPIPublisher,
   lrsFetch,
   lrsHeaders,
+  type SendOutcome,
   type XAPIPublisherOptions,
 } from '../xapi/publisher.js';
 import {
@@ -30,11 +31,10 @@ import type {
   XAPIAgent,
   XAPIContext,
   PartialStatement,
-  DestinationOutcome,
 } from '../xapi/types.js';
 import { errorMessage } from '../errors.js';
 
-export const VERBS = {
+const VERBS = {
   initialized: 'http://adlnet.gov/expapi/verbs/initialized',
   answered: 'http://adlnet.gov/expapi/verbs/answered',
   completed: 'http://adlnet.gov/expapi/verbs/completed',
@@ -304,7 +304,7 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
     if (!this.#stateRead) return;
     this.state = state;
     if (!this.publisher) return;
-    void this.publisher.chainTask(async () => {
+    this.publisher.chainTask(async () => {
       this.#stateSaved = await this.#putState(state);
     });
   }
@@ -516,15 +516,13 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
 
   /** Sent with keepalive only when it leaves the closing batch its share of the quota. */
   #putExitState(publisher: XAPIPublisher, state: SavedState): Promise<boolean> {
-    let put!: Promise<boolean>;
-    publisher.holdClosingQuota(this.#terminatedStatement(), () => {
-      put = this.#putState(state, EXIT_STATE_ID, true);
-    });
-    return put;
+    return publisher.holdClosingQuota(this.#terminatedStatement(), () =>
+      this.#putState(state, EXIT_STATE_ID, true),
+    );
   }
 
   override returnToLMS(): boolean {
-    if (!this.returnURL || typeof window === 'undefined') return false;
+    if (!this.returnURL) return false;
     window.location.assign(this.returnURL);
     return true;
   }
@@ -563,20 +561,17 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
   /** Enqueue a lifecycle statement fire-and-forget. `label` names it in both the LRS-reject and send-failure warnings. */
   protected dispatch(label: string, partial: PartialStatement): void {
     if (!this.publisher || this.#terminated) return;
-    void this.#report(
-      label,
-      this.publisher.sendStatement(partial).then((r) => r.destinations[0]),
-    );
+    void this.#report(label, this.publisher.sendStatement(partial));
   }
 
-  /** Warns on LRS non-2xx as well as send failures. The publisher resolves successfully on 4xx/5xx (failure is in the destination outcome), so `.catch` alone misses them. */
-  #report(label: string, send: Promise<DestinationOutcome>): Promise<void> {
+  /** Warns on LRS non-2xx as well as send failures. The publisher resolves successfully on 4xx/5xx (failure is in the outcome), so `.catch` alone misses them. */
+  #report(label: string, send: Promise<SendOutcome>): Promise<void> {
     return send.then(
-      (dest) => {
-        if (!dest.ok) {
+      (outcome) => {
+        if (!outcome.ok) {
           console.warn(
-            `Tessera ${this.logName}: ${label} statement rejected by LRS (${dest.status ?? 'network error'})`,
-            dest.error,
+            `Tessera ${this.logName}: ${label} statement rejected by LRS (${outcome.status ?? 'network error'})`,
+            outcome.error,
           );
         }
       },

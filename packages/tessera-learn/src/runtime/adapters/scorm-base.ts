@@ -15,8 +15,8 @@ import {
   callSyncOrWarn,
   lmsCallSucceeded,
   withRetry,
+  type LMSErrorReporter,
 } from './retry.js';
-import type { LMSErrorReporter } from './retry.js';
 import { BaseAdapter } from './base.js';
 import { parseMastery } from './format.js';
 import type { XAPIAgent } from '../xapi/types.js';
@@ -57,8 +57,8 @@ export interface ScormDialect<TApi> {
 export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
   protected readonly api: TApi;
   protected readonly dialect: ScormDialect<TApi>;
-  protected readonly queue = new WriteQueue();
-  protected readonly errorReporter: LMSErrorReporter;
+  protected readonly queue: WriteQueue;
+  readonly #errorReporter: LMSErrorReporter;
   override readonly stateLimit: number;
   #terminated = false;
   #suspendOverflowWarned = false;
@@ -72,12 +72,12 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
     this.dialect = dialect;
     this.#lang = config.language;
     this.stateLimit = dialect.profile.suspendDataLimit;
-    this.errorReporter = {
+    this.#errorReporter = {
       code: () => this.dialect.getLastError(this.api),
       message: (c) => this.dialect.getErrorString(this.api, c),
       diagnostic: (c) => this.dialect.getDiagnostic(this.api, c),
     };
-    this.queue.errorReporter = this.errorReporter;
+    this.queue = new WriteQueue(this.#errorReporter);
   }
 
   /**
@@ -125,7 +125,7 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
   async init(): Promise<void> {
     const initialized = await withRetry(
       () => this.dialect.initialize(this.api),
-      this.errorReporter,
+      this.#errorReporter,
       'Initialize',
     );
     if (!initialized) {
@@ -268,12 +268,12 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
     callSyncOrWarn(
       () => this.dialect.commit(this.api),
       'Commit',
-      this.errorReporter,
+      this.#errorReporter,
     );
     callSyncOrWarn(
       () => this.dialect.terminate(this.api),
       'Terminate',
-      this.errorReporter,
+      this.#errorReporter,
     );
   }
 

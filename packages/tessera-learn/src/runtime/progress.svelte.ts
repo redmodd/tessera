@@ -23,7 +23,7 @@ import type { QuizPageState } from './contexts.js';
 
 type SavedProgress = Pick<SavedState, 'v' | 'g' | 'c' | 'm' | 's' | 'k' | 'p'>;
 
-export interface StandaloneResult {
+interface StandaloneResult {
   score: number;
   weight: number;
   graded: boolean;
@@ -53,7 +53,7 @@ export interface StandaloneSubmit {
 }
 
 /** How a mounted standalone question is set up, which outranks its saved answer. */
-export interface StandaloneRegistration {
+interface StandaloneRegistration {
   graded: boolean;
   weight?: number;
   maxRetries?: number;
@@ -184,7 +184,7 @@ export function scoredMean(
  * Score state for one gradable page. A page can carry both a <Quiz> and
  * standalone `useQuestion` answers; `quizScore` wins when it does.
  */
-export interface GradedUnit {
+interface GradedUnit {
   /** Best score across attempts, or undefined until the quiz is submitted. */
   quizScore?: number;
   /** The best quiz attempt had no question with a `correct`, so its score is a placeholder. */
@@ -354,11 +354,6 @@ export class ProgressState {
     this.#changed();
   }
 
-  /** Highest chunk revealed on a page, or -1 if none. */
-  getChunk(pageIndex: number): number {
-    return this.chunkProgress.get(pageIndex) ?? -1;
-  }
-
   assertDeclaredGraded(pageIndex: number, slug: string) {
     if (this.#declaredGradedIndices.has(pageIndex)) return;
     const message = `Tessera: page "${slug}" has a graded question but does not declare pageConfig.graded: true, so it will not count toward the course score or passed/failed. Add graded: true to its pageConfig.`;
@@ -390,7 +385,7 @@ export class ProgressState {
       response: encodeResponse(response),
       final: graded && (clamped >= 100 || final === true),
     });
-    this.#writeQuestions(pageIndex, questions);
+    this.#write(pageIndex, { questions });
     if (graded) this.#warnUnscoredPage(pageIndex, questionId);
   }
 
@@ -472,7 +467,7 @@ export class ProgressState {
           final,
           unscored,
         });
-        this.#writeQuestions(pageIndex, questions);
+        this.#write(pageIndex, { questions });
         if (graded) this.#warnUnscoredPage(pageIndex, questionId);
         return;
       }
@@ -551,10 +546,6 @@ export class ProgressState {
     return this.#quizMaxAttempts.has(pageIndex) && unit?.quizScore !== undefined
       ? unit
       : undefined;
-  }
-
-  #writeQuestions(pageIndex: number, questions: Map<string, StandaloneResult>) {
-    this.#write(pageIndex, { questions });
   }
 
   #gradedResults(pageIndex: number): StandaloneResult[] {
