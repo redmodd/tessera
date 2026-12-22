@@ -176,7 +176,6 @@ interface QueueEntry {
 export class WriteQueue {
   #queue: QueueEntry[] = [];
   #flushing = false;
-  #aborted = false;
   /**
    * The entry that the async flush has shifted off the queue and is
    * currently awaiting a retry on. drainSync needs to know about this so
@@ -209,9 +208,8 @@ export class WriteQueue {
    */
   async #flush(): Promise<void> {
     this.#flushing = true;
-    this.#aborted = false;
 
-    while (this.#queue.length > 0 && !this.#aborted) {
+    while (this.#queue.length > 0) {
       const entry = this.#queue.shift()!;
       const outcome = await retryLoop(
         entry.fn,
@@ -225,14 +223,16 @@ export class WriteQueue {
             this.#inFlight = entry;
           },
           onResume: () => {
+            if (this.#inFlight !== entry) return false;
             this.#inFlight = null;
-            return !this.#aborted;
+            return true;
           },
         },
       );
 
-      // Aborted: drainSync already re-ran this entry synchronously.
-      if (outcome === 'aborted') break;
+      // Aborted: drainSync already re-ran this entry, and a newer flush may own
+      // `#flushing`.
+      if (outcome === 'aborted') return;
       if (outcome === 'failed') {
         this.#queue.unshift(entry);
         break;
@@ -249,13 +249,12 @@ export class WriteQueue {
    * synchronously (the awaited backoff timer won't fire during unload).
    */
   drainSync(): void {
-    this.#aborted = true;
     this.#flushing = false;
     if (this.#inFlight) {
       // The async flush's retryLoop was suspended at a setTimeout backoff
       // that won't fire before the page tears down. Put the entry back so the
-      // loop below runs it once and its write isn't lost. The async flush will
-      // see the abort flag when (if) it ever resumes and exit cleanly.
+      // loop below runs it once and its write isn't lost. The async flush
+      // exits when (if) it ever resumes and finds its entry no longer in flight.
       this.#queue.unshift(this.#inFlight);
       this.#inFlight = null;
     }

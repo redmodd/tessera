@@ -82,7 +82,7 @@ describe('stripPrefix', () => {
 });
 
 describe('orderPageFiles', () => {
-  it('returns listed files first, then unlisted alphabetically', () => {
+  it('returns listed files first, then unlisted in their given order', () => {
     const all = ['alpha.svelte', 'beta.svelte', 'gamma.svelte'];
     const result = orderPageFiles(all, ['gamma', 'alpha']);
     expect(result).toEqual(['gamma.svelte', 'alpha.svelte', 'beta.svelte']);
@@ -94,7 +94,7 @@ describe('orderPageFiles', () => {
     expect(result).toEqual(['two.svelte', 'one.svelte']);
   });
 
-  it('returns all files alphabetically when no pages array', () => {
+  it('returns all files in their given order when no pages array', () => {
     const all = ['c.svelte', 'a.svelte', 'b.svelte'];
     expect(orderPageFiles(all)).toEqual(['c.svelte', 'a.svelte', 'b.svelte']);
     expect(orderPageFiles(all, [])).toEqual([

@@ -496,16 +496,12 @@ export function generateManifest(
 }
 
 /**
- * Order .svelte files: listed in `pages` array first (in order), then unlisted appended alphabetically.
+ * Order .svelte files: listed in `pages` array first (in order), then unlisted in their given order.
  */
 export function orderPageFiles(
   allFiles: string[],
-  pagesArray?: string[],
+  pagesArray: string[] = [],
 ): string[] {
-  if (!pagesArray || pagesArray.length === 0) {
-    return allFiles;
-  }
-
   const listed = new Set(pagesArray.map(ensureSvelteSuffix));
   const unlisted = allFiles.filter((f) => !listed.has(f));
 

@@ -6,7 +6,7 @@ import type { SCORM12API } from '../../src/runtime/adapters/scorm12.js';
 import type { SCORM2004API } from '../../src/runtime/adapters/scorm2004.js';
 import { valuesUnder } from '../helpers.js';
 
-export interface CapturedError {
+interface CapturedError {
   key: string;
   code: string;
 }

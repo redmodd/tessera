@@ -53,7 +53,7 @@ export interface XAPIPublisherOptions {
   cmi5Mode?: boolean;
   /** cmi5 §10.2.1: the LMS `contextTemplate` every statement's context starts from. */
   contextTemplate?: XAPIContext;
-  /** When set, every send method rejects with the returned Error without hitting the network. */
+  /** When set, `sendStatement` and `enqueueBuilt` reject with the returned Error without hitting the network. */
   unavailableReason?: () => Error;
 }
 
@@ -233,7 +233,6 @@ export class XAPIPublisher {
   readonly #cmi5Mode: boolean;
   readonly #contextTemplate: XAPIContext | null;
 
-  // When set, every send method short-circuits with a rejected promise.
   readonly #unavailableReason: (() => Error) | null;
 
   // Auth — string or resolver. Cached after first resolution.
@@ -412,10 +411,10 @@ export class XAPIPublisher {
    */
   async sendStatement(
     partial: PartialStatement,
-    options?: SendStatementOptions & { id?: string },
+    options?: SendStatementOptions,
   ): Promise<SendStatementResult> {
     validatePartialStatement(partial);
-    const statement = this.buildStatement(partial, { id: options?.id });
+    const statement = this.buildStatement(partial);
     const outcome = await this.enqueueBuilt(statement, options);
     return { statementId: statement.id, statement, destinations: [outcome] };
   }

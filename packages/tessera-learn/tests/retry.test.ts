@@ -283,4 +283,23 @@ describe('WriteQueue', () => {
     expect(calls).toEqual(['a', 'a']);
     expectEmpty(queue, calls);
   });
+
+  it('does not run a drained entry again when a write follows the drain', async () => {
+    useFakeTimers();
+    const calls: string[] = [];
+    const queue = new WriteQueue();
+
+    queue.enqueue(() => {
+      calls.push('a');
+      return calls.length > 1;
+    });
+    queue.drainSync();
+    queue.enqueue(() => {
+      calls.push('b');
+      return 'true';
+    });
+
+    await vi.runAllTimersAsync();
+    expect(calls).toEqual(['a', 'a', 'b']);
+  });
 });
