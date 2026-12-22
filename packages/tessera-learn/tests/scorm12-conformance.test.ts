@@ -23,11 +23,9 @@ describe('SCORM12Adapter against scorm-again', () => {
   it('starts and loads saved state when the session is already open', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const state: SavedState = { b: 1, v: [0, 1], d: 10 };
-    lms = createReal12Lms();
-    lms.raw.loadFromFlattenedJSON({
-      'cmi.suspend_data': JSON.stringify(state),
-    });
-    lms.raw.LMSInitialize('');
+    await start();
+    adapter.saveState(state);
+    await flush();
     adapter = new SCORM12Adapter(lms.api, createConfig());
     await adapter.init();
     expect(adapter.getState()).toEqual(state);
