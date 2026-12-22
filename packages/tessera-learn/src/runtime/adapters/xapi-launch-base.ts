@@ -564,14 +564,14 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
     void this.#report(label, this.publisher.sendStatement(partial));
   }
 
-  /** Warns on LRS non-2xx as well as send failures. The publisher resolves successfully on 4xx/5xx (failure is in the destination outcome), so `.catch` alone misses them. */
+  /** Warns on LRS non-2xx as well as send failures. The publisher resolves successfully on 4xx/5xx (failure is in the outcome), so `.catch` alone misses them. */
   #report(label: string, send: Promise<SendOutcome>): Promise<void> {
     return send.then(
-      (dest) => {
-        if (!dest.ok) {
+      (outcome) => {
+        if (!outcome.ok) {
           console.warn(
-            `Tessera ${this.logName}: ${label} statement rejected by LRS (${dest.status ?? 'network error'})`,
-            dest.error,
+            `Tessera ${this.logName}: ${label} statement rejected by LRS (${outcome.status ?? 'network error'})`,
+            outcome.error,
           );
         }
       },

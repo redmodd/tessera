@@ -15,8 +15,8 @@ import {
   callSyncOrWarn,
   lmsCallSucceeded,
   withRetry,
+  type LMSErrorReporter,
 } from './retry.js';
-import type { LMSErrorReporter } from './retry.js';
 import { BaseAdapter } from './base.js';
 import { parseMastery } from './format.js';
 import type { XAPIAgent } from '../xapi/types.js';

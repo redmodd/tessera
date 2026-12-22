@@ -52,7 +52,7 @@ export interface XAPIPublisherOptions {
   cmi5Mode?: boolean;
   /** cmi5 §10.2.1: the LMS `contextTemplate` every statement's context starts from. */
   contextTemplate?: XAPIContext;
-  /** When set, `sendStatement` and `enqueueBuilt` reject with the returned Error without hitting the network. */
+  /** When set, `enqueueBuilt` rejects with the returned Error without hitting the network. */
   unavailableReason?: () => Error;
 }
 
@@ -218,7 +218,7 @@ function outcomeOf(resp: Response): SendOutcome | Promise<SendOutcome> {
  * more, fanned out) via the runtime registry.
  */
 export class XAPIPublisher {
-  readonly #endpoint: string;
+  readonly endpoint: string;
   readonly #statementsUrl: string;
   readonly #activityId: string;
   readonly #activityDefinition: Record<string, unknown> | undefined;
@@ -262,8 +262,8 @@ export class XAPIPublisher {
     if (!opts.activityId) {
       throw new XAPIConfigError('XAPIPublisher: activityId is required');
     }
-    this.#endpoint = opts.endpoint.replace(/\/?$/, '/');
-    this.#statementsUrl = `${this.#endpoint}statements`;
+    this.endpoint = opts.endpoint.replace(/\/?$/, '/');
+    this.#statementsUrl = `${this.endpoint}statements`;
     this.#activityId = opts.activityId;
     this.#activityDefinition = opts.activityDefinition;
     this.#registration = opts.registration;
@@ -414,25 +414,25 @@ export class XAPIPublisher {
   async enqueueBuilt(
     statement: Statement,
     options?: SendStatementOptions,
-  ): Promise<DestinationOutcome> {
+  ): Promise<SendOutcome> {
     if (this.#unavailableReason) {
       throw this.#unavailableReason();
     }
     if (this.#closed) {
-      return this.#toDestination({
+      return {
         ok: false,
         error: new XAPIConfigError(
           'XAPIPublisher: Terminated was already sent; statement dropped.',
         ),
-      });
+      };
     }
     if (this.#unsent.length >= QUEUE_DEPTH_SATURATED) {
-      return this.#toDestination({
+      return {
         ok: false,
         error: new XAPIConfigError(
           `XAPIPublisher queue saturated (${this.#unsent.length} in-flight); refusing further sends until the LRS catches up.`,
         ),
-      });
+      };
     }
     if (!this.#queueWarned && this.#unsent.length >= QUEUE_DEPTH_WARN) {
       this.#queueWarned = true;
@@ -442,7 +442,7 @@ export class XAPIPublisher {
           `consider rate-limiting authoring sends.`,
       );
     }
-    const outcome = await new Promise<SendOutcome>((settle) => {
+    return new Promise((settle) => {
       this.#unsent.push({ statement, settle });
       this.chainTask(() =>
         this.#sendRetrying(JSON.stringify(statement), {
@@ -455,7 +455,6 @@ export class XAPIPublisher {
         }),
       );
     });
-    return this.#toDestination(outcome);
   }
 
   /**
@@ -559,10 +558,6 @@ export class XAPIPublisher {
     };
 
     return attempt(0);
-  }
-
-  #toDestination(outcome: SendOutcome): DestinationOutcome {
-    return { endpoint: this.#endpoint, ...outcome };
   }
 
   #sendOnce(body: string, keepalive: boolean): Promise<SendOutcome> {
