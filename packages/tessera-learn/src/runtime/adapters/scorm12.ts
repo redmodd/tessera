@@ -85,7 +85,8 @@ export class SCORM12Adapter extends BaseScormAdapter<SCORM12API> {
   // a value in an open session.
   protected sessionOpen(): boolean {
     return (
-      this.read('cmi.core.lesson_status') !== '' && this.lastErrorCode() === 0
+      Boolean(this.read('cmi.core.lesson_status')) &&
+      this.lastErrorCode() === '0'
     );
   }
 

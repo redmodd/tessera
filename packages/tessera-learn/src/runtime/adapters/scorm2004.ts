@@ -94,7 +94,7 @@ export class SCORM2004Adapter extends BaseScormAdapter<SCORM2004API> {
   }
 
   protected sessionOpen(): boolean {
-    return this.lastErrorCode() === 103;
+    return this.lastErrorCode() === '103';
   }
 
   protected override canWrite(): boolean {

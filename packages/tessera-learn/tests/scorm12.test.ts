@@ -162,6 +162,21 @@ describe('SCORM12Adapter', () => {
     await expect(adapter.init()).rejects.toThrow('LMS refused Initialize');
   });
 
+  it.each([
+    ['an undefined status', undefined, '0'],
+    ['a null status', null, '0'],
+    ['an empty error code', 'incomplete', ''],
+  ])(
+    'rejects when a refusing LMS answers with %s',
+    async (_label, status, code) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      api.LMSInitialize.mockReturnValue('false');
+      api.LMSGetValue.mockReturnValue(status as string);
+      api.LMSGetLastError.mockReturnValue(code);
+      await expect(adapter.init()).rejects.toThrow('LMS refused Initialize');
+    },
+  );
+
   it('reads suspend_data on init', async () => {
     const state: SavedState = {
       b: 3,

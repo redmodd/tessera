@@ -114,8 +114,8 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
     }
   }
 
-  protected lastErrorCode(): number {
-    return Number(readLastErrorCode(this.#errorReporter));
+  protected lastErrorCode(): string {
+    return readLastErrorCode(this.#errorReporter);
   }
 
   /** After a refused Initialize: whether the LMS refused only because the session is already open. */
@@ -141,7 +141,7 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
       // Read first: sessionOpen() can replace the LMS's last error.
       const detail = formatLMSErrorDetail(
         this.#errorReporter,
-        readLastErrorCode(this.#errorReporter),
+        this.lastErrorCode(),
       );
       if (!this.sessionOpen()) {
         throw new Error(`LMS refused Initialize${detail}`);
