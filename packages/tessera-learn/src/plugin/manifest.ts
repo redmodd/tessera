@@ -243,8 +243,7 @@ export function parsePageConfigFromSource(
   content: string,
 ): PageConfigParseResult {
   const literal = pageConfigLiteral(content);
-  if (literal.kind === 'none') return { kind: 'none' };
-  if (literal.kind === 'invalid') return { kind: 'invalid' };
+  if (literal.kind !== 'literal') return literal;
 
   try {
     return { kind: 'ok', value: JSON5.parse(literal.text) };

@@ -58,7 +58,7 @@ export interface XAPIPublisherOptions {
 
 interface UnsentEntry {
   statement: Statement;
-  settle: (o: DestinationOutcome) => void;
+  settle: (o: SendOutcome) => void;
 }
 
 interface SendOutcome {
@@ -415,32 +415,28 @@ export class XAPIPublisher {
    * outcome once the send settles. Used by `sendStatement` and by the fan-out
    * client, which builds each destination's statement with a shared id.
    */
-  enqueueBuilt(
+  async enqueueBuilt(
     statement: Statement,
     options?: SendStatementOptions,
   ): Promise<DestinationOutcome> {
     if (this.#unavailableReason) {
-      return Promise.reject(this.#unavailableReason());
+      throw this.#unavailableReason();
     }
     if (this.#closed) {
-      return Promise.resolve(
-        this.#toDestination({
-          ok: false,
-          error: new XAPIConfigError(
-            'XAPIPublisher: Terminated was already sent; statement dropped.',
-          ),
-        }),
-      );
+      return this.#toDestination({
+        ok: false,
+        error: new XAPIConfigError(
+          'XAPIPublisher: Terminated was already sent; statement dropped.',
+        ),
+      });
     }
     if (this.#unsent.length >= QUEUE_DEPTH_SATURATED) {
-      return Promise.resolve(
-        this.#toDestination({
-          ok: false,
-          error: new XAPIConfigError(
-            `XAPIPublisher queue saturated (${this.#unsent.length} in-flight); refusing further sends until the LRS catches up.`,
-          ),
-        }),
-      );
+      return this.#toDestination({
+        ok: false,
+        error: new XAPIConfigError(
+          `XAPIPublisher queue saturated (${this.#unsent.length} in-flight); refusing further sends until the LRS catches up.`,
+        ),
+      });
     }
     if (!this.#queueWarned && this.#unsent.length >= QUEUE_DEPTH_WARN) {
       this.#queueWarned = true;
@@ -450,19 +446,22 @@ export class XAPIPublisher {
           `consider rate-limiting authoring sends.`,
       );
     }
-    return new Promise((settle) => {
+    const outcome = await new Promise<SendOutcome>((settle) => {
       // Raw .then chaining (not async/await): when the previous send settles,
       // the next one runs synchronously up to fetch in the same microtask.
-      const entry: UnsentEntry = { statement, settle };
-      this.#unsent.push(entry);
+      this.#unsent.push({ statement, settle });
       this.#queue = this.#queue.then(() =>
-        this.#sendQueued(entry, options).then((outcome) => {
-          if (!outcome) return;
+        this.#sendRetrying(JSON.stringify(statement), {
+          attempts: options?.retry === false ? 1 : RETRY_ATTEMPTS,
+        }).then((sent) => {
+          // sendFinal took the entry and settles it.
+          if (this.#closed) return;
           this.#unsent.shift();
-          this.#settle(entry, outcome);
+          settle(sent);
         }),
       );
     });
+    return this.#toDestination(outcome);
   }
 
   /**
@@ -484,11 +483,11 @@ export class XAPIPublisher {
     this.#closed = true;
     return this.#sendClosing(body).then(async (outcome) => {
       if (!flushed.length || !isClientError(outcome.status)) {
-        for (const e of flushed) this.#settle(e, outcome);
+        for (const e of flushed) e.settle(outcome);
         return this.#toDestination(outcome);
       }
       for (const e of flushed) {
-        this.#settle(e, await this.#sendClosing(JSON.stringify(e.statement)));
+        e.settle(await this.#sendClosing(JSON.stringify(e.statement)));
       }
       return this.#toDestination(
         await this.#sendClosing(JSON.stringify(final)),
@@ -535,40 +534,26 @@ export class XAPIPublisher {
 
   // ---- Internal: send with retry policy ----
 
-  #sendQueued(
-    entry: UnsentEntry,
-    options?: SendStatementOptions,
-  ): Promise<SendOutcome | null> {
-    const taken = () => this.#closed;
-    return this.#sendRetrying(JSON.stringify(entry.statement), {
-      attempts: options?.retry === false ? 1 : RETRY_ATTEMPTS,
-      stop: taken,
-    }).then((outcome) => (taken() ? null : outcome));
-  }
-
   #closingBody(final: Statement): string {
     if (!this.#unsent.length) return JSON.stringify(final);
     return JSON.stringify([...this.#unsent.map((e) => e.statement), final]);
   }
 
   #sendClosing(body: string): Promise<SendOutcome> {
-    return this.#sendRetrying(body, {
-      attempts: RETRY_ATTEMPTS,
-      keepalive: true,
-    });
+    return this.#sendRetrying(body, { closing: true });
   }
 
   #sendRetrying(
     body: string,
-    opts: { attempts: number; keepalive?: boolean; stop?: () => boolean },
+    { attempts = RETRY_ATTEMPTS, closing = false },
   ): Promise<SendOutcome> {
-    const stop = opts.stop ?? (() => false);
+    const stop = () => this.#closed && !closing;
 
     const attempt = (n: number): Promise<SendOutcome> => {
-      const isFinal = n === opts.attempts - 1;
+      const isFinal = n === attempts - 1;
       // keepalive on final attempt (so it survives unload) and any
       // attempt after the adapter has flagged the page as unloading.
-      const keepalive = opts.keepalive || isFinal || this.#unloading;
+      const keepalive = closing || isFinal || this.#unloading;
       return this.#sendOnce(body, keepalive).then((outcome) => {
         // 4xx (other than the 401 path which #sendOnce already retried) won't
         // recover, so short-circuit.
@@ -582,10 +567,6 @@ export class XAPIPublisher {
     };
 
     return stop() ? Promise.resolve<SendOutcome>({ ok: false }) : attempt(0);
-  }
-
-  #settle(entry: UnsentEntry, outcome: SendOutcome): void {
-    entry.settle(this.#toDestination(outcome));
   }
 
   #toDestination(outcome: SendOutcome): DestinationOutcome {

@@ -336,13 +336,9 @@ function positionText(
   fmt: InteractionFormat,
 ): string | undefined {
   if (fmt.optionEncoding !== 'text' || !Array.isArray(options)) return;
-  const idx = options.findIndex((option) => optionId(option) === value);
-  if (
-    idx < 0 ||
-    options.some((option, k) => k > idx && optionId(option) === value)
-  ) {
-    return;
-  }
+  const ids = options.map(optionId);
+  const idx = ids.indexOf(value);
+  if (idx < 0 || ids.lastIndexOf(value) !== idx) return;
   const text = optionText(options[idx]);
   if (!text) return;
   const plain = latin(text);

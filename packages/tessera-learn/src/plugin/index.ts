@@ -683,7 +683,7 @@ function tesseraXAPISetupPlugin(ctx: BuildContext): Plugin {
 // The launch standards (cmi5, plain xAPI) own a publisher the runtime can share
 // for `endpoint: 'lms'`, so they wire the client regardless of explicit xapi config.
 function wiresXAPIClient({ config, profile }: ValidatedConfig): boolean {
-  const entries = config.xapi != null ? [config.xapi].flat() : [];
+  const entries = [config.xapi ?? []].flat();
   return entries.some((e) => e.endpoint !== 'lms') || profile.hasLaunchLRS;
 }
 

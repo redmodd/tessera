@@ -10,7 +10,6 @@ import {
   XAPIStatementError,
 } from '../src/runtime/xapi/validation.js';
 import { XAPIClient } from '../src/runtime/xapi/client.js';
-import type { XAPIAgent } from '../src/runtime/xapi/types.js';
 import { flush, noDeadline, respond, useFakeTimers } from './helpers.js';
 
 const mockFetch = vi.fn();
@@ -104,7 +103,7 @@ describe('XAPIPublisher — construction', () => {
   it('normalizes endpoint trailing slash', async () => {
     mockFetch.mockResolvedValue(respond(204));
     const pub = await initPublisher({
-      endpoint: 'https://lrs.example.com/xapi' as any,
+      endpoint: 'https://lrs.example.com/xapi',
     });
     await pub.sendStatement({ verb: { id: 'http://verb/x' } });
     expect(mockFetch.mock.calls[0][0]).toBe(
@@ -673,6 +672,24 @@ describe('XAPIPublisher — chainTask + markUnloading', () => {
     expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 
+  it('sendFinal settles an in-flight statement with the outcome of its batch', async () => {
+    const inFlight = Promise.withResolvers<Response>();
+    const batch = Promise.withResolvers<Response>();
+    mockFetch
+      .mockReturnValueOnce(inFlight.promise)
+      .mockReturnValueOnce(batch.promise);
+    const pub = await initPublisher();
+    const sent = pub.sendStatement({ verb: { id: 'http://verb/in-flight' } });
+    await flush();
+
+    void pub.sendFinal({ verb: { id: 'http://verb/final' } });
+    inFlight.resolve(respond(400));
+    await flush();
+    batch.resolve(respond(204));
+
+    await expect(sent).resolves.toMatchObject({ ok: true, status: 204 });
+  });
+
   it('sendFinal takes a statement waiting to retry into its batch', async () => {
     useFakeTimers();
     mockFetch
@@ -786,24 +803,14 @@ describe('XAPIPublisher — chainTask + markUnloading', () => {
 });
 
 describe('XAPIClient — fan-out', () => {
-  function makePub(
-    endpoint: string,
-    actor: XAPIAgent = { mbox: 'mailto:a@b.c' },
-  ) {
-    return new XAPIPublisher({
-      endpoint,
-      auth: 'tok',
-      actor,
-      activityId: 'https://example.com/c',
-    });
-  }
-
   it('fans out one statement to every destination with a shared id', async () => {
     mockFetch.mockResolvedValue(respond(204));
-    const p1 = makePub('https://lrs1.example.com/xapi/');
-    const p2 = makePub('https://lrs2.example.com/xapi/');
-    await p1.init();
-    await p2.init();
+    const p1 = await initPublisher({
+      endpoint: 'https://lrs1.example.com/xapi/',
+    });
+    const p2 = await initPublisher({
+      endpoint: 'https://lrs2.example.com/xapi/',
+    });
     const client = new XAPIClient([p1, p2]);
     const r = await client.sendStatement({ verb: { id: 'http://verb/a' } });
     expect(r.destinations).toHaveLength(2);
@@ -822,10 +829,12 @@ describe('XAPIClient — fan-out', () => {
       if (String(url).startsWith('https://lrs1.')) return respond(503);
       return respond(204);
     });
-    const p1 = makePub('https://lrs1.example.com/xapi/');
-    const p2 = makePub('https://lrs2.example.com/xapi/');
-    await p1.init();
-    await p2.init();
+    const p1 = await initPublisher({
+      endpoint: 'https://lrs1.example.com/xapi/',
+    });
+    const p2 = await initPublisher({
+      endpoint: 'https://lrs2.example.com/xapi/',
+    });
     const client = new XAPIClient([p1, p2]);
     const r = await client.sendStatement(
       { verb: { id: 'http://verb/a' } },
@@ -861,8 +870,9 @@ describe('XAPIClient — fan-out', () => {
   });
 
   it('rejects validation failures synchronously before any HTTP traffic', async () => {
-    const p1 = makePub('https://lrs1.example.com/xapi/');
-    await p1.init();
+    const p1 = await initPublisher({
+      endpoint: 'https://lrs1.example.com/xapi/',
+    });
     const client = new XAPIClient([p1]);
     await expect(client.sendStatement({ verb: { id: '' } })).rejects.toThrow(
       XAPIStatementError,
@@ -871,10 +881,12 @@ describe('XAPIClient — fan-out', () => {
   });
 
   it('flush waits for queued sends on every destination', async () => {
-    const launchPub = makePub('https://cmi5.example.com/xapi/');
-    const independentPub = makePub('https://analytics.example.com/xapi/');
-    await launchPub.init();
-    await independentPub.init();
+    const launchPub = await initPublisher({
+      endpoint: 'https://cmi5.example.com/xapi/',
+    });
+    const independentPub = await initPublisher({
+      endpoint: 'https://analytics.example.com/xapi/',
+    });
     const client = new XAPIClient([launchPub, independentPub]);
     const launchSending = Promise.withResolvers<Response>();
     const analyticsSending = Promise.withResolvers<Response>();
@@ -897,8 +909,9 @@ describe('XAPIClient — fan-out', () => {
   });
 
   it('flush gives up on a stalled destination at the deadline', async () => {
-    const pub = makePub('https://analytics.example.com/xapi/');
-    await pub.init();
+    const pub = await initPublisher({
+      endpoint: 'https://analytics.example.com/xapi/',
+    });
     const client = new XAPIClient([pub]);
     mockFetch.mockReturnValue(new Promise(() => {}));
     void client.sendStatement({ verb: { id: 'http://verb/closing' } });
@@ -915,9 +928,10 @@ describe('XAPIClient — fan-out', () => {
       activityId: 'https://example.com/c',
       cmi5Mode: true,
     });
-    const independentPub = makePub('https://analytics.example.com/xapi/');
+    const independentPub = await initPublisher({
+      endpoint: 'https://analytics.example.com/xapi/',
+    });
     await launchPub.init();
-    await independentPub.init();
     const client = new XAPIClient([launchPub, independentPub]);
     client.markUnloading();
     await launchPub.sendFinal({ verb: { id: 'http://verb/terminated' } });

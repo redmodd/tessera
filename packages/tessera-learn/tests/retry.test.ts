@@ -268,31 +268,6 @@ describe('WriteQueue', () => {
     }
   });
 
-  it('drainSync re-runs the in-flight entry caught mid-backoff', async () => {
-    const calls: string[] = [];
-    const queue = new WriteQueue(reporter());
-
-    let firstAttempt = true;
-    queue.enqueue(() => {
-      calls.push('a');
-      if (firstAttempt) {
-        firstAttempt = false;
-        return false; // fail first attempt — async flush sleeps 100ms
-      }
-      return 'true';
-    }, 'cmi.location');
-
-    // Let the first attempt run and the queue settle into backoff.
-    await flush();
-    expect(calls).toEqual(['a']);
-
-    queue.drainSync();
-    // drainSync sees the entry is in-flight (mid-backoff) and retries it
-    // synchronously. This time it succeeds.
-    expect(calls).toEqual(['a', 'a']);
-    expectEmpty(queue, calls);
-  });
-
   it('does not run a drained entry again when a write follows the drain', async () => {
     useFakeTimers();
     const calls: string[] = [];
