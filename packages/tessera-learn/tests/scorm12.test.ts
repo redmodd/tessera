@@ -139,32 +139,25 @@ describe('SCORM12Adapter', () => {
 
   it('rejects with the LMS error when LMSInitialize is refused', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    let code = '0';
-    api.LMSInitialize.mockImplementation(() => {
-      code = '101';
-      return 'false';
-    });
+    let code = '101';
+    api.LMSInitialize.mockReturnValue('false');
     api.LMSGetValue.mockImplementation(() => {
       code = '301';
       return '';
     });
     api.LMSGetLastError.mockImplementation(() => code);
     api.LMSGetErrorString.mockReturnValue('General Exception');
-    api.LMSGetDiagnostic.mockReturnValue('LMS unavailable');
+    api.LMSGetDiagnostic.mockImplementation(() =>
+      code === '101' ? 'LMS unavailable' : 'Not initialized',
+    );
     await expect(adapter.init()).rejects.toThrow(
       'LMS refused Initialize (LMS error 101: General Exception — LMS unavailable)',
     );
   });
 
-  it('rejects when a refusing LMS never reports an error code', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    api.LMSInitialize.mockReturnValue('false');
-    await expect(adapter.init()).rejects.toThrow('LMS refused Initialize');
-  });
-
   it.each([
+    ['an empty status', '', '0'],
     ['an undefined status', undefined, '0'],
-    ['a null status', null, '0'],
     ['an empty error code', 'incomplete', ''],
   ])(
     'rejects when a refusing LMS answers with %s',

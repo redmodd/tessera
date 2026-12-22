@@ -93,8 +93,8 @@ export class SCORM2004Adapter extends BaseScormAdapter<SCORM2004API> {
     this.#readOnly = mode === 'browse' || mode === 'review';
   }
 
-  protected sessionOpen(): boolean {
-    return this.lastErrorCode() === '103';
+  protected sessionOpen(code: string): boolean {
+    return code === '103';
   }
 
   protected override canWrite(): boolean {
