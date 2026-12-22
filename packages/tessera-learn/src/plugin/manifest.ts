@@ -501,11 +501,8 @@ export function orderPageFiles(
   allFiles: string[],
   pagesArray: string[] = [],
 ): string[] {
-  const listed = new Set(pagesArray.map(ensureSvelteSuffix));
-  const unlisted = allFiles.filter((f) => !listed.has(f));
-
-  // Only include listed files that actually exist
-  const validListed = [...listed].filter((f) => allFiles.includes(f));
-
-  return [...validListed, ...unlisted];
+  const listed = pagesArray
+    .map(ensureSvelteSuffix)
+    .filter((f) => allFiles.includes(f));
+  return [...new Set([...listed, ...allFiles])];
 }

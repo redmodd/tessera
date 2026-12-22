@@ -23,7 +23,7 @@ import type { QuizPageState } from './contexts.js';
 
 type SavedProgress = Pick<SavedState, 'v' | 'g' | 'c' | 'm' | 's' | 'k' | 'p'>;
 
-export interface StandaloneResult {
+interface StandaloneResult {
   score: number;
   weight: number;
   graded: boolean;
@@ -53,7 +53,7 @@ export interface StandaloneSubmit {
 }
 
 /** How a mounted standalone question is set up, which outranks its saved answer. */
-export interface StandaloneRegistration {
+interface StandaloneRegistration {
   graded: boolean;
   weight?: number;
   maxRetries?: number;
@@ -184,7 +184,7 @@ export function scoredMean(
  * Score state for one gradable page. A page can carry both a <Quiz> and
  * standalone `useQuestion` answers; `quizScore` wins when it does.
  */
-export interface GradedUnit {
+interface GradedUnit {
   /** Best score across attempts, or undefined until the quiz is submitted. */
   quizScore?: number;
   /** The best quiz attempt had no question with a `correct`, so its score is a placeholder. */

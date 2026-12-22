@@ -61,11 +61,7 @@ interface UnsentEntry {
   settle: (o: SendOutcome) => void;
 }
 
-interface SendOutcome {
-  ok: boolean;
-  status?: number;
-  error?: Error;
-}
+export type SendOutcome = Omit<DestinationOutcome, 'endpoint'>;
 
 /**
  * Soft cap on the number of in-flight statements queued behind the head of
@@ -94,11 +90,11 @@ const fitsKeepalive = (bytes: number): boolean =>
  * Runs `fn` with `bytes` counted against the keepalive quota when they fit
  * beside the keepalive requests in flight, so its sends leave them room.
  */
-function withKeepaliveHeld(bytes: number, fn: () => void): void {
+function withKeepaliveHeld<T>(bytes: number, fn: () => T): T {
   const held = fitsKeepalive(bytes) ? bytes : 0;
   keepaliveBytesInFlight += held;
   try {
-    fn();
+    return fn();
   } finally {
     keepaliveBytesInFlight -= held;
   }
@@ -405,7 +401,7 @@ export class XAPIPublisher {
    * Validation failures (verb.id missing, object.id missing when supplied,
    * score.scaled out of range) reject before any HTTP traffic happens.
    */
-  async sendStatement(partial: PartialStatement): Promise<DestinationOutcome> {
+  async sendStatement(partial: PartialStatement): Promise<SendOutcome> {
     validatePartialStatement(partial);
     return this.enqueueBuilt(this.buildStatement(partial));
   }
@@ -447,10 +443,8 @@ export class XAPIPublisher {
       );
     }
     const outcome = await new Promise<SendOutcome>((settle) => {
-      // Raw .then chaining (not async/await): when the previous send settles,
-      // the next one runs synchronously up to fetch in the same microtask.
       this.#unsent.push({ statement, settle });
-      this.#queue = this.#queue.then(() =>
+      this.chainTask(() =>
         this.#sendRetrying(JSON.stringify(statement), {
           attempts: options?.retry === false ? 1 : RETRY_ATTEMPTS,
         }).then((sent) => {
@@ -470,12 +464,12 @@ export class XAPIPublisher {
    * keepalive requests in flight, so the requests `fn` starts leave the batch
    * its share.
    */
-  holdClosingQuota(partial: PartialStatement, fn: () => void): void {
+  holdClosingQuota<T>(partial: PartialStatement, fn: () => T): T {
     const body = this.#closingBody(this.buildStatement(partial));
-    withKeepaliveHeld(byteLength(body), fn);
+    return withKeepaliveHeld(byteLength(body), fn);
   }
 
-  sendFinal(partial: PartialStatement): Promise<DestinationOutcome> {
+  sendFinal(partial: PartialStatement): Promise<SendOutcome> {
     const final = this.buildStatement(partial);
     const body = this.#closingBody(final);
     const flushed = this.#unsent;
@@ -484,20 +478,18 @@ export class XAPIPublisher {
     return this.#sendClosing(body).then(async (outcome) => {
       if (!flushed.length || !isClientError(outcome.status)) {
         for (const e of flushed) e.settle(outcome);
-        return this.#toDestination(outcome);
+        return outcome;
       }
       for (const e of flushed) {
         e.settle(await this.#sendClosing(JSON.stringify(e.statement)));
       }
-      return this.#toDestination(
-        await this.#sendClosing(JSON.stringify(final)),
-      );
+      return this.#sendClosing(JSON.stringify(final));
     });
   }
 
   /**
-   * Chain an arbitrary task on the queue. Used by the launch adapters for
-   * State API writes.
+   * Chain an arbitrary task on the queue. Used for statement sends and for the
+   * launch adapters' State API writes.
    *
    * The task is wrapped so a thrown error never breaks the queue's
    * Promise chain — subsequent enqueues still flow.
@@ -566,7 +558,7 @@ export class XAPIPublisher {
       });
     };
 
-    return stop() ? Promise.resolve<SendOutcome>({ ok: false }) : attempt(0);
+    return attempt(0);
   }
 
   #toDestination(outcome: SendOutcome): DestinationOutcome {
@@ -584,16 +576,15 @@ export class XAPIPublisher {
     }
     // Hot path: cached auth — fetch fires synchronously inside this
     // function call, in the same microtask the queue's .then() ran.
-    if (this.#cachedAuth !== null) {
-      return this.#fetchWithToken(this.#cachedAuth, body, keepalive);
-    }
-    // Cold path: need to resolve the auth resolver.
-    return this.#resolveAuth()
-      .then((token) => this.#fetchWithToken(token, body, keepalive))
-      .catch((err) => ({
-        ok: false,
-        error: toError(err),
-      }));
+    const send = (token: string) =>
+      this.#post(token, body, keepalive).then((resp) =>
+        this.#handleResponse(resp, body, keepalive),
+      );
+    const sent =
+      this.#cachedAuth !== null
+        ? send(this.#cachedAuth)
+        : this.#resolveAuth().then(send);
+    return sent.catch((err) => ({ ok: false, error: toError(err) }));
   }
 
   #post(token: string, body: string, keepalive: boolean): Promise<Response> {
@@ -603,19 +594,6 @@ export class XAPIPublisher {
       body,
       keepalive,
     });
-  }
-
-  #fetchWithToken(
-    token: string,
-    body: string,
-    keepalive: boolean,
-  ): Promise<SendOutcome> {
-    return this.#post(token, body, keepalive)
-      .then((resp) => this.#handleResponse(resp, body, keepalive))
-      .catch((err) => ({
-        ok: false,
-        error: toError(err),
-      }));
   }
 
   #handleResponse(

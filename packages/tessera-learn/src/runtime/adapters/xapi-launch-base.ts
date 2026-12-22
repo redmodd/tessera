@@ -19,6 +19,7 @@ import {
   XAPIPublisher,
   lrsFetch,
   lrsHeaders,
+  type SendOutcome,
   type XAPIPublisherOptions,
 } from '../xapi/publisher.js';
 import {
@@ -30,7 +31,6 @@ import type {
   XAPIAgent,
   XAPIContext,
   PartialStatement,
-  DestinationOutcome,
 } from '../xapi/types.js';
 import { errorMessage } from '../errors.js';
 
@@ -516,11 +516,9 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
 
   /** Sent with keepalive only when it leaves the closing batch its share of the quota. */
   #putExitState(publisher: XAPIPublisher, state: SavedState): Promise<boolean> {
-    let put!: Promise<boolean>;
-    publisher.holdClosingQuota(this.#terminatedStatement(), () => {
-      put = this.#putState(state, EXIT_STATE_ID, true);
-    });
-    return put;
+    return publisher.holdClosingQuota(this.#terminatedStatement(), () =>
+      this.#putState(state, EXIT_STATE_ID, true),
+    );
   }
 
   override returnToLMS(): boolean {
@@ -567,7 +565,7 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
   }
 
   /** Warns on LRS non-2xx as well as send failures. The publisher resolves successfully on 4xx/5xx (failure is in the destination outcome), so `.catch` alone misses them. */
-  #report(label: string, send: Promise<DestinationOutcome>): Promise<void> {
+  #report(label: string, send: Promise<SendOutcome>): Promise<void> {
     return send.then(
       (dest) => {
         if (!dest.ok) {

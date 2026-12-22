@@ -14,7 +14,7 @@ export const RETRY_ATTEMPTS = 3;
 
 /** Exponential backoff (0-indexed): 100, 200, 400, … ms. */
 export function backoffMs(attempt: number): number {
-  return 100 * Math.pow(2, attempt);
+  return 100 * 2 ** attempt;
 }
 
 // SCORM SetValue may return string "false" or boolean false; everything else is success.

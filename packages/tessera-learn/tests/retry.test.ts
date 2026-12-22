@@ -11,6 +11,12 @@ const reporter = (code: () => unknown = () => '') => ({
   message: () => '',
   diagnostic: () => '',
 });
+const write =
+  <T>(calls: T[], name: T) =>
+  () => {
+    calls.push(name);
+    return 'true';
+  };
 const retry = (fn: () => unknown, errorReporter = reporter()) =>
   withRetry(fn, errorReporter, 'Initialize');
 
@@ -117,18 +123,9 @@ describe('WriteQueue', () => {
     const order: number[] = [];
     const queue = new WriteQueue(reporter());
 
-    queue.enqueue(() => {
-      order.push(1);
-      return 'true';
-    }, 'cmi.location');
-    queue.enqueue(() => {
-      order.push(2);
-      return 'true';
-    }, 'cmi.location');
-    queue.enqueue(() => {
-      order.push(3);
-      return 'true';
-    }, 'cmi.location');
+    queue.enqueue(write(order, 1), 'cmi.location');
+    queue.enqueue(write(order, 2), 'cmi.location');
+    queue.enqueue(write(order, 3), 'cmi.location');
 
     await flush();
     expect(order).toEqual([1, 2, 3]);
@@ -144,10 +141,7 @@ describe('WriteQueue', () => {
 
       const queue = new WriteQueue(reporter(() => code));
 
-      queue.enqueue(() => {
-        calls.push('a');
-        return 'true';
-      }, 'cmi.location');
+      queue.enqueue(write(calls, 'a'), 'cmi.location');
       queue.enqueue(() => {
         calls.push('b');
         code = rejected;
@@ -188,10 +182,7 @@ describe('WriteQueue', () => {
         calls.push('b');
         return failing ? 'false' : 'true';
       }, 'cmi.location');
-      queue.enqueue(() => {
-        calls.push('c');
-        return 'true';
-      }, 'cmi.location');
+      queue.enqueue(write(calls, 'c'), 'cmi.location');
 
       await vi.runAllTimersAsync();
 
@@ -199,10 +190,7 @@ describe('WriteQueue', () => {
 
       failing = false;
       calls.length = 0;
-      queue.enqueue(() => {
-        calls.push('d');
-        return 'true';
-      }, 'cmi.location');
+      queue.enqueue(write(calls, 'd'), 'cmi.location');
 
       await vi.runAllTimersAsync();
 
@@ -216,14 +204,8 @@ describe('WriteQueue', () => {
     const queue = new WriteQueue(reporter());
 
     // Add items without letting async flush run
-    queue.enqueue(() => {
-      calls.push(1);
-      return 'true';
-    }, 'cmi.location');
-    queue.enqueue(() => {
-      calls.push(2);
-      return 'true';
-    }, 'cmi.location');
+    queue.enqueue(write(calls, 1), 'cmi.location');
+    queue.enqueue(write(calls, 2), 'cmi.location');
 
     // Drain synchronously (simulates page unload)
     queue.drainSync();
@@ -240,10 +222,7 @@ describe('WriteQueue', () => {
       calls.push('a');
       return false; // fails — async flush is now mid-backoff
     }, 'cmi.location');
-    queue.enqueue(() => {
-      calls.push('b');
-      return 'true';
-    }, 'cmi.location');
+    queue.enqueue(write(calls, 'b'), 'cmi.location');
 
     queue.drainSync();
 
@@ -278,10 +257,7 @@ describe('WriteQueue', () => {
       return calls.length > 1;
     }, 'cmi.location');
     queue.drainSync();
-    queue.enqueue(() => {
-      calls.push('b');
-      return 'true';
-    }, 'cmi.location');
+    queue.enqueue(write(calls, 'b'), 'cmi.location');
 
     await vi.runAllTimersAsync();
     expect(calls).toEqual(['a', 'a', 'b']);

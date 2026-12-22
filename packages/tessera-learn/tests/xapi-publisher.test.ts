@@ -847,22 +847,16 @@ describe('XAPIClient — fan-out', () => {
   });
 
   it("returns the first publisher's actor / activityId / sessionId", async () => {
-    const p1 = new XAPIPublisher({
-      endpoint: 'https://lrs1.example.com/xapi/',
-      auth: 't',
+    const p1 = await initPublisher({
       actor: { mbox: 'mailto:primary@e.c' },
       activityId: 'https://example.com/primary',
       sessionId: 'sess-primary',
     });
-    const p2 = new XAPIPublisher({
-      endpoint: 'https://lrs2.example.com/xapi/',
-      auth: 't',
+    const p2 = await initPublisher({
       actor: { mbox: 'mailto:secondary@e.c' },
       activityId: 'https://example.com/secondary',
       sessionId: 'sess-secondary',
     });
-    await p1.init();
-    await p2.init();
     const client = new XAPIClient([p1, p2]);
     expect(client.getActor()).toEqual({ mbox: 'mailto:primary@e.c' });
     expect(client.getActivityId()).toBe('https://example.com/primary');
@@ -921,17 +915,12 @@ describe('XAPIClient — fan-out', () => {
 
   it('after the shared launch publisher sends Terminated, drops author sends to it but still sends to independent destinations', async () => {
     mockFetch.mockResolvedValue(respond(204));
-    const launchPub = new XAPIPublisher({
+    const launchPub = await initPublisher({
       endpoint: 'https://cmi5.example.com/xapi/',
-      auth: 'tok',
-      actor: { mbox: 'mailto:a@b.c' },
-      activityId: 'https://example.com/c',
-      cmi5Mode: true,
     });
     const independentPub = await initPublisher({
       endpoint: 'https://analytics.example.com/xapi/',
     });
-    await launchPub.init();
     const client = new XAPIClient([launchPub, independentPub]);
     client.markUnloading();
     await launchPub.sendFinal({ verb: { id: 'http://verb/terminated' } });
@@ -967,8 +956,7 @@ describe('useXAPI registry', () => {
   it('returns the registered client', async () => {
     const { useXAPI, registerXAPIClient } =
       await import('../src/runtime/xapi/registry.js');
-    const p = new XAPIPublisher(basicOpts());
-    await p.init();
+    const p = await initPublisher();
     const client = new XAPIClient([p]);
     registerXAPIClient(client);
     expect(useXAPI()).toBe(client);
