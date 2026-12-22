@@ -1,4 +1,4 @@
-/// <reference types="vite/types/importMeta.d.ts" />
+/// <reference types="vite/client" />
 // ---- Components ----
 // `DefaultLayout` is included via the wildcard re-export.
 export * from './components/index.js';
