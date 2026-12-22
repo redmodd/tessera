@@ -33,17 +33,6 @@ declare module 'virtual:tessera-xapi-setup' {
   ): Promise<XAPIClient | null>;
 }
 
-interface ImportMetaEnv {
-  DEV: boolean;
-  PROD: boolean;
-  MODE: string;
-  SSR: boolean;
-}
-
-interface ImportMeta {
-  readonly env: ImportMetaEnv;
-}
-
 interface Window {
   __tesseraAudit?: {
     goToIndex(index: number): void;

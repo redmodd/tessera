@@ -1,6 +1,4 @@
-// An import can't load it: it only declares globals, and has no JavaScript.
-// eslint-disable-next-line @typescript-eslint/triple-slash-reference
-/// <reference path="./virtual.d.ts" />
+/// <reference types="vite/types/importMeta.d.ts" />
 // ---- Components ----
 // `DefaultLayout` is included via the wildcard re-export.
 export * from './components/index.js';
