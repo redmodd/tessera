@@ -304,7 +304,7 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
     if (!this.#stateRead) return;
     this.state = state;
     if (!this.publisher) return;
-    void this.publisher.chainTask(async () => {
+    this.publisher.chainTask(async () => {
       this.#stateSaved = await this.#putState(state);
     });
   }

@@ -14,7 +14,7 @@ import { a11ySettingsFrom, type A11ySettings } from '../validation/a11y.js';
 import { errorMessage } from '../../runtime/errors.js';
 import type { Manifest } from '../../runtime/types.js';
 
-export interface AuditOptions {
+interface AuditOptions {
   /** Minimum violation impact that fails the run (CI gate). Default 'serious'. */
   threshold?: ImpactLevel;
 }

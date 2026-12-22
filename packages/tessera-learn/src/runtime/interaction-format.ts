@@ -470,14 +470,11 @@ function correctItems(
   if (isList(i)) return [encodeItems(i, 'correct', fmt)];
   switch (i.type) {
     case 'true-false':
-      return [[fmt.formatBoolean(i.correct as boolean)]];
+      return [[fmt.formatBoolean(i.correct)]];
     case 'fill-in':
-    case 'long-fill-in': {
-      const answers = i.correct as string[];
-      return i.type === 'fill-in'
-        ? answers.map((a) => a.split(fmt.itemDelim))
-        : answers.map((a) => [a]);
-    }
+      return i.correct.map((a) => a.split(fmt.itemDelim));
+    case 'long-fill-in':
+      return i.correct.map((a) => [a]);
     case 'numeric': {
       const { min, max } = i.correct;
       if (min !== undefined && min === max) return [[String(min)]];
@@ -485,9 +482,9 @@ function correctItems(
       return [[`${min ?? ''}[:]${max ?? ''}`]];
     }
     case 'likert':
-      return [[fmt.responseId(i.correct as string)]];
+      return [[fmt.responseId(i.correct)]];
     case 'other':
-      return [[i.correct as string]];
+      return [[i.correct]];
   }
 }
 

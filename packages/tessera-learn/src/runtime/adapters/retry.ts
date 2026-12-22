@@ -156,7 +156,7 @@ interface QueueEntry {
  * Enqueues operations and flushes them sequentially with retry.
  * An operation the LMS rejects with a permanent error is logged and dropped
  * so it cannot block the writes queued behind it. Any other failure stops
- * the queue and is retried on the next flush trigger.
+ * the queue and is retried on the next enqueue or by drainSync.
  */
 export class WriteQueue {
   #queue: QueueEntry[] = [];
@@ -167,9 +167,6 @@ export class WriteQueue {
     this.#errorReporter = errorReporter;
   }
 
-  /**
-   * Enqueue an operation and trigger a flush.
-   */
   enqueue(fn: () => unknown, context: CallContext): void {
     this.#queue.push({ fn, context });
     if (!this.#flushing) {
@@ -177,12 +174,6 @@ export class WriteQueue {
     }
   }
 
-  /**
-   * Flush the queue sequentially. An operation the LMS rejects with a
-   * permanent error is dropped after one attempt. Any other failure is
-   * re-inserted at the front after retries and the flush stops, so the
-   * next trigger (or drainSync) runs it again.
-   */
   async #flush(): Promise<void> {
     this.#flushing = true;
 

@@ -252,7 +252,6 @@ export class XAPIPublisher {
   // Sequential send chain — chains promises so statements arrive at the
   // LRS in the order they were enqueued.
   #queue: Promise<void> = Promise.resolve();
-  #queueDepth = 0;
   #queueWarned = false;
   #unloading = false;
   #unsent: UnsentEntry[] = [];
@@ -346,11 +345,11 @@ export class XAPIPublisher {
    * `context` keys are preserved and publisher-supplied values fill gaps,
    * except that a cmi5 `contextTemplate`'s values win over the caller's.
    *
-   * `opts.id` lets a fan-out wrapper share a single UUID across every
+   * `id` lets a fan-out wrapper share a single UUID across every
    * destination's statement so all LRSes see the same id (idempotent
    * dedupe works across destinations).
    */
-  buildStatement(partial: PartialStatement, opts?: { id?: string }): Statement {
+  buildStatement(partial: PartialStatement, id = uuidv4()): Statement {
     const object = partial.object ?? {
       id: this.#activityId,
       objectType: 'Activity',
@@ -386,7 +385,7 @@ export class XAPIPublisher {
       : { id: partial.verb.id, display: { 'en-US': verbName } };
 
     const statement: Statement = {
-      id: opts?.id ?? uuidv4(),
+      id,
       actor: this.getActor(),
       verb,
       object,
@@ -433,44 +432,37 @@ export class XAPIPublisher {
         }),
       );
     }
-    if (this.#queueDepth >= QUEUE_DEPTH_SATURATED) {
+    if (this.#unsent.length >= QUEUE_DEPTH_SATURATED) {
       return Promise.resolve(
         this.#toDestination({
           ok: false,
           error: new XAPIConfigError(
-            `XAPIPublisher queue saturated (${this.#queueDepth} in-flight); refusing further sends until the LRS catches up.`,
+            `XAPIPublisher queue saturated (${this.#unsent.length} in-flight); refusing further sends until the LRS catches up.`,
           ),
         }),
       );
     }
-    if (!this.#queueWarned && this.#queueDepth >= QUEUE_DEPTH_WARN) {
+    if (!this.#queueWarned && this.#unsent.length >= QUEUE_DEPTH_WARN) {
       this.#queueWarned = true;
       console.warn(
-        `Tessera: xAPI publisher queue depth ${this.#queueDepth} (>= ${QUEUE_DEPTH_WARN}). ` +
+        `Tessera: xAPI publisher queue depth ${this.#unsent.length} (>= ${QUEUE_DEPTH_WARN}). ` +
           `Each pending statement is retained in the promise chain's closure until it drains; ` +
           `consider rate-limiting authoring sends.`,
       );
     }
-    this.#queueDepth++;
-    let resolveOutcome!: (o: DestinationOutcome) => void;
-    const outcomePromise = new Promise<DestinationOutcome>((r) => {
-      resolveOutcome = r;
+    return new Promise((settle) => {
+      // Raw .then chaining (not async/await): when the previous send settles,
+      // the next one runs synchronously up to fetch in the same microtask.
+      const entry: UnsentEntry = { statement, settle };
+      this.#unsent.push(entry);
+      this.#queue = this.#queue.then(() =>
+        this.#sendQueued(entry, options).then((outcome) => {
+          if (!outcome) return;
+          this.#unsent.shift();
+          this.#settle(entry, outcome);
+        }),
+      );
     });
-    // Raw .then chaining (not async/await): when the previous send settles,
-    // the next one runs synchronously up to fetch in the same microtask.
-    const entry: UnsentEntry = {
-      statement,
-      settle: resolveOutcome,
-    };
-    this.#unsent.push(entry);
-    this.#queue = this.#queue.then(() =>
-      this.#sendQueued(entry, options).then((outcome) => {
-        if (!outcome) return;
-        this.#unsent.shift();
-        this.#settle(entry, outcome);
-      }),
-    );
-    return outcomePromise;
   }
 
   /**
@@ -511,12 +503,11 @@ export class XAPIPublisher {
    * The task is wrapped so a thrown error never breaks the queue's
    * Promise chain — subsequent enqueues still flow.
    */
-  chainTask(fn: () => Promise<void>): Promise<void> {
+  chainTask(fn: () => Promise<void>): void {
     const closedAtEnqueue = this.#closed;
     this.#queue = this.#queue.then(() =>
       this.#closed !== closedAtEnqueue ? undefined : fn().catch(() => {}),
     );
-    return this.#queue;
   }
 
   /** Resolves once every task queued so far has run. */
@@ -594,7 +585,6 @@ export class XAPIPublisher {
   }
 
   #settle(entry: UnsentEntry, outcome: SendOutcome): void {
-    this.#queueDepth--;
     entry.settle(this.#toDestination(outcome));
   }
 

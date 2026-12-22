@@ -125,7 +125,7 @@ describe('XAPIPublisher — buildStatement', () => {
     const pub = await initPublisher();
     const s = pub.buildStatement(
       { verb: { id: 'http://verb/a' } },
-      { id: 'fixed-id-123' },
+      'fixed-id-123',
     );
     expect(s.id).toBe('fixed-id-123');
   });

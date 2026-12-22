@@ -45,7 +45,7 @@ export class XAPIClient {
     validatePartialStatement(partial);
     const id = uuidv4();
     const statements = this.#publishers.map((pub) =>
-      pub.buildStatement(partial, { id }),
+      pub.buildStatement(partial, id),
     );
     const destinations = await Promise.all(
       this.#publishers.map((pub, i) =>
