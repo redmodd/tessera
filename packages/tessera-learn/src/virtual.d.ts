@@ -34,10 +34,10 @@ declare module 'virtual:tessera-xapi-setup' {
 }
 
 interface ImportMetaEnv {
-  readonly DEV: boolean;
-  readonly PROD: boolean;
-  readonly MODE: string;
-  readonly SSR: boolean;
+  DEV: boolean;
+  PROD: boolean;
+  MODE: string;
+  SSR: boolean;
 }
 
 interface ImportMeta {
