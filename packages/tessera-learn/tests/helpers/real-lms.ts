@@ -4,12 +4,19 @@ import { Scorm12API } from 'scorm-again/scorm12';
 import { Scorm2004API } from 'scorm-again/scorm2004';
 import type { SCORM12API } from '../../src/runtime/adapters/scorm12.js';
 import type { SCORM2004API } from '../../src/runtime/adapters/scorm2004.js';
-import {
-  type CapturedError,
-  createScorm12ErrorCapture,
-  createScorm2004ErrorCapture,
-} from './scorm-error-capture.js';
 import { valuesUnder } from '../helpers.js';
+
+export interface CapturedError {
+  key: string;
+  code: string;
+}
+
+const errorCapture =
+  (lastError: () => string, errors: CapturedError[]) =>
+  (key: string, ret: string) => {
+    const code = lastError();
+    if (ret !== 'true' || code !== '0') errors.push({ key, code });
+  };
 
 interface RealLms<TApi, TRaw> {
   api: TApi;
@@ -33,7 +40,7 @@ export function createReal12Lms(): RealLms12 {
   const errors: CapturedError[] = [];
   const log: string[][] = [];
 
-  const capture = createScorm12ErrorCapture(raw, errors);
+  const capture = errorCapture(() => raw.LMSGetLastError(), errors);
 
   const api: SCORM12API = {
     LMSInitialize: (s) => {
@@ -89,7 +96,7 @@ export function createReal2004Lms(): RealLms2004 {
   const errors: CapturedError[] = [];
   const log: string[][] = [];
 
-  const capture = createScorm2004ErrorCapture(raw, errors);
+  const capture = errorCapture(() => raw.GetLastError(), errors);
 
   const api: SCORM2004API = {
     Initialize: (s) => {

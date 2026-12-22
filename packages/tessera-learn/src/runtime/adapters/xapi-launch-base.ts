@@ -34,7 +34,7 @@ import type {
 } from '../xapi/types.js';
 import { errorMessage } from '../errors.js';
 
-export const VERBS = {
+const VERBS = {
   initialized: 'http://adlnet.gov/expapi/verbs/initialized',
   answered: 'http://adlnet.gov/expapi/verbs/answered',
   completed: 'http://adlnet.gov/expapi/verbs/completed',
@@ -524,7 +524,7 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
   }
 
   override returnToLMS(): boolean {
-    if (!this.returnURL || typeof window === 'undefined') return false;
+    if (!this.returnURL) return false;
     window.location.assign(this.returnURL);
     return true;
   }

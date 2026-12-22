@@ -75,27 +75,22 @@ describe('withRetry', () => {
 });
 
 describe('callSyncOrWarn', () => {
-  it('returns true on success', () => {
-    expect(callSyncOrWarn(() => 'true', 'Commit')).toBe(true);
+  it.each([
+    ['true', 0],
+    [false, 1],
+    ['false', 1],
+  ])('returning %j warns %i times', (result, times) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    callSyncOrWarn(() => result, 'Commit');
+    expect(warn).toHaveBeenCalledTimes(times);
   });
 
-  it('returns false on false return', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(callSyncOrWarn(() => false, 'Commit')).toBe(false);
-  });
-
-  it('returns false on "false" string', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(callSyncOrWarn(() => 'false', 'Commit')).toBe(false);
-  });
-
-  it('returns false on thrown error', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(
-      callSyncOrWarn(() => {
-        throw new Error('fail');
-      }, 'Commit'),
-    ).toBe(false);
+  it('warns instead of throwing', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    callSyncOrWarn(() => {
+      throw new Error('fail');
+    }, 'Commit');
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });
 

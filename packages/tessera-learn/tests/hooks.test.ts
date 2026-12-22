@@ -717,7 +717,7 @@ describe('useProgress', () => {
     h.markChunk(3, 1);
 
     expect(progress.visitedPages.has(3)).toBe(true);
-    expect(progress.getChunk(3)).toBe(1);
+    expect(progress.chunkProgress.get(3)).toBe(1);
   });
 });
 

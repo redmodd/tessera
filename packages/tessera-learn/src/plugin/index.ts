@@ -68,7 +68,6 @@ import {
 import { AUDIT_ENV_FLAG } from './a11y/audit.js';
 
 export { runAudit } from './a11y/audit.js';
-export type { AuditOptions, ImpactLevel } from './a11y/audit.js';
 
 function isAuditBuild(): boolean {
   return process.env[AUDIT_ENV_FLAG] === '1';

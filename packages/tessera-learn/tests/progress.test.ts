@@ -278,7 +278,7 @@ describe('ProgressState', () => {
 
       const restored = roundTrip(progress);
       expect([...restored.visitedPages]).toEqual([0, 1]);
-      expect(restored.getChunk(0)).toBe(2);
+      expect(restored.chunkProgress.get(0)).toBe(2);
       expect(restored.quizScore(1)).toBe(80);
       expect(restored.quizState(1).attempts).toBe(2);
       expect(restored.toSaved()).toEqual(saved);

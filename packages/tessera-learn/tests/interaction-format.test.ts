@@ -32,7 +32,7 @@ function recordedResponse(
       timestampField: 'timestamp',
       timestamp: () => '',
       typeValue: (type) => type,
-      resultLabels: { correct: 'correct', incorrect: 'incorrect' },
+      incorrectLabel: 'incorrect',
     },
     format,
   );
@@ -544,7 +544,7 @@ describe('performance steps', () => {
   });
 
   it('leaves out a correct step range before checking its other steps', () => {
-    const fmt = { ...SCORM2004_INTERACTION_FORMAT, supportsRange: false };
+    const fmt = { ...SCORM2004_INTERACTION_FORMAT, bracketSyntax: false };
     const i: Interaction = {
       type: 'performance',
       response: [['s', 3]],

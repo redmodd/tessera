@@ -24,9 +24,6 @@ export class XAPIClient {
   readonly #publishers: XAPIPublisher[];
 
   constructor(publishers: XAPIPublisher[]) {
-    if (publishers.length === 0) {
-      throw new Error('XAPIClient: at least one publisher is required');
-    }
     this.#publishers = publishers;
   }
 

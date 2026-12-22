@@ -507,7 +507,7 @@ export function orderPageFiles(
   }
 
   const listed = new Set(pagesArray.map(ensureSvelteSuffix));
-  const unlisted = allFiles.filter((f) => !listed.has(f)).sort();
+  const unlisted = allFiles.filter((f) => !listed.has(f));
 
   // Only include listed files that actually exist
   const validListed = [...listed].filter((f) => allFiles.includes(f));

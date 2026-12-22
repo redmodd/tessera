@@ -67,24 +67,20 @@ export function callSyncOrWarn(
   fn: () => unknown,
   context: CallContext | undefined,
   errorReporter?: LMSErrorReporter,
-): boolean {
-  let ok: boolean;
+): void {
   try {
-    ok = lmsCallSucceeded(fn());
+    if (lmsCallSucceeded(fn())) return;
   } catch (err) {
     console.warn(
       `Tessera: LMS call threw${formatContext(context)} during terminate`,
       err,
     );
-    return false;
+    return;
   }
-  if (!ok) {
-    const code = readLastErrorCode(errorReporter);
-    console.warn(
-      `Tessera: LMS call failed${formatContext(context)} during terminate${formatLMSErrorDetail(errorReporter, code)}`,
-    );
-  }
-  return ok;
+  const code = readLastErrorCode(errorReporter);
+  console.warn(
+    `Tessera: LMS call failed${formatContext(context)} during terminate${formatLMSErrorDetail(errorReporter, code)}`,
+  );
 }
 
 /**
@@ -212,16 +208,10 @@ export class WriteQueue {
    * attempt has failed and the next attempt is what we're waiting on.
    */
   async #flush(): Promise<void> {
-    if (this.#flushing) return;
     this.#flushing = true;
     this.#aborted = false;
 
-    while (this.#queue.length > 0) {
-      if (this.#aborted) {
-        this.#flushing = false;
-        return;
-      }
-
+    while (this.#queue.length > 0 && !this.#aborted) {
       const entry = this.#queue.shift()!;
       const outcome = await retryLoop(
         entry.fn,
@@ -242,14 +232,10 @@ export class WriteQueue {
       );
 
       // Aborted: drainSync already re-ran this entry synchronously.
-      if (outcome === 'aborted') {
-        this.#flushing = false;
-        return;
-      }
+      if (outcome === 'aborted') break;
       if (outcome === 'failed') {
         this.#queue.unshift(entry);
-        this.#flushing = false;
-        return;
+        break;
       }
     }
 
@@ -267,12 +253,11 @@ export class WriteQueue {
     this.#flushing = false;
     if (this.#inFlight) {
       // The async flush's retryLoop was suspended at a setTimeout backoff
-      // that won't fire before the page tears down. Run the entry once
-      // synchronously so its write isn't lost. The async flush will see
-      // the abort flag when (if) it ever resumes and exit cleanly.
-      const entry = this.#inFlight;
+      // that won't fire before the page tears down. Put the entry back so the
+      // loop below runs it once and its write isn't lost. The async flush will
+      // see the abort flag when (if) it ever resumes and exit cleanly.
+      this.#queue.unshift(this.#inFlight);
       this.#inFlight = null;
-      callSyncOrWarn(entry.fn, entry.context, this.errorReporter);
     }
     while (this.#queue.length > 0) {
       const entry = this.#queue.shift()!;

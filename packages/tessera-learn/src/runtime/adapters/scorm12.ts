@@ -41,7 +41,7 @@ const SCORM12_DIALECT: ScormDialect<SCORM12API> = {
     timestampField: 'time',
     timestamp: () => new Date().toTimeString().slice(0, 8),
     typeValue: scorm12Type,
-    resultLabels: { correct: 'correct', incorrect: 'wrong' },
+    incorrectLabel: 'wrong',
   },
   initialize: (api) => api.LMSInitialize(''),
   terminate: (api) => api.LMSFinish(''),

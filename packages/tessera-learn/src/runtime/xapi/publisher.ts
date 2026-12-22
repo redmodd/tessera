@@ -58,7 +58,7 @@ export interface XAPIPublisherOptions {
 }
 
 interface UnsentEntry {
-  body: Statement | Statement[];
+  statement: Statement;
   settle: (o: DestinationOutcome) => void;
   taken: boolean;
 }
@@ -414,7 +414,6 @@ export class XAPIPublisher {
     partial: PartialStatement,
     options?: SendStatementOptions & { id?: string },
   ): Promise<SendStatementResult> {
-    if (this.#unavailableReason) throw this.#unavailableReason();
     validatePartialStatement(partial);
     const statement = this.buildStatement(partial, { id: options?.id });
     const outcome = await this.enqueueBuilt(statement, options);
@@ -422,13 +421,12 @@ export class XAPIPublisher {
   }
 
   /**
-   * Enqueue a pre-built statement (or array as a single batch POST) onto
-   * the queue. Returns a promise that resolves with the outcome once the
-   * send settles. Used by `sendStatement` and by the fan-out client, which
-   * builds each destination's statement with a shared id.
+   * Enqueue a pre-built statement. Returns a promise that resolves with the
+   * outcome once the send settles. Used by `sendStatement` and by the fan-out
+   * client, which builds each destination's statement with a shared id.
    */
   enqueueBuilt(
-    statementOrBatch: Statement | Statement[],
+    statement: Statement,
     options?: SendStatementOptions,
   ): Promise<DestinationOutcome> {
     if (this.#unavailableReason) {
@@ -470,7 +468,7 @@ export class XAPIPublisher {
     // Raw .then chaining (not async/await): when the previous send settles,
     // the next one runs synchronously up to fetch in the same microtask.
     const entry: UnsentEntry = {
-      body: statementOrBatch,
+      statement,
       settle: resolveOutcome,
       taken: false,
     };
@@ -497,9 +495,6 @@ export class XAPIPublisher {
   }
 
   sendFinal(partial: PartialStatement): Promise<DestinationOutcome> {
-    if (this.#unavailableReason) {
-      return Promise.reject(this.#unavailableReason());
-    }
     const final = this.buildStatement(partial);
     const body = this.#closingBody(final);
     const flushed = this.#unsent;
@@ -512,7 +507,7 @@ export class XAPIPublisher {
         return this.#toDestination(outcome);
       }
       for (const e of flushed) {
-        this.#settle(e, await this.#sendClosing(JSON.stringify(e.body)));
+        this.#settle(e, await this.#sendClosing(JSON.stringify(e.statement)));
       }
       return this.#toDestination(
         await this.#sendClosing(JSON.stringify(final)),
@@ -565,7 +560,7 @@ export class XAPIPublisher {
     options?: SendStatementOptions,
   ): Promise<SendOutcome | null> {
     const taken = () => entry.taken;
-    return this.#sendRetrying(JSON.stringify(entry.body), {
+    return this.#sendRetrying(JSON.stringify(entry.statement), {
       attempts: options?.retry === false ? 1 : RETRY_ATTEMPTS,
       stop: taken,
     }).then((outcome) => (taken() ? null : outcome));
@@ -573,7 +568,7 @@ export class XAPIPublisher {
 
   #closingBody(final: Statement): string {
     if (!this.#unsent.length) return JSON.stringify(final);
-    return JSON.stringify([...this.#unsent.flatMap((e) => e.body), final]);
+    return JSON.stringify([...this.#unsent.map((e) => e.statement), final]);
   }
 
   #sendClosing(body: string): Promise<SendOutcome> {

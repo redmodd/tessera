@@ -53,7 +53,7 @@ const SCORM2004_DIALECT: ScormDialect<SCORM2004API> = {
     timestamp: () => formatISO8601Timestamp(new Date()),
     // SCORM 2004 accepts the canonical interaction `type` strings unchanged.
     typeValue: (t) => t,
-    resultLabels: { correct: 'correct', incorrect: 'incorrect' },
+    incorrectLabel: 'incorrect',
   },
   // localized_string_type, SPM 250 after the tag. Text starting with `{lang=` is rejected even after a tag.
   interactionDescription: (text, lang) =>
