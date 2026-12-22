@@ -205,6 +205,16 @@ test.describe.serial('LMS round-trip — SCORM 1.2', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a refused Initialize shows the launch error', async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as any).API.LMSInitialize = () => 'false';
+    });
+    await page.goto(BASE);
+    await expect(page.getByRole('alert')).toContainText(
+      "This course couldn't start",
+    );
+  });
+
   test('Initialize fires and course boots against mock API', async ({
     page,
   }) => {
@@ -546,6 +556,16 @@ test.describe.serial('LMS round-trip — SCORM 2004', () => {
       () => (window as { __scormErrors?: unknown[] }).__scormErrors ?? [],
     );
     expect(errors).toEqual([]);
+  });
+
+  test('a refused Initialize shows the launch error', async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as any).API_1484_11.Initialize = () => 'false';
+    });
+    await page.goto(BASE);
+    await expect(page.getByRole('alert')).toContainText(
+      "This course couldn't start",
+    );
   });
 
   test('Initialize + GetValue(cmi.suspend_data) fires on boot', async ({

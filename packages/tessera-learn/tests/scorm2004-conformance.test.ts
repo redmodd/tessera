@@ -22,6 +22,19 @@ describe('SCORM2004Adapter against scorm-again', () => {
     return adapter.init();
   }
 
+  it('starts and loads saved state when the session is already open', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const state: SavedState = { b: 1, v: [0, 1], d: 10 };
+    lms = createReal2004Lms();
+    lms.raw.loadFromFlattenedJSON({
+      'cmi.suspend_data': JSON.stringify(state),
+    });
+    lms.raw.Initialize('');
+    adapter = new SCORM2004Adapter(lms.api, createConfig());
+    await adapter.init();
+    expect(adapter.getState()).toEqual(state);
+  });
+
   it('a full happy-path session produces no rejected writes', async () => {
     await start();
     adapter.saveState({ b: 3, v: [0, 1, 2, 3], g: { '2': { s: 80 } }, d: 100 });

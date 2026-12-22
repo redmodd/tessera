@@ -42,6 +42,22 @@ describe('SCORM2004Adapter', () => {
     expect(api.Initialize).toHaveBeenCalledWith('');
   });
 
+  it.each([
+    ['102', 'General Initialization Failure'],
+    ['104', 'Content Instance Terminated'],
+  ])(
+    'rejects with the LMS error when Initialize is refused with %s',
+    async (code, message) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      api.Initialize.mockReturnValue('false');
+      api.GetLastError.mockReturnValue(code);
+      api.GetErrorString.mockReturnValue(message);
+      await expect(adapter.init()).rejects.toThrow(
+        `LMS refused Initialize (LMS error ${code}: ${message})`,
+      );
+    },
+  );
+
   it('reads suspend_data on init', async () => {
     const state: SavedState = {
       b: 3,

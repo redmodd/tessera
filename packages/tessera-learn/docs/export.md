@@ -72,7 +72,7 @@ Author-facing consequences:
 - **Saved question answers give way first.** When a save would exceed the `suspend_data` limit, a quiz draw not yet submitted is left out first, then answers, until it fits, and the console warns once about each. Scores, attempts, retries and locks still restore. The questions come back without the answer shown, or, in a quiz with `draw` or `shuffle`, not at all until Retry draws a new set. A quiz left before Submit draws a new set too.
 - **`scoring.passingScore` is the mastery score.** An LMS-supplied mastery score overrides it at launch under SCORM 1.2, SCORM 2004 and cmi5.
 - **A package declares a pass mark** (`adlcp:masteryscore`, `minNormalizedMeasure`, cmi5 `masteryScore`) **only under `completion.mode: "quiz"` with a quiz verdict.** Anywhere else a `scoring.passingScore` you set still gates quiz pages that set `gatesProgress`, still decides the verdict, and scores are still reported, but the LMS gets no threshold of its own to judge them against.
-- A failed `adapter.init()` renders a visible "This course can't run here" panel, never a silent degradation.
+- A failed `adapter.init()` renders a visible "This course couldn't start" panel, never a silent degradation.
 
 ### Local testing
 

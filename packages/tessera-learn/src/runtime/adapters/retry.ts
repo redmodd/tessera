@@ -22,7 +22,7 @@ export function lmsCallSucceeded(result: unknown): boolean {
   return result !== false && result !== 'false';
 }
 
-function readLastErrorCode(reporter: LMSErrorReporter): string {
+export function readLastErrorCode(reporter: LMSErrorReporter): string {
   try {
     return String(reporter.code() ?? '');
   } catch {
@@ -40,7 +40,7 @@ function formatContext(context: CallContext): string {
   return ` [${typeof context === 'function' ? context() : context}]`;
 }
 
-function formatLMSErrorDetail(
+export function formatLMSErrorDetail(
   errorReporter: LMSErrorReporter,
   code: string,
 ): string {
@@ -141,7 +141,7 @@ export async function withRetry(
     );
   }
   console.warn(
-    `Tessera: LMS call failed after retries${formatContext(context)}${formatLMSErrorDetail(errorReporter, lastErrCode)}, continuing without persistence`,
+    `Tessera: LMS call failed after retries${formatContext(context)}${formatLMSErrorDetail(errorReporter, lastErrCode)}`,
   );
   return false;
 }
