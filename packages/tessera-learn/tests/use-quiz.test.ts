@@ -980,6 +980,37 @@ describe('QuizEngine', () => {
     expect(engine.canSubmit).toBe(true);
   });
 
+  it('keeps the answer when a widget clears a question locked by its feedback', () => {
+    const { engine } = makeEngine({ feedbackMode: 'immediate' });
+    const q = engine.registerQuestion(tfQuestion('a', true, true));
+    q.setAnswer(true);
+    engine.revealFeedback(engine.questions[0]);
+    expect(q.locked).toBe(true);
+    q.setAnswer(undefined);
+
+    expect(q.answer).toBe(true);
+    expect(engine.canSubmit).toBe(true);
+  });
+
+  it('keeps the answer when a widget clears a question an incorrect-only retry locked', () => {
+    const { engine } = makeEngine({
+      graded: true,
+      retryMode: 'incorrect-only',
+    });
+    const right = engine.registerQuestion(tfQuestion('a', true, true));
+    const wrong = engine.registerQuestion(tfQuestion('b', false, true));
+    right.setAnswer(true);
+    wrong.setAnswer(false);
+    engine.submit();
+    engine.retry();
+    expect(right.isLockedCorrect).toBe(true);
+    right.setAnswer(undefined);
+    wrong.setAnswer(true);
+
+    expect(right.answer).toBe(true);
+    expect(engine.canSubmit).toBe(true);
+  });
+
   it('incorrect-only retry keeps a no-correct answer unlocked and resets a wrong one', () => {
     const { engine } = makeEngine({
       graded: true,

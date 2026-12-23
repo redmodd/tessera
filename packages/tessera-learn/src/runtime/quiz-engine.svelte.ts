@@ -410,7 +410,17 @@ export class QuizEngine implements UseQuizHandle {
     return handle;
   }
 
+  #locked(index: number): boolean {
+    return (
+      this.#submitted ||
+      this.#feedbackVisible(index) ||
+      this.#lockedCorrect.has(index)
+    );
+  }
+
   #setAnswer(index: number, answer: unknown): void {
+    // Cleared while locked, a question couldn't be answered again to submit.
+    if (answer === undefined && !this.#submitted && this.#locked(index)) return;
     // The first answer fixes which questions the attempt draws from.
     if (import.meta.env?.DEV && !this.#poolsChecked) {
       this.#poolsChecked = true;
@@ -600,11 +610,7 @@ export class QuizEngine implements UseQuizHandle {
         return engine.#feedbackVisible(i);
       },
       get locked() {
-        return (
-          engine.#submitted ||
-          engine.#feedbackVisible(i) ||
-          engine.#lockedCorrect.has(i)
-        );
+        return engine.#locked(i);
       },
       get isLockedCorrect() {
         return engine.#lockedCorrect.has(i);
