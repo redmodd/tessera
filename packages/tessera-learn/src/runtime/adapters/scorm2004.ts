@@ -94,7 +94,8 @@ export class SCORM2004Adapter extends BaseScormAdapter<SCORM2004API> {
   }
 
   protected sessionOpen(code: string): boolean {
-    return code === '103';
+    // SCORM Cloud also answers 103 after Terminate, when every read is empty.
+    return code === '103' && Boolean(this.read('cmi.completion_status'));
   }
 
   protected override canWrite(): boolean {
