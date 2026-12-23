@@ -20,7 +20,7 @@ import {
   type LMSErrorReporter,
 } from './retry.js';
 import { BaseAdapter } from './base.js';
-import { parseMastery } from './format.js';
+import { formatReal107, parseMastery } from './format.js';
 import type { XAPIAgent } from '../xapi/types.js';
 import type { CourseConfig } from '../types.js';
 import {
@@ -40,6 +40,9 @@ export interface ScormDialect<TApi> {
   apiName: string;
   initializeMethod: keyof TApi;
   sessionTimeKey: string;
+  bookmarkKey: string;
+  /** Parent of the `raw`, `min` and `max` elements. */
+  scoreKey: string;
   masteryKey: string;
   masteryRange: readonly [number, number];
   formatDuration(seconds: number): string;
@@ -211,6 +214,15 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
       );
     }
     this.set('cmi.suspend_data', json);
+    // Bookmark for LMS "Resume from page N" affordances.
+    this.set(this.dialect.bookmarkKey, String(state.b));
+  }
+
+  override setScore(score: number): void {
+    const { scoreKey } = this.dialect;
+    this.set(`${scoreKey}.raw`, formatReal107(score));
+    this.set(`${scoreKey}.min`, '0');
+    this.set(`${scoreKey}.max`, '100');
   }
 
   override setDuration(sessionSeconds: number): void {
@@ -288,7 +300,6 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
     );
   }
 
-  abstract override setScore(score: number): void;
   abstract override setCompletionStatus(status: CompletionStatus): void;
   abstract override setSuccessStatus(
     status: SuccessStatus,

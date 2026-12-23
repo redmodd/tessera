@@ -2,7 +2,6 @@ import { scorm12Type } from '../interaction-format.js';
 import type {
   CompletionStatus,
   ExitMode,
-  SavedState,
   SuccessStatus,
 } from '../persistence.js';
 import type { CourseConfig, Verdict } from '../types.js';
@@ -11,7 +10,7 @@ import {
   findLMSAPI,
   type ScormDialect,
 } from './scorm-base.js';
-import { formatHHMMSS, formatReal107 } from './format.js';
+import { formatHHMMSS } from './format.js';
 import { STANDARDS } from '../standards.js';
 
 /**
@@ -33,6 +32,8 @@ const SCORM12_DIALECT: ScormDialect<SCORM12API> = {
   apiName: 'API',
   initializeMethod: 'LMSInitialize',
   sessionTimeKey: 'cmi.core.session_time',
+  bookmarkKey: 'cmi.core.lesson_location',
+  scoreKey: 'cmi.core.score',
   masteryKey: 'cmi.student_data.mastery_score',
   masteryRange: [0, 100],
   formatDuration: formatHHMMSS,
@@ -88,18 +89,6 @@ export class SCORM12Adapter extends BaseScormAdapter<SCORM12API> {
       Boolean(this.read('cmi.core.lesson_status')) &&
       this.lastErrorCode() === '0'
     );
-  }
-
-  override saveState(state: SavedState): void {
-    super.saveState(state);
-    // §3.4.5.3 — bookmark for LMS "Resume from page N" affordances.
-    this.set('cmi.core.lesson_location', String(state.b));
-  }
-
-  setScore(score: number): void {
-    this.set('cmi.core.score.raw', formatReal107(score));
-    this.set('cmi.core.score.min', '0');
-    this.set('cmi.core.score.max', '100');
   }
 
   setCompletionStatus(status: CompletionStatus): void {
