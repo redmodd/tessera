@@ -142,7 +142,8 @@ export class QuizEngine implements UseQuizHandle {
 
   #answerComplete(i: number): boolean {
     return (
-      this.#answers.has(i) && (this.#internalQuestions[i].complete?.() ?? true)
+      this.#answers.get(i) !== undefined &&
+      (this.#internalQuestions[i].complete?.() ?? true)
     );
   }
 
@@ -223,7 +224,8 @@ export class QuizEngine implements UseQuizHandle {
     return {
       registeredCount: this.#internalQuestions.length,
       questionsCount: attempt.length,
-      answersCount: attempt.filter((i) => this.#answers.has(i)).length,
+      answersCount: attempt.filter((i) => this.#answers.get(i) !== undefined)
+        .length,
       submitCalled: this.#submitCalled,
     };
   }

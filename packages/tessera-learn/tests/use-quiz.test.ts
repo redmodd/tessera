@@ -177,6 +177,25 @@ describe('QuizEngine', () => {
     expect(engine.canSubmit).toBe(true);
   });
 
+  it('counts a cleared answer as unanswered until it is answered again', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { engine, completed } = makeEngine();
+    const q = engine.registerQuestion(tfQuestion('a', true, true));
+    q.setAnswer(true);
+    q.setAnswer(undefined);
+
+    expect(q.answerComplete).toBe(false);
+    expect(engine.canSubmit).toBe(false);
+    expect(engine.stats.answersCount).toBe(0);
+    engine.submit();
+    expect(completed).toEqual([]);
+    expect(engine.attemptCount).toBe(0);
+
+    q.setAnswer(false);
+    expect(q.answerComplete).toBe(true);
+    expect(engine.canSubmit).toBe(true);
+  });
+
   it('submit() dispatches tessera-quiz-complete with the rolled-up score', () => {
     const { engine, events } = makeEngine();
     engine.registerQuestion(tfQuestion('a', true, true)); // correct
