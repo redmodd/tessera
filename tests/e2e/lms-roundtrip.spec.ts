@@ -210,8 +210,8 @@ test.describe.serial('LMS round-trip — SCORM 1.2', () => {
       (window as any).API.LMSInitialize = () => 'false';
     });
     await page.goto(BASE);
-    await expect(page.getByRole('alert')).toContainText(
-      "This course couldn't start",
+    await expect(page.locator('.tessera-error')).toContainText(
+      'LMS refused Initialize',
     );
   });
 
@@ -563,8 +563,8 @@ test.describe.serial('LMS round-trip — SCORM 2004', () => {
       (window as any).API_1484_11.Initialize = () => 'false';
     });
     await page.goto(BASE);
-    await expect(page.getByRole('alert')).toContainText(
-      "This course couldn't start",
+    await expect(page.locator('.tessera-error')).toContainText(
+      'LMS refused Initialize',
     );
   });
 
