@@ -239,7 +239,7 @@ function useQuiz(opts?: { element?: () => HTMLElement | null }): {
   retry(): void;
   startReview(): void;
   exitReview(): void;
-  revealFeedback(q: Question): void; // immediate-feedback flow
+  revealFeedback(q: Question): void; // immediate-feedback flow; no-op until q.answerComplete
 };
 ```
 

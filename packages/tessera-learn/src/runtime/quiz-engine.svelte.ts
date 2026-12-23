@@ -439,8 +439,9 @@ export class QuizEngine implements UseQuizHandle {
 
   revealFeedback(q: Question): void {
     const index = (q as unknown as Record<symbol, unknown>)[this.#indexKey];
-    if (typeof index === 'number' && this.feedbackMode !== 'never')
-      this.#feedbackShown.add(index);
+    if (typeof index !== 'number' || this.feedbackMode === 'never') return;
+    // Feedback locks the question, so unanswered it would block submit.
+    if (this.#answerComplete(index)) this.#feedbackShown.add(index);
   }
 
   submit(): void {

@@ -789,6 +789,7 @@ describe('QuizEngine', () => {
   it('revealFeedback flips feedbackVisible for a question', () => {
     const { engine } = makeEngine({ graded: true, feedbackMode: 'immediate' });
     const a = engine.registerQuestion(tfQuestion('a', true, true));
+    a.setAnswer(true);
     expect(a.feedbackVisible).toBe(false);
     engine.revealFeedback(a);
     expect(a.feedbackVisible).toBe(true);
@@ -797,6 +798,7 @@ describe('QuizEngine', () => {
   it('revealFeedback resolves a proxied copy of a handle', () => {
     const { engine } = makeEngine({ graded: true, feedbackMode: 'immediate' });
     const a = engine.registerQuestion(tfQuestion('a', true, true));
+    a.setAnswer(true);
     const proxied = new Proxy(a, {});
     engine.revealFeedback(proxied);
     expect(a.feedbackVisible).toBe(true);
@@ -807,6 +809,8 @@ describe('QuizEngine', () => {
     const other = makeEngine({ graded: true, feedbackMode: 'immediate' });
     const a = engine.registerQuestion(tfQuestion('a', true, true));
     const foreign = other.engine.registerQuestion(tfQuestion('a', true, true));
+    a.setAnswer(true);
+    foreign.setAnswer(true);
     engine.revealFeedback(foreign);
     expect(a.feedbackVisible).toBe(false);
   });
@@ -815,6 +819,8 @@ describe('QuizEngine', () => {
     const { engine } = makeEngine({ graded: true, feedbackMode: 'immediate' });
     const a = engine.registerQuestion(tfQuestion('a', true, true));
     const b = engine.registerQuestion(tfQuestion('b', false, true));
+    a.setAnswer(true);
+    b.setAnswer(false);
     expect(a.correct).toBeNull();
     engine.revealFeedback(a);
     expect(a.correct).toBe(true);
@@ -989,6 +995,21 @@ describe('QuizEngine', () => {
     q.setAnswer(undefined);
 
     expect(q.answer).toBe(true);
+    expect(engine.canSubmit).toBe(true);
+  });
+
+  it('does not reveal feedback on a cleared question, so it can be answered again', () => {
+    const { engine } = makeEngine({ feedbackMode: 'immediate' });
+    const q = engine.registerQuestion(tfQuestion('a', true, true));
+    q.setAnswer(true);
+    q.setAnswer(undefined);
+    engine.revealFeedback(q);
+    expect(q.feedbackVisible).toBe(false);
+    expect(q.locked).toBe(false);
+
+    q.setAnswer(true);
+    engine.revealFeedback(q);
+    expect(q.locked).toBe(true);
     expect(engine.canSubmit).toBe(true);
   });
 
