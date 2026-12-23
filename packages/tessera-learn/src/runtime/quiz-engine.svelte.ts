@@ -298,7 +298,10 @@ export class QuizEngine implements UseQuizHandle {
     return sorted.every((id, k) => id === ids[k]) ? ids : sorted;
   }
 
-  /** An answer to a question outside the attempt doesn't start it. */
+  /**
+   * An answer to a question outside the attempt doesn't start it. A cleared
+   * answer still counts, so clearing one can't cause a redraw.
+   */
   get #started(): boolean {
     return (
       this.#submitted ||
@@ -537,7 +540,7 @@ export class QuizEngine implements UseQuizHandle {
       for (const i of this.#attempt) {
         // A question restored without its answer can read as correct, and
         // locked it could never be answered.
-        if (!this.#answers.has(i)) continue;
+        if (!this.#answered(i)) continue;
         const correct = this.#internalQuestions[i].checkAnswer();
         if (correct) this.#lockedCorrect.add(i);
         // An answer with no `correct` can't be wrong: it stays, still editable.

@@ -1751,6 +1751,19 @@ describe('QuizEngine quiz bank', () => {
     );
   });
 
+  it('leaves a late question out after the learner clears their only answer', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { engine } = makeEngine({ shuffle: true });
+    const q = engine.registerQuestion(tfQuestion('a', true, true));
+    await flush();
+    q.setAnswer(true);
+    q.setAnswer(undefined);
+    engine.registerQuestion(tfQuestion('b', true, true));
+    await flush();
+
+    expect(ids(engine)).toEqual(['a']);
+  });
+
   it('draws in a late question after a retry whose reset clears the answer', async () => {
     const { engine } = makeEngine({ shuffle: true });
     const q = engine.registerQuestion({
