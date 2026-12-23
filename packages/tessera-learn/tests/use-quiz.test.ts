@@ -962,26 +962,21 @@ describe('QuizEngine', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('incorrect-only retry asks a correct question again when its answer was cleared after submit', () => {
+  it('keeps the answer when a widget clears a correct question after submit', () => {
     const { engine } = makeEngine({
       graded: true,
       retryMode: 'incorrect-only',
     });
-    const reset = vi.fn();
-    const right = engine.registerQuestion({
-      ...tfQuestion('a', true, true),
-      reset,
-    });
+    const right = engine.registerQuestion(tfQuestion('a', true, true));
     const wrong = engine.registerQuestion(tfQuestion('b', false, true));
     right.setAnswer(true);
     wrong.setAnswer(false);
     engine.submit();
     right.setAnswer(undefined);
+    expect(right.answer).toBe(true);
     engine.retry();
 
-    expect(right.locked).toBe(false);
-    expect(reset).toHaveBeenCalledOnce();
-    right.setAnswer(true);
+    expect(right.isLockedCorrect).toBe(true);
     wrong.setAnswer(true);
     expect(engine.canSubmit).toBe(true);
   });
@@ -1766,6 +1761,22 @@ describe('QuizEngine quiz bank', () => {
     expect(warn).not.toHaveBeenCalledWith(
       expect.stringMatching(/after the learner started/),
     );
+  });
+
+  it('draws in a late question after a retry whose reset clears the answer', async () => {
+    const { engine } = makeEngine({ shuffle: true });
+    const q = engine.registerQuestion({
+      ...tfQuestion('a', true, true),
+      reset: () => q.setAnswer(undefined),
+    });
+    await flush();
+    q.setAnswer(true);
+    engine.submit();
+    engine.retry();
+    engine.registerQuestion(tfQuestion('b', true, true));
+    await flush();
+
+    expect(engine.questions.map((qq) => qq.id).sort()).toEqual(['a', 'b']);
   });
 
   it('does not warn about a pool that fills up in a later update', async () => {

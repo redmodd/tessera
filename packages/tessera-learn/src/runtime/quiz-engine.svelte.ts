@@ -420,7 +420,7 @@ export class QuizEngine implements UseQuizHandle {
 
   #setAnswer(index: number, answer: unknown): void {
     // Cleared while locked, a question couldn't be answered again to submit.
-    if (answer === undefined && !this.#submitted && this.#locked(index)) return;
+    if (answer === undefined && this.#locked(index)) return;
     // The first answer fixes which questions the attempt draws from.
     if (import.meta.env?.DEV && !this.#poolsChecked) {
       this.#poolsChecked = true;
@@ -439,9 +439,9 @@ export class QuizEngine implements UseQuizHandle {
 
   revealFeedback(q: Question): void {
     const index = (q as unknown as Record<symbol, unknown>)[this.#indexKey];
-    if (typeof index !== 'number' || this.feedbackMode === 'never') return;
     // Feedback locks the question, so unanswered it would block submit.
-    if (this.#answerComplete(index)) this.#feedbackShown.add(index);
+    if (typeof index === 'number' && this.#answerComplete(index))
+      this.#feedbackShown.add(index);
   }
 
   submit(): void {
@@ -535,9 +535,9 @@ export class QuizEngine implements UseQuizHandle {
       this.#attemptIds !== null && (!incorrectOnly || this.#questionMissing);
     if (incorrectOnly && !redraw) {
       for (const i of this.#attempt) {
-        // A question with no answer (cleared, or not restored) can read as
-        // correct, and locked it could never be answered.
-        if (!this.#answered(i)) continue;
+        // A question restored without its answer can read as correct, and
+        // locked it could never be answered.
+        if (!this.#answers.has(i)) continue;
         const correct = this.#internalQuestions[i].checkAnswer();
         if (correct) this.#lockedCorrect.add(i);
         // An answer with no `correct` can't be wrong: it stays, still editable.
