@@ -956,6 +956,30 @@ describe('QuizEngine', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it('incorrect-only retry asks a correct question again when its answer was cleared after submit', () => {
+    const { engine } = makeEngine({
+      graded: true,
+      retryMode: 'incorrect-only',
+    });
+    const reset = vi.fn();
+    const right = engine.registerQuestion({
+      ...tfQuestion('a', true, true),
+      reset,
+    });
+    const wrong = engine.registerQuestion(tfQuestion('b', false, true));
+    right.setAnswer(true);
+    wrong.setAnswer(false);
+    engine.submit();
+    right.setAnswer(undefined);
+    engine.retry();
+
+    expect(right.locked).toBe(false);
+    expect(reset).toHaveBeenCalledOnce();
+    right.setAnswer(true);
+    wrong.setAnswer(true);
+    expect(engine.canSubmit).toBe(true);
+  });
+
   it('incorrect-only retry keeps a no-correct answer unlocked and resets a wrong one', () => {
     const { engine } = makeEngine({
       graded: true,

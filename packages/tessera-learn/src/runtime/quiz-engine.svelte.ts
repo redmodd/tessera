@@ -140,10 +140,13 @@ export class QuizEngine implements UseQuizHandle {
     );
   }
 
+  #answered(i: number): boolean {
+    return this.#answers.get(i) !== undefined;
+  }
+
   #answerComplete(i: number): boolean {
     return (
-      this.#answers.get(i) !== undefined &&
-      (this.#internalQuestions[i].complete?.() ?? true)
+      this.#answered(i) && (this.#internalQuestions[i].complete?.() ?? true)
     );
   }
 
@@ -224,8 +227,7 @@ export class QuizEngine implements UseQuizHandle {
     return {
       registeredCount: this.#internalQuestions.length,
       questionsCount: attempt.length,
-      answersCount: attempt.filter((i) => this.#answers.get(i) !== undefined)
-        .length,
+      answersCount: attempt.filter((i) => this.#answered(i)).length,
       submitCalled: this.#submitCalled,
     };
   }
@@ -522,9 +524,9 @@ export class QuizEngine implements UseQuizHandle {
       this.#attemptIds !== null && (!incorrectOnly || this.#questionMissing);
     if (incorrectOnly && !redraw) {
       for (const i of this.#attempt) {
-        // A question restored without its answer can read as correct, and
-        // locked it could never be answered.
-        if (!this.#answers.has(i)) continue;
+        // A question with no answer (cleared, or not restored) can read as
+        // correct, and locked it could never be answered.
+        if (!this.#answered(i)) continue;
         const correct = this.#internalQuestions[i].checkAnswer();
         if (correct) this.#lockedCorrect.add(i);
         // An answer with no `correct` can't be wrong: it stays, still editable.
