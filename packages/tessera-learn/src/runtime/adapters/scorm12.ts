@@ -81,6 +81,15 @@ export class SCORM12Adapter extends BaseScormAdapter<SCORM12API> {
     super(api, SCORM12_DIALECT, config);
   }
 
+  // SCORM 1.2 has no "already initialized" error, but lesson_status always has
+  // a value in an open session.
+  protected sessionOpen(): boolean {
+    return (
+      Boolean(this.read('cmi.core.lesson_status')) &&
+      this.lastErrorCode() === '0'
+    );
+  }
+
   override saveState(state: SavedState): void {
     super.saveState(state);
     // §3.4.5.3 — bookmark for LMS "Resume from page N" affordances.

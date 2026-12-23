@@ -42,6 +42,27 @@ describe('SCORM2004Adapter', () => {
     expect(api.Initialize).toHaveBeenCalledWith('');
   });
 
+  it('rejects with the LMS error when the session has already ended', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    api.Initialize.mockReturnValue('false');
+    api.GetLastError.mockReturnValue('104');
+    api.GetErrorString.mockReturnValue('Content Instance Terminated');
+    await expect(adapter.init()).rejects.toThrow(
+      'LMS refused Initialize (LMS error 104: Content Instance Terminated)',
+    );
+  });
+
+  it('rejects when the LMS reports an ended session as already initialized', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    api.Initialize.mockReturnValue('false');
+    api.GetLastError.mockReturnValue('103');
+    api.GetErrorString.mockReturnValue('Already Initialized');
+    api.GetValue.mockReturnValue('');
+    await expect(adapter.init()).rejects.toThrow(
+      'LMS refused Initialize (LMS error 103: Already Initialized)',
+    );
+  });
+
   it('reads suspend_data on init', async () => {
     const state: SavedState = {
       b: 3,

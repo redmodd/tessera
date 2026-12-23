@@ -13,7 +13,9 @@ import {
 import {
   WriteQueue,
   callSyncOrWarn,
+  formatLMSErrorDetail,
   lmsCallSucceeded,
+  readLastErrorCode,
   withRetry,
   type LMSErrorReporter,
 } from './retry.js';
@@ -112,6 +114,13 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
     }
   }
 
+  protected lastErrorCode(): string {
+    return readLastErrorCode(this.#errorReporter);
+  }
+
+  /** After a refused Initialize: whether the LMS refused only because the session is already open. */
+  protected abstract sessionOpen(code: string): boolean;
+
   // SCORM 2004 overrides this to block writes in browse/review mode (§4.2.1.5).
   protected canWrite(): boolean {
     return !this.#terminated;
@@ -129,10 +138,12 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
       'Initialize',
     );
     if (!initialized) {
-      console.warn(
-        'Tessera: LMS Initialize failed — all subsequent persistence calls will fail with error 301 (Not Initialized). Reload the launch from the LMS.',
-      );
-      return;
+      const code = this.lastErrorCode();
+      // Format first: sessionOpen() can replace the LMS's last diagnostic.
+      const detail = formatLMSErrorDetail(this.#errorReporter, code);
+      if (!this.sessionOpen(code)) {
+        throw new Error(`LMS refused Initialize${detail}`);
+      }
     }
 
     const { masteryKey, masteryRange } = this.dialect;

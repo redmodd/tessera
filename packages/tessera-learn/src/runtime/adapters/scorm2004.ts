@@ -93,6 +93,11 @@ export class SCORM2004Adapter extends BaseScormAdapter<SCORM2004API> {
     this.#readOnly = mode === 'browse' || mode === 'review';
   }
 
+  protected sessionOpen(code: string): boolean {
+    // SCORM Cloud also answers 103 after Terminate, when every read is empty.
+    return code === '103' && Boolean(this.read('cmi.completion_status'));
+  }
+
   protected override canWrite(): boolean {
     return super.canWrite() && !this.#readOnly;
   }

@@ -137,6 +137,39 @@ describe('SCORM12Adapter', () => {
     expect(api.LMSInitialize).toHaveBeenCalledWith('');
   });
 
+  it('rejects with the LMS error when LMSInitialize is refused', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let code = '101';
+    api.LMSInitialize.mockReturnValue('false');
+    api.LMSGetValue.mockImplementation(() => {
+      code = '301';
+      return '';
+    });
+    api.LMSGetLastError.mockImplementation(() => code);
+    api.LMSGetErrorString.mockReturnValue('General Exception');
+    api.LMSGetDiagnostic.mockImplementation(() =>
+      code === '101' ? 'LMS unavailable' : 'Not initialized',
+    );
+    await expect(adapter.init()).rejects.toThrow(
+      'LMS refused Initialize (LMS error 101: General Exception — LMS unavailable)',
+    );
+  });
+
+  it.each([
+    ['an empty status', '', '0'],
+    ['an undefined status', undefined, '0'],
+    ['an empty error code', 'incomplete', ''],
+  ])(
+    'rejects when a refusing LMS answers with %s',
+    async (_label, status, code) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      api.LMSInitialize.mockReturnValue('false');
+      api.LMSGetValue.mockReturnValue(status as string);
+      api.LMSGetLastError.mockReturnValue(code);
+      await expect(adapter.init()).rejects.toThrow('LMS refused Initialize');
+    },
+  );
+
   it('reads suspend_data on init', async () => {
     const state: SavedState = {
       b: 3,
@@ -1184,21 +1217,6 @@ describe('SCORM12Adapter', () => {
   // ---- error logging (parity with cmi5) ----
 
   describe('error logging parity with cmi5', () => {
-    it('warns with LMS error code + diagnostic when LMSInitialize fails', async () => {
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      api.LMSInitialize.mockReturnValue('false');
-      api.LMSGetLastError.mockReturnValue('101');
-      api.LMSGetErrorString.mockReturnValue('General Exception');
-      api.LMSGetDiagnostic.mockReturnValue('LMS unavailable');
-      await adapter.init();
-      const messages = printed(warn);
-      expect(messages).toMatch(/Initialize/);
-      expect(messages).toMatch(/101/);
-      expect(messages).toMatch(/General Exception/);
-      expect(messages).toMatch(/LMS unavailable/);
-      expect(messages).toMatch(/error 301/);
-    });
-
     it('warns when cmi.interactions._count is non-numeric (would clobber prior records)', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       api.LMSGetValue.mockImplementation((key) =>
