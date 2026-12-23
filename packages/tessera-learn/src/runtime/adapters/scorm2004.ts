@@ -1,7 +1,6 @@
 import type {
   CompletionStatus,
   ExitMode,
-  SavedState,
   SuccessStatus,
 } from '../persistence.js';
 import {
@@ -44,6 +43,8 @@ const SCORM2004_DIALECT: ScormDialect<SCORM2004API> = {
   apiName: 'API_1484_11',
   initializeMethod: 'Initialize',
   sessionTimeKey: 'cmi.session_time',
+  bookmarkKey: 'cmi.location',
+  scoreKey: 'cmi.score',
   masteryKey: 'cmi.scaled_passing_score',
   masteryRange: [-1, 1],
   formatDuration: formatISO8601Duration,
@@ -102,16 +103,8 @@ export class SCORM2004Adapter extends BaseScormAdapter<SCORM2004API> {
     return super.canWrite() && !this.#readOnly;
   }
 
-  override saveState(state: SavedState): void {
-    super.saveState(state);
-    // §4.2.1.4 — bookmark for LMS "Resume from page N" affordances.
-    this.set('cmi.location', String(state.b));
-  }
-
-  setScore(score: number): void {
-    this.set('cmi.score.raw', formatReal107(score));
-    this.set('cmi.score.min', '0');
-    this.set('cmi.score.max', '100');
+  override setScore(score: number): void {
+    super.setScore(score);
     // §4.2.4.3.5 — score.scaled is bounded to [-1, 1].
     this.set('cmi.score.scaled', formatReal107(toScaled(score)));
   }
