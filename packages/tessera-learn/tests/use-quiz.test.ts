@@ -177,6 +177,25 @@ describe('QuizEngine', () => {
     expect(engine.canSubmit).toBe(true);
   });
 
+  it('counts a cleared answer as unanswered until it is answered again', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { engine, completed } = makeEngine();
+    const q = engine.registerQuestion(tfQuestion('a', true, true));
+    q.setAnswer(true);
+    q.setAnswer(undefined);
+
+    expect(q.answerComplete).toBe(false);
+    expect(engine.canSubmit).toBe(false);
+    expect(engine.stats.answersCount).toBe(0);
+    engine.submit();
+    expect(completed).toEqual([]);
+    expect(engine.attemptCount).toBe(0);
+
+    q.setAnswer(false);
+    expect(q.answerComplete).toBe(true);
+    expect(engine.canSubmit).toBe(true);
+  });
+
   it('submit() dispatches tessera-quiz-complete with the rolled-up score', () => {
     const { engine, events } = makeEngine();
     engine.registerQuestion(tfQuestion('a', true, true)); // correct
@@ -440,9 +459,15 @@ describe('QuizEngine', () => {
     it('keeps feedback hidden on a restored result until a retry', () => {
       const { engine } = makeEngine(
         { graded: true, feedbackMode: 'immediate' },
-        { restore: { attempts: 1, score: 80 } },
+        { restore: { attempts: 1, score: 80, responses: { a: true } } },
       );
-      const a = engine.registerQuestion(tfQuestion('a', true, true));
+      const a = engine.registerQuestion({
+        ...tfQuestion('a', true, true),
+        restore: () => {},
+      });
+      engine.registerQuestion(tfQuestion('b', true, true));
+      expect(engine.restored).toBe(true);
+      expect(a.answerComplete).toBe(true);
       engine.revealFeedback(a);
       expect(a.feedbackVisible).toBe(false);
       expect(a.correct).toBeNull();
@@ -770,6 +795,7 @@ describe('QuizEngine', () => {
   it('revealFeedback flips feedbackVisible for a question', () => {
     const { engine } = makeEngine({ graded: true, feedbackMode: 'immediate' });
     const a = engine.registerQuestion(tfQuestion('a', true, true));
+    a.setAnswer(true);
     expect(a.feedbackVisible).toBe(false);
     engine.revealFeedback(a);
     expect(a.feedbackVisible).toBe(true);
@@ -778,6 +804,7 @@ describe('QuizEngine', () => {
   it('revealFeedback resolves a proxied copy of a handle', () => {
     const { engine } = makeEngine({ graded: true, feedbackMode: 'immediate' });
     const a = engine.registerQuestion(tfQuestion('a', true, true));
+    a.setAnswer(true);
     const proxied = new Proxy(a, {});
     engine.revealFeedback(proxied);
     expect(a.feedbackVisible).toBe(true);
@@ -788,6 +815,7 @@ describe('QuizEngine', () => {
     const other = makeEngine({ graded: true, feedbackMode: 'immediate' });
     const a = engine.registerQuestion(tfQuestion('a', true, true));
     const foreign = other.engine.registerQuestion(tfQuestion('a', true, true));
+    a.setAnswer(true);
     engine.revealFeedback(foreign);
     expect(a.feedbackVisible).toBe(false);
   });
@@ -796,6 +824,8 @@ describe('QuizEngine', () => {
     const { engine } = makeEngine({ graded: true, feedbackMode: 'immediate' });
     const a = engine.registerQuestion(tfQuestion('a', true, true));
     const b = engine.registerQuestion(tfQuestion('b', false, true));
+    a.setAnswer(true);
+    b.setAnswer(false);
     expect(a.correct).toBeNull();
     engine.revealFeedback(a);
     expect(a.correct).toBe(true);
@@ -935,6 +965,52 @@ describe('QuizEngine', () => {
     engine.questions[0].setAnswer('x');
     engine.submit();
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('keeps the answer when a widget clears a question locked by submit or an incorrect-only retry', () => {
+    const { engine } = makeEngine({
+      graded: true,
+      retryMode: 'incorrect-only',
+    });
+    const right = engine.registerQuestion(tfQuestion('a', true, true));
+    const wrong = engine.registerQuestion(tfQuestion('b', false, true));
+    right.setAnswer(true);
+    wrong.setAnswer(false);
+    engine.submit();
+    right.setAnswer(undefined);
+    expect(right.answer).toBe(true);
+
+    engine.retry();
+    expect(right.isLockedCorrect).toBe(true);
+    right.setAnswer(undefined);
+    expect(right.answer).toBe(true);
+    wrong.setAnswer(true);
+    expect(engine.canSubmit).toBe(true);
+  });
+
+  it('keeps the answer when a widget clears a question locked by its feedback', () => {
+    const { engine } = makeEngine({ feedbackMode: 'immediate' });
+    const q = engine.registerQuestion(tfQuestion('a', true, true));
+    q.setAnswer(true);
+    engine.revealFeedback(q);
+    expect(q.locked).toBe(true);
+    q.setAnswer(undefined);
+
+    expect(q.answer).toBe(true);
+    expect(engine.canSubmit).toBe(true);
+  });
+
+  it('does not reveal feedback on a cleared question, so it can be answered again', () => {
+    const { engine } = makeEngine({ feedbackMode: 'immediate' });
+    const q = engine.registerQuestion(tfQuestion('a', true, true));
+    q.setAnswer(true);
+    q.setAnswer(undefined);
+    engine.revealFeedback(q);
+    expect(q.feedbackVisible).toBe(false);
+    expect(q.locked).toBe(false);
+
+    q.setAnswer(true);
+    expect(engine.canSubmit).toBe(true);
   });
 
   it('incorrect-only retry keeps a no-correct answer unlocked and resets a wrong one', () => {
@@ -1671,6 +1747,35 @@ describe('QuizEngine quiz bank', () => {
     expect(warn).not.toHaveBeenCalledWith(
       expect.stringMatching(/after the learner started/),
     );
+  });
+
+  it('leaves a late question out after the learner clears their only answer', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { engine } = makeEngine({ shuffle: true });
+    const q = engine.registerQuestion(tfQuestion('a', true, true));
+    await flush();
+    q.setAnswer(true);
+    q.setAnswer(undefined);
+    engine.registerQuestion(tfQuestion('b', true, true));
+    await flush();
+
+    expect(ids(engine)).toEqual(['a']);
+  });
+
+  it('draws in a late question after a retry whose reset clears the answer', async () => {
+    const { engine } = makeEngine({ shuffle: true });
+    const q = engine.registerQuestion({
+      ...tfQuestion('a', true, true),
+      reset: () => q.setAnswer(undefined),
+    });
+    await flush();
+    q.setAnswer(true);
+    engine.submit();
+    engine.retry();
+    engine.registerQuestion(tfQuestion('b', true, true));
+    await flush();
+
+    expect(ids(engine).sort()).toEqual(['a', 'b']);
   });
 
   it('does not warn about a pool that fills up in a later update', async () => {

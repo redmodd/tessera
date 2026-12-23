@@ -140,9 +140,13 @@ export class QuizEngine implements UseQuizHandle {
     );
   }
 
+  #answered(i: number): boolean {
+    return this.#answers.get(i) !== undefined;
+  }
+
   #answerComplete(i: number): boolean {
     return (
-      this.#answers.has(i) && (this.#internalQuestions[i].complete?.() ?? true)
+      this.#answered(i) && (this.#internalQuestions[i].complete?.() ?? true)
     );
   }
 
@@ -223,7 +227,7 @@ export class QuizEngine implements UseQuizHandle {
     return {
       registeredCount: this.#internalQuestions.length,
       questionsCount: attempt.length,
-      answersCount: attempt.filter((i) => this.#answers.has(i)).length,
+      answersCount: attempt.filter((i) => this.#answered(i)).length,
       submitCalled: this.#submitCalled,
     };
   }
@@ -294,7 +298,10 @@ export class QuizEngine implements UseQuizHandle {
     return sorted.every((id, k) => id === ids[k]) ? ids : sorted;
   }
 
-  /** An answer to a question outside the attempt doesn't start it. */
+  /**
+   * An answer to a question outside the attempt doesn't start it. A cleared
+   * answer still counts, so clearing one can't cause a redraw.
+   */
   get #started(): boolean {
     return (
       this.#submitted ||
@@ -406,7 +413,17 @@ export class QuizEngine implements UseQuizHandle {
     return handle;
   }
 
+  #locked(index: number): boolean {
+    return (
+      this.#submitted ||
+      this.#feedbackVisible(index) ||
+      this.#lockedCorrect.has(index)
+    );
+  }
+
   #setAnswer(index: number, answer: unknown): void {
+    // Cleared while locked, a question couldn't be answered again to submit.
+    if (answer === undefined && this.#locked(index)) return;
     // The first answer fixes which questions the attempt draws from.
     if (import.meta.env?.DEV && !this.#poolsChecked) {
       this.#poolsChecked = true;
@@ -425,7 +442,8 @@ export class QuizEngine implements UseQuizHandle {
 
   revealFeedback(q: Question): void {
     const index = (q as unknown as Record<symbol, unknown>)[this.#indexKey];
-    if (typeof index === 'number' && this.feedbackMode !== 'never')
+    // Feedback locks the question, so unanswered it would block submit.
+    if (typeof index === 'number' && this.#answerComplete(index))
       this.#feedbackShown.add(index);
   }
 
@@ -522,7 +540,7 @@ export class QuizEngine implements UseQuizHandle {
       for (const i of this.#attempt) {
         // A question restored without its answer can read as correct, and
         // locked it could never be answered.
-        if (!this.#answers.has(i)) continue;
+        if (!this.#answered(i)) continue;
         const correct = this.#internalQuestions[i].checkAnswer();
         if (correct) this.#lockedCorrect.add(i);
         // An answer with no `correct` can't be wrong: it stays, still editable.
@@ -596,11 +614,7 @@ export class QuizEngine implements UseQuizHandle {
         return engine.#feedbackVisible(i);
       },
       get locked() {
-        return (
-          engine.#submitted ||
-          engine.#feedbackVisible(i) ||
-          engine.#lockedCorrect.has(i)
-        );
+        return engine.#locked(i);
       },
       get isLockedCorrect() {
         return engine.#lockedCorrect.has(i);

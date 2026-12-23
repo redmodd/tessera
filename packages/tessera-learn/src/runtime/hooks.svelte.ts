@@ -479,7 +479,7 @@ export interface UseQuizHandle {
   startReview(): void;
   exitReview(): void;
   retry(): void;
-  /** Reveal feedback for the given question. */
+  /** Reveal feedback for the given question; a no-op until its answer is complete. */
   revealFeedback(q: Question): void;
 }
 
