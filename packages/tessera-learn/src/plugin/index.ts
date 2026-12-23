@@ -65,23 +65,19 @@ import {
   type ValidatedConfig,
 } from './build-context.js';
 
-import { AUDIT_ENV_FLAG } from './a11y/audit.js';
-
 export { runAudit } from './a11y/audit.js';
 
-function isAuditBuild(): boolean {
-  return process.env[AUDIT_ENV_FLAG] === '1';
-}
-
-export function tesseraPlugin(options: { standardOverride?: string } = {}) {
-  const { standardOverride } = options;
+export function tesseraPlugin(
+  options: { standardOverride?: string; audit?: boolean } = {},
+) {
+  const { standardOverride, audit } = options;
   const profile = standardProfile(standardOverride);
   if (standardOverride && !profile) {
     throw new Error(
       `standardOverride must be ${quoteList(STANDARD_IDS)}, got ${formatValue(standardOverride)}`,
     );
   }
-  const ctx = new BuildContext(profile?.id);
+  const ctx = new BuildContext(profile?.id, audit);
   return [
     {
       name: 'tessera:context',
@@ -582,7 +578,7 @@ function tesseraExportPlugin(ctx: BuildContext): Plugin {
         cpSync(assetsDir, resolve(ctx.outDir, 'assets'), { recursive: true });
       }
 
-      if (isAuditBuild()) return;
+      if (ctx.audit) return;
 
       const { config, profile } = ctx.validatedConfig();
       await runExport(
@@ -660,7 +656,7 @@ function tesseraAdapterPlugin(ctx: BuildContext): Plugin {
 
     // The audit renders headless with no LMS, where a packaged standard's
     // createAdapter throws, so render with WebAdapter.
-    const profile = isAuditBuild() ? undefined : ctx.validatedConfig().profile;
+    const profile = ctx.audit ? undefined : ctx.validatedConfig().profile;
     if (profile?.packaged) return generateLmsAdapterModule(profile);
     return `
 import { WebAdapter } from 'tessera-learn/runtime/adapters/web.js';
@@ -674,7 +670,7 @@ export function createAdapter(config, manifest) {
 function tesseraXAPISetupPlugin(ctx: BuildContext): Plugin {
   return virtualModule('tessera:xapi-setup', 'virtual:tessera-xapi-setup', () =>
     // The audit runs offline, so it never wires real LRS destinations.
-    !ctx.isBuild || (!isAuditBuild() && wiresXAPIClient(ctx.validatedConfig()))
+    !ctx.isBuild || (!ctx.audit && wiresXAPIClient(ctx.validatedConfig()))
       ? `export { buildXAPIClient } from 'tessera-learn/runtime/xapi/setup.js';`
       : `export async function buildXAPIClient() { return null; }`,
   );

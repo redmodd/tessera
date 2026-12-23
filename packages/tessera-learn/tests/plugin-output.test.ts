@@ -62,9 +62,11 @@ function buildEnd(plugin: Plugin): void {
   (plugin.buildEnd as any).call(plugin);
 }
 
-function validatedBuild(): (name: string) => Plugin {
+function validatedBuild(
+  options?: Parameters<typeof tesseraPlugin>[0],
+): (name: string) => Plugin {
   writeLessonPage(projectRoot);
-  const get = resolvedPlugins(projectRoot, 'build');
+  const get = resolvedPlugins(projectRoot, 'build', options);
   const validation = get('tessera:validation');
   buildStart(validation);
   return get;
@@ -255,8 +257,8 @@ describe('generated index.html Content-Security-Policy', () => {
 });
 
 describe('export packaging gate', () => {
-  function buildPlugins() {
-    const get = validatedBuild();
+  function buildPlugins(options?: Parameters<typeof tesseraPlugin>[0]) {
+    const get = validatedBuild(options);
     const entry = get('tessera:index-html');
     const exporter = get('tessera:export');
     const validation = get('tessera:validation');
@@ -319,6 +321,33 @@ describe('export packaging gate', () => {
       readdirSync(projectRoot).filter((f) => f.endsWith('.zip')),
     ).toHaveLength(1);
   });
+
+  it.each(['web', 'scorm12', 'scorm2004', 'cmi5', 'xapi'])(
+    'builds a %s course for the audit without its LMS, LRS or package',
+    async (standard) => {
+      writeConfigSource(
+        `export default { title: "T", language: "en", export: { standard: "${standard}" }, xapi: { id: "lrs", endpoint: "https://lrs.example/xapi/", auth: "a2V5OnNlY3JldA==", activityId: "https://example.com/course", actor: { mbox: "mailto:a@example.com" } } };`,
+      );
+      seedStaleDist();
+
+      const { entry, exporter, get } = buildPlugins({ audit: true });
+      expect(loadModule(get('tessera:adapter'))).toContain('new WebAdapter');
+      expect(loadModule(get('tessera:xapi-setup'))).toContain('return null');
+      writeBundle(exporter);
+      (entry.closeBundle as any).call(entry);
+      await (exporter.closeBundle as any).call(exporter);
+
+      expect(readdirSync(resolve(projectRoot, 'dist')).sort()).toEqual([
+        'assets',
+        'index.html',
+        'tessera',
+        'tincan.xml',
+      ]);
+      expect(
+        readdirSync(projectRoot).filter((f) => f.endsWith('.zip')),
+      ).toEqual([]);
+    },
+  );
 
   async function exportCmi5(
     config: string,

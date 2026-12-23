@@ -24,8 +24,9 @@ export function resolvedContext(
 export function resolvedPlugins(
   root: string,
   command: Command = 'serve',
+  options?: Parameters<typeof tesseraPlugin>[0],
 ): (name: string) => Plugin {
-  const plugins = tesseraPlugin() as Plugin[];
+  const plugins = tesseraPlugin(options) as Plugin[];
   const get = (name: string) => {
     const plugin = plugins.find((p) => p.name === name);
     if (!plugin) throw new Error(`plugin ${name} not found`);

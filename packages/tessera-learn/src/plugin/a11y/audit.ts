@@ -23,10 +23,6 @@ export const IMPACT_LEVELS = [
 
 export type ImpactLevel = (typeof IMPACT_LEVELS)[number];
 
-// Set by runAudit during its build/preview; the plugin forces the WebAdapter,
-// skips export packaging, and stubs xAPI while it's set. See plugin/index.ts.
-export const AUDIT_ENV_FLAG = 'TESSERA_A11Y_AUDIT';
-
 type AxeResults = Awaited<ReturnType<AxeBuilder['analyze']>>;
 type AxeResult = AxeResults['violations'][number];
 type AxeNode = AxeResult['nodes'][number];
@@ -399,9 +395,6 @@ export async function runAudit(
   // A throwaway web build, kept out of dist/ so a real LMS export is untouched.
   const auditDist = resolve(projectRoot, 'node_modules', '.tessera-a11y');
 
-  const prevEnv = process.env[AUDIT_ENV_FLAG];
-  process.env[AUDIT_ENV_FLAG] = '1';
-
   let server: PreviewServer | undefined;
   try {
     const { settings, manifest, base } = await buildCourse(
@@ -453,8 +446,6 @@ export async function runAudit(
     );
     return 1;
   } finally {
-    if (prevEnv === undefined) delete process.env[AUDIT_ENV_FLAG];
-    else process.env[AUDIT_ENV_FLAG] = prevEnv;
     await server?.close().catch((err: unknown) => {
       console.warn(
         `${stderrTag('yellow')} Could not close the preview server: ${errorMessage(err)}`,
@@ -472,10 +463,12 @@ async function buildCourse(
   const { resolveTesseraConfig } = await import('../inline-config.js');
   // Carries tesseraPlugin() + the Svelte compiler; without it the plugin-less
   // build would silently produce a broken bundle (there is no vite.config.js).
-  const baseConfig = await resolveTesseraConfig(projectRoot, workspaceRoot, {
-    command: 'build',
-    mode: 'production',
-  });
+  const baseConfig = await resolveTesseraConfig(
+    projectRoot,
+    workspaceRoot,
+    { command: 'build', mode: 'production' },
+    { audit: true },
+  );
 
   let contextApi: ContextPluginApi | undefined;
   console.log('[tessera a11y] Building course…');

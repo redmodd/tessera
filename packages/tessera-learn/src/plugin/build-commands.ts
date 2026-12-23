@@ -32,7 +32,7 @@ export async function runBuild(
     projectRoot,
     workspaceRoot,
     { command: 'build', mode: 'production' },
-    standardOverride,
+    { standardOverride },
   );
   await build(config);
   return 0;

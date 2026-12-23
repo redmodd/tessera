@@ -1,5 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -42,6 +48,26 @@ test.describe('Tier 2 — runtime accessibility audit', () => {
     expect(code).toBe(0);
     expect(report.totalPages).toBeGreaterThan(1);
     expect(report.pagesAudited).toBe(report.totalPages);
+  });
+
+  test('audits an LMS course without its LMS, and leaves dist/ alone', async () => {
+    test.setTimeout(120_000);
+    const dir = copyForAudit('sequential');
+    const config = resolve(dir, 'course.config.js');
+    const source = readFileSync(config, 'utf-8');
+    const scorm = source.replace("standard: 'web'", "standard: 'scorm12'");
+    expect(scorm).not.toBe(source);
+    writeFileSync(config, scorm);
+    mkdirSync(resolve(dir, 'dist'));
+    writeFileSync(resolve(dir, 'dist/exported.txt'), '');
+
+    await audit(dir);
+
+    const report = readReport(dir);
+    expect(report.pagesAudited).toBe(report.totalPages);
+    expect(report.pagesFailedToLoad).toBe(0);
+    expect(readdirSync(resolve(dir, 'dist'))).toEqual(['exported.txt']);
+    expect(readdirSync(dir).filter((f) => f.endsWith('.zip'))).toEqual([]);
   });
 
   // A custom layout.svelte renders no default-layout sidebar, so enumeration
