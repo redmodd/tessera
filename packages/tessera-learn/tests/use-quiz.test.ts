@@ -459,9 +459,15 @@ describe('QuizEngine', () => {
     it('keeps feedback hidden on a restored result until a retry', () => {
       const { engine } = makeEngine(
         { graded: true, feedbackMode: 'immediate' },
-        { restore: { attempts: 1, score: 80 } },
+        { restore: { attempts: 1, score: 80, responses: { a: true } } },
       );
-      const a = engine.registerQuestion(tfQuestion('a', true, true));
+      const a = engine.registerQuestion({
+        ...tfQuestion('a', true, true),
+        restore: () => {},
+      });
+      engine.registerQuestion(tfQuestion('b', true, true));
+      expect(engine.restored).toBe(true);
+      expect(a.answerComplete).toBe(true);
       engine.revealFeedback(a);
       expect(a.feedbackVisible).toBe(false);
       expect(a.correct).toBeNull();
@@ -810,7 +816,6 @@ describe('QuizEngine', () => {
     const a = engine.registerQuestion(tfQuestion('a', true, true));
     const foreign = other.engine.registerQuestion(tfQuestion('a', true, true));
     a.setAnswer(true);
-    foreign.setAnswer(true);
     engine.revealFeedback(foreign);
     expect(a.feedbackVisible).toBe(false);
   });
@@ -962,7 +967,7 @@ describe('QuizEngine', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('keeps the answer when a widget clears a correct question after submit', () => {
+  it('keeps the answer when a widget clears a question locked by submit or an incorrect-only retry', () => {
     const { engine } = makeEngine({
       graded: true,
       retryMode: 'incorrect-only',
@@ -974,9 +979,11 @@ describe('QuizEngine', () => {
     engine.submit();
     right.setAnswer(undefined);
     expect(right.answer).toBe(true);
-    engine.retry();
 
+    engine.retry();
     expect(right.isLockedCorrect).toBe(true);
+    right.setAnswer(undefined);
+    expect(right.answer).toBe(true);
     wrong.setAnswer(true);
     expect(engine.canSubmit).toBe(true);
   });
@@ -985,7 +992,7 @@ describe('QuizEngine', () => {
     const { engine } = makeEngine({ feedbackMode: 'immediate' });
     const q = engine.registerQuestion(tfQuestion('a', true, true));
     q.setAnswer(true);
-    engine.revealFeedback(engine.questions[0]);
+    engine.revealFeedback(q);
     expect(q.locked).toBe(true);
     q.setAnswer(undefined);
 
@@ -1005,25 +1012,6 @@ describe('QuizEngine', () => {
     q.setAnswer(true);
     engine.revealFeedback(q);
     expect(q.locked).toBe(true);
-    expect(engine.canSubmit).toBe(true);
-  });
-
-  it('keeps the answer when a widget clears a question an incorrect-only retry locked', () => {
-    const { engine } = makeEngine({
-      graded: true,
-      retryMode: 'incorrect-only',
-    });
-    const right = engine.registerQuestion(tfQuestion('a', true, true));
-    const wrong = engine.registerQuestion(tfQuestion('b', false, true));
-    right.setAnswer(true);
-    wrong.setAnswer(false);
-    engine.submit();
-    engine.retry();
-    expect(right.isLockedCorrect).toBe(true);
-    right.setAnswer(undefined);
-    wrong.setAnswer(true);
-
-    expect(right.answer).toBe(true);
     expect(engine.canSubmit).toBe(true);
   });
 
@@ -1776,7 +1764,7 @@ describe('QuizEngine quiz bank', () => {
     engine.registerQuestion(tfQuestion('b', true, true));
     await flush();
 
-    expect(engine.questions.map((qq) => qq.id).sort()).toEqual(['a', 'b']);
+    expect(ids(engine).sort()).toEqual(['a', 'b']);
   });
 
   it('does not warn about a pool that fills up in a later update', async () => {
