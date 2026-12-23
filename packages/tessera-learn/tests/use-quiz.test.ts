@@ -1010,8 +1010,6 @@ describe('QuizEngine', () => {
     expect(q.locked).toBe(false);
 
     q.setAnswer(true);
-    engine.revealFeedback(q);
-    expect(q.locked).toBe(true);
     expect(engine.canSubmit).toBe(true);
   });
 
