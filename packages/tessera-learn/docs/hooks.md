@@ -162,11 +162,11 @@ function useQuestion(opts: {
   weight?: number; // page-level rollup weight (default 1)
   maxRetries?: number; // standalone retry cap, counted across visits to the page (default Infinity); ignored inside a quiz
   complete?: () => boolean; // is the answer fully specified? default true
-  reset?: () => void;
+  reset?: () => void; // put the widget back to its start; runs on q.reset() and retry, after the answer is cleared
   restore?: (response: Interaction['response']) => unknown; // put a saved answer back, typed as your response()'s `response`; see "Returning to a question"
 }): Question & {
   submit(): void; // standalone: own check. quiz: no-op
-  reset(): void; // clear the answer; after a standalone submit, same as retry()
+  reset(): void; // clear the answer; after a standalone submit, same as retry(). quiz: no-op while locked
   retry(): void; // standalone: no-op unless canRetry. Always a no-op inside a quiz
   readonly canRetry: boolean; // standalone: true after a submit that scored under 100, until maxRetries is hit
   readonly retryCount: number; // standalone: retries spent, counted across visits to the page
@@ -176,6 +176,29 @@ function useQuestion(opts: {
 ```
 
 See [Recipe 2b](recipes.md#recipe-2b-custom-question-widget-for-a-custom-quiz-shell) for a full widget and [Recipe 3](recipes.md#recipe-3-graded-standalone-question) for a graded standalone.
+
+### Starting with an answer
+
+A widget that starts with a value, such as a slider, must call `setAnswer()` itself for that value to count as an answer. Do it in `onMount` and in `reset`, not in an `$effect`: a retry or `q.reset()` clears the answer and then runs `reset`, but an effect does not rerun when the value stays the same, so Submit would stay disabled.
+
+```js
+import { onMount } from 'svelte';
+
+const start = 5;
+let value = $state(start);
+
+const q = useQuestion({
+  id,
+  response: () => ({ type: 'numeric', response: value, correct: { min: 7 } }),
+  restore: (response) => (value = response),
+  reset: () => q.setAnswer((value = start)),
+});
+onMount(() => {
+  if (!q.submitted) q.setAnswer(value);
+});
+```
+
+Call `q.setAnswer(value)` when the learner changes the value too.
 
 ### Returning to a question
 

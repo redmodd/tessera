@@ -106,13 +106,9 @@ function tfQuestion(id: string, response: boolean, correct: boolean) {
 }
 
 describe('QuizEngine', () => {
-  it("leaves submit and retry to the quiz and resets only the question's widget", () => {
+  it('leaves submit and retry to the quiz', () => {
     const { engine, reports } = makeEngine();
-    const reset = vi.fn();
-    const q = engine.registerQuestion({
-      ...tfQuestion('a', true, true),
-      reset,
-    });
+    const q = engine.registerQuestion(tfQuestion('a', true, true));
     q.setAnswer(true);
 
     expect(q.mode).toBe('quiz');
@@ -123,10 +119,49 @@ describe('QuizEngine', () => {
 
     engine.submit();
     q.retry();
-    q.reset();
     expect(q.retryCount).toBe(0);
-    expect(reset).toHaveBeenCalledTimes(1);
     expect(engine.state).toBe('submitted');
+  });
+
+  it('clears the answer and the widget on reset()', () => {
+    const { engine } = makeEngine();
+    const reset = vi.fn();
+    const q = engine.registerQuestion({
+      ...tfQuestion('a', true, true),
+      reset,
+    });
+    q.setAnswer(true);
+    q.reset();
+
+    expect(reset).toHaveBeenCalledTimes(1);
+    expect(q.answer).toBeUndefined();
+    expect(engine.canSubmit).toBe(false);
+  });
+
+  it('keeps an answer the reset option sets', () => {
+    const { engine } = makeEngine();
+    const q = engine.registerQuestion({
+      ...tfQuestion('a', true, true),
+      reset: () => q.setAnswer('default'),
+    });
+    q.setAnswer(true);
+    q.reset();
+    expect(q.answer).toBe('default');
+  });
+
+  it('ignores reset() on a locked question', () => {
+    const { engine } = makeEngine();
+    const reset = vi.fn();
+    const q = engine.registerQuestion({
+      ...tfQuestion('a', true, true),
+      reset,
+    });
+    q.setAnswer(true);
+    engine.submit();
+    q.reset();
+
+    expect(reset).not.toHaveBeenCalled();
+    expect(q.answer).toBe(true);
   });
 
   it('starts in answering state with no questions', () => {
@@ -1749,18 +1784,35 @@ describe('QuizEngine quiz bank', () => {
     );
   });
 
-  it('leaves a late question out after the learner clears their only answer', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const { engine } = makeEngine({ shuffle: true });
-    const q = engine.registerQuestion(tfQuestion('a', true, true));
-    await flush();
-    q.setAnswer(true);
-    q.setAnswer(undefined);
-    engine.registerQuestion(tfQuestion('b', true, true));
-    await flush();
+  it.each(['reset', 'setAnswer'] as const)(
+    'leaves a late question out after %s() clears the only answer',
+    async (clear) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const { engine } = makeEngine({ shuffle: true });
+      const q = engine.registerQuestion(tfQuestion('a', true, true));
+      await flush();
+      q.setAnswer(true);
+      q[clear](undefined);
+      engine.registerQuestion(tfQuestion('b', true, true));
+      await flush();
 
-    expect(ids(engine)).toEqual(['a']);
-  });
+      expect(ids(engine)).toEqual(['a']);
+    },
+  );
+
+  it.each(['reset', 'setAnswer'] as const)(
+    'draws in a late question after %s() clears an unanswered one',
+    async (clear) => {
+      const { engine } = makeEngine({ shuffle: true });
+      const q = engine.registerQuestion(tfQuestion('a', true, true));
+      await flush();
+      q[clear](undefined);
+      engine.registerQuestion(tfQuestion('b', true, true));
+      await flush();
+
+      expect(ids(engine).sort()).toEqual(['a', 'b']);
+    },
+  );
 
   it('draws in a late question after a retry whose reset clears the answer', async () => {
     const { engine } = makeEngine({ shuffle: true });

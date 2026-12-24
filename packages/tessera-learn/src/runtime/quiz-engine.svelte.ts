@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { normalizeWeight, scoredMean } from './progress.svelte.js';
 import { restoreResponse, type Interaction } from './interaction.js';
@@ -423,7 +424,9 @@ export class QuizEngine implements UseQuizHandle {
 
   #setAnswer(index: number, answer: unknown): void {
     // Cleared while locked, a question couldn't be answered again to submit.
-    if (answer === undefined && this.#locked(index)) return;
+    // Clearing an answer never given mustn't start the attempt.
+    if (answer === undefined && (this.#locked(index) || !this.#answered(index)))
+      return;
     // The first answer fixes which questions the attempt draws from.
     if (import.meta.env?.DEV && !this.#poolsChecked) {
       this.#poolsChecked = true;
@@ -626,7 +629,8 @@ export class QuizEngine implements UseQuizHandle {
         return engine.#inAttempt(i);
       },
       setAnswer(a: unknown) {
-        engine.#setAnswer(i, a);
+        // An effect that clears a question mustn't rerun, and clear again, on each answer.
+        untrack(() => engine.#setAnswer(i, a));
       },
       commit() {
         // A submitted answer is already reported, in this visit or an earlier one.
@@ -638,7 +642,11 @@ export class QuizEngine implements UseQuizHandle {
       submit() {},
       retry() {},
       reset() {
-        engine.#internalQuestions[i].reset?.();
+        untrack(() => {
+          if (engine.#locked(i)) return;
+          engine.#setAnswer(i, undefined);
+          engine.#internalQuestions[i].reset?.();
+        });
       },
       canRetry: false,
       retryCount: 0,

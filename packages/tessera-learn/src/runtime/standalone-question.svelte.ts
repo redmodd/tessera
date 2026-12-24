@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import { isCorrect, restoreResponse, type Interaction } from './interaction.js';
 import type { UseQuestionHandle, UseQuestionOptions } from './hooks.svelte.js';
 import type { QuizEngineDeps } from './quiz-engine.svelte.js';
@@ -138,8 +139,11 @@ export class StandaloneQuestion implements UseQuestionHandle {
   };
 
   reset = (): void => {
-    if (this.#submitted) this.retry();
-    else this.#clear();
+    // An effect that resets a question mustn't rerun, and retry it, on submit.
+    untrack(() => {
+      if (this.#submitted) this.retry();
+      else this.#clear();
+    });
   };
 
   retry = (): void => {

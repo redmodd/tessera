@@ -124,7 +124,7 @@ export interface UseQuestionOptions<I extends Interaction = Interaction> {
 export interface UseQuestionHandle extends Question {
   /** Standalone submit. No-op inside a quiz (the shell drives submission). */
   submit(): void;
-  /** Clear the answer. After a standalone submit, same as `retry()`. */
+  /** Clear the answer. After a standalone submit, same as `retry()`. No-op on a locked quiz question. */
   reset(): void;
   /** Standalone retry. No-op unless `canRetry`. Always a no-op inside a quiz. */
   retry(): void;
