@@ -86,7 +86,7 @@ export function runDuplicate(
   console.log(
     `\nCreated ${rel} (duplicated from ${srcRel}).\n\n` +
       `Remember to update the title in ${rel}/course.config.js.\n\n` +
-      `Next steps:\n  pnpm tessera dev ${target}\n`,
+      `Next steps:\n  pnpm dev ${target}\n`,
   );
   return 0;
 }

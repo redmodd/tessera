@@ -67,13 +67,13 @@ function listHint(workspaceRoot: string): string {
   const { courses, malformed } = scanCourses(workspaceRoot);
   if (courses.length === 0) {
     return (
-      '\nNo courses found. Create one with `tessera new <name>`.' +
+      '\nNo courses found. Create one with `pnpm tessera new <name>`.' +
       malformedHint(malformed)
     );
   }
   return (
     `\nAvailable courses:\n${courses.map((c) => `  ${c}`).join('\n')}` +
-    '\nName one (`tessera <command> <course>`), or run `npx tessera <command>` from inside its folder.' +
+    '\nName one (`pnpm <command> <course>`), or run `npx tessera <command>` from inside its folder.' +
     malformedHint(malformed)
   );
 }
