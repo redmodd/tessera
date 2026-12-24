@@ -73,14 +73,17 @@ A standalone practice widget written straight into a page. Emits a `matching` in
     restore: (saved) => saved,
   });
 
+  // A restored question can come back without its answer.
+  const pairs = $derived(q.answer ?? []);
+
   function connect(l, r) {
-    q.setAnswer([...q.answer.filter(([a]) => a !== l), [l, r]]);
+    q.setAnswer([...pairs.filter(([a]) => a !== l), [l, r]]);
   }
 </script>
 
 <div>
   <p>{PROMPT}</p>
-  <!-- line-drawing UI, keyboard-operable with buttons, calls connect(l, r) -->
+  <!-- line-drawing UI, keyboard-operable with buttons, draws `pairs`, calls connect(l, r) -->
   <QuestionReview {q} />
 </div>
 ```
