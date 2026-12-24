@@ -110,6 +110,7 @@ describe('useQuestion — standalone mode', () => {
     const q = useQuestion({
       id: 'q1',
       text: 'Pick a',
+      initial: true,
       response: () => interaction,
     });
     q.submit();
@@ -170,6 +171,7 @@ describe('useQuestion — standalone mode', () => {
 
     useQuestion({
       id: 'q1',
+      initial: true,
       response: () => interaction,
       restore: () => {},
     }).submit();
@@ -187,6 +189,7 @@ describe('useQuestion — standalone mode', () => {
     vi.stubEnv('DEV', false);
     useQuestion({
       id: 'q2',
+      initial: true,
       response: () => interaction,
       restore: () => {},
     }).submit();
@@ -199,6 +202,7 @@ describe('useQuestion — standalone mode', () => {
 
     useQuestion({
       id: 'q1',
+      initial: true,
       response: () => ({
         type: 'performance',
         response: [['s', '0.7']],
@@ -253,8 +257,8 @@ describe('useQuestion — standalone mode', () => {
 
     const response = () =>
       ({ type: 'true-false', response: true, correct: true }) as Interaction;
-    useQuestion({ id: 'q1', graded: true, response }).submit();
-    useQuestion({ id: 'q2', graded: true, response }).submit();
+    useQuestion({ id: 'q1', graded: true, initial: true, response }).submit();
+    useQuestion({ id: 'q2', graded: true, initial: true, response }).submit();
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toContain('page "page-0"');
     expect(warn.mock.calls[0][0]).toContain('does not declare');
@@ -278,6 +282,7 @@ describe('useQuestion — standalone mode', () => {
 
     const q = useQuestion({
       id: 'q1',
+      initial: true,
       response: () => ({ type: 'true-false', response: true, correct: true }),
     });
     q.submit();
@@ -296,6 +301,7 @@ describe('useQuestion — standalone mode', () => {
     const q = useQuestion({
       id: 'q1',
       graded: true,
+      initial: true,
       response: () => ({ type: 'true-false', response: true, correct: true }),
     });
     q.submit();
@@ -320,6 +326,7 @@ describe('useQuestion — standalone mode', () => {
     useQuestion({
       id: 'q1',
       graded: true,
+      initial: true,
       response: () => ({ type: 'true-false', response: true, correct: true }),
     }).submit();
 
@@ -337,6 +344,7 @@ describe('useQuestion — standalone mode', () => {
       id: 'q1',
       graded: true,
       weight: 3,
+      initial: true,
       response: () => ({ type: 'true-false', response: true, correct: true }),
     }).submit();
 
@@ -393,6 +401,7 @@ describe('useQuestion — standalone mode', () => {
     useQuestion({
       id: 'q1',
       graded: true,
+      initial: '2',
       response: () => ({
         type: 'choice',
         response: ['2'],

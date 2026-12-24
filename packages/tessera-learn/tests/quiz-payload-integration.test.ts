@@ -23,7 +23,7 @@ interface Registration {
   reset?: () => void;
 }
 
-function makeQuizCtx() {
+function makeQuizCtx(answer?: unknown) {
   const registrations: Registration[] = [];
   const quiz: any = {
     registerQuestion(api: Registration) {
@@ -32,7 +32,7 @@ function makeQuizCtx() {
         id: api.id,
         submitted: false,
         correct: null,
-        answer: undefined,
+        answer,
         feedbackVisible: false,
         locked: false,
         isLockedCorrect: false,
@@ -80,6 +80,17 @@ describe('Built-in question components emit Interaction payloads in quiz mode', 
     });
     expect(reg.id).toBe('q1');
     expect(reg.text()).toBe('Pick one');
+  });
+
+  it('MultipleChoice reports no response for a null answer', () => {
+    const { quiz, registrations } = makeQuizCtx(null);
+    mountInQuiz(
+      MultipleChoice,
+      { id: 'q1', question: 'Pick one', options: ['a', 'b'], correct: 1 },
+      quiz,
+    );
+
+    expect(registrations[0].interaction().response).toEqual([]);
   });
 
   it('MultipleChoice reports numeric options as text', () => {

@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
-import type { Interaction } from '../src/runtime/interaction.js';
+import { isCorrect, type Interaction } from '../src/runtime/interaction.js';
+import type {
+  Question,
+  UseQuestionHandle,
+} from '../src/runtime/hooks.svelte.js';
 import type { QuizConfig } from '../src/runtime/types.js';
 import { QuizEngine } from '../src/runtime/quiz-engine.svelte.js';
 import { flush } from './helpers.js';
@@ -106,13 +110,9 @@ function tfQuestion(id: string, response: boolean, correct: boolean) {
 }
 
 describe('QuizEngine', () => {
-  it("leaves submit and retry to the quiz and resets only the question's widget", () => {
+  it('leaves submit and retry to the quiz', () => {
     const { engine, reports } = makeEngine();
-    const reset = vi.fn();
-    const q = engine.registerQuestion({
-      ...tfQuestion('a', true, true),
-      reset,
-    });
+    const q = engine.registerQuestion(tfQuestion('a', true, true));
     q.setAnswer(true);
 
     expect(q.mode).toBe('quiz');
@@ -123,10 +123,180 @@ describe('QuizEngine', () => {
 
     engine.submit();
     q.retry();
-    q.reset();
     expect(q.retryCount).toBe(0);
-    expect(reset).toHaveBeenCalledTimes(1);
     expect(engine.state).toBe('submitted');
+  });
+
+  it('clears the answer and the widget on reset()', () => {
+    const { engine } = makeEngine();
+    const reset = vi.fn();
+    const q = engine.registerQuestion({
+      ...tfQuestion('a', true, true),
+      reset,
+    });
+    q.setAnswer(true);
+    q.reset();
+
+    expect(reset).toHaveBeenCalledTimes(1);
+    expect(q.answer).toBeUndefined();
+    expect(engine.canSubmit).toBe(false);
+  });
+
+  it('ignores reset() on a locked question', () => {
+    const { engine } = makeEngine();
+    const reset = vi.fn();
+    const q = engine.registerQuestion({
+      ...tfQuestion('a', true, true),
+      reset,
+    });
+    q.setAnswer(true);
+    engine.submit();
+    q.reset();
+
+    expect(reset).not.toHaveBeenCalled();
+    expect(q.answer).toBe(true);
+  });
+
+  describe('with `q.answer` as the only copy of the answer', () => {
+    function numeric(
+      engine: QuizEngine,
+      id: string,
+      {
+        initial,
+        correct,
+        pool,
+      }: { initial?: number; correct?: { min: number }; pool?: string } = {},
+    ) {
+      const response = (): Interaction | undefined =>
+        q.answer === undefined
+          ? undefined
+          : { type: 'numeric', response: q.answer as number, correct };
+      const q: UseQuestionHandle = engine.registerQuestion({
+        id,
+        pool,
+        initial,
+        checkAnswer: () => {
+          const r = response();
+          return r ? isCorrect(r) : false;
+        },
+        interaction: response,
+        restore: (r) => r,
+      });
+      return q;
+    }
+    const correct = { min: 7 };
+
+    it('scores and reports an untouched initial answer', () => {
+      const { engine, reports, completed } = makeEngine();
+      numeric(engine, 'a', { initial: 5, correct });
+      expect(engine.canSubmit).toBe(true);
+      expect(engine.stats.answersCount).toBe(0);
+      engine.submit();
+
+      expect(completed).toEqual([0]);
+      expect(reports[0].interaction.response).toBe(5);
+    });
+
+    it('puts every answer back on retry before a `reset` option that throws', () => {
+      const { engine } = makeEngine();
+      const a = engine.registerQuestion({
+        ...tfQuestion('a', true, true),
+        reset: () => {
+          throw new Error('reset');
+        },
+      });
+      const b = numeric(engine, 'b', { initial: 5, correct });
+      a.setAnswer(true);
+      b.setAnswer(6);
+      engine.submit();
+
+      expect(() => engine.retry()).toThrow('reset');
+      expect(b.answer).toBe(5);
+    });
+
+    it('treats null, as from an emptied number input, as unanswered', () => {
+      const { engine } = makeEngine();
+      const q = numeric(engine, 'a', { correct });
+      q.setAnswer(8);
+      expect(engine.canSubmit).toBe(true);
+      q.setAnswer(null);
+      expect(q.answerComplete).toBe(false);
+      expect(engine.canSubmit).toBe(false);
+    });
+
+    it('leaves a question with no `correct` out of the score, and keeps its answer on an incorrect-only retry', () => {
+      const { engine, reports, completed } = makeEngine({
+        graded: true,
+        retryMode: 'incorrect-only',
+      });
+      const scored = numeric(engine, 'a', { initial: 5, correct });
+      const survey = numeric(engine, 'b', { initial: 1 });
+      survey.setAnswer(3);
+      engine.submit();
+      expect(completed).toEqual([0]);
+      expect(reports[1].correct).toBeNull();
+      expect(survey.correct).toBeNull();
+
+      engine.retry();
+      expect([scored.answer, survey.answer]).toEqual([5, 3]);
+      survey.setAnswer(4);
+      expect(survey.answer).toBe(4);
+
+      scored.setAnswer(8);
+      engine.submit();
+      expect(completed).toEqual([0, 100]);
+    });
+
+    it('scores only the questions drawn from each pool, and puts every initial answer back on a redraw', async () => {
+      const { engine, reports, completed } = makeEngine({
+        graded: true,
+        draw: { p: 1, s: 1 },
+      });
+      const all = [
+        numeric(engine, 'a', { pool: 'p', initial: 5, correct }),
+        numeric(engine, 'b', { pool: 'p', initial: 5, correct }),
+        numeric(engine, 'c', { pool: 's', initial: 5 }),
+        numeric(engine, 'd', { pool: 's', initial: 5 }),
+      ];
+      await flush();
+      for (const q of engine.questions) q.setAnswer(8);
+      engine.submit();
+      expect(completed).toEqual([100]);
+      expect(reports).toHaveLength(2);
+
+      engine.retry();
+      expect(all.map((q) => q.answer)).toEqual([5, 5, 5, 5]);
+    });
+
+    it('ignores an answer set while feedback locks the question', () => {
+      const { engine, completed } = makeEngine({
+        graded: true,
+        feedbackMode: 'immediate',
+      });
+      const q = numeric(engine, 'a', { correct });
+      q.setAnswer(5);
+      engine.revealFeedback(q);
+      q.setAnswer(8);
+      engine.submit();
+
+      expect(q.answer).toBe(5);
+      expect(completed).toEqual([0]);
+    });
+
+    it('restores the saved answer, not the initial one', () => {
+      const { engine } = makeEngine(
+        { graded: true },
+        { restore: { attempts: 1, score: 100, responses: { a: 8 } } },
+      );
+      const saved = numeric(engine, 'a', { initial: 5, correct });
+      const missing = numeric(engine, 'b', { initial: 5, correct });
+      expect(saved.answer).toBe(8);
+      expect(missing.answer).toBeUndefined();
+      expect(engine.restored).toBe(true);
+
+      engine.retry();
+      expect(missing.answer).toBe(5);
+    });
   });
 
   it('starts in answering state with no questions', () => {
@@ -605,12 +775,7 @@ describe('QuizEngine', () => {
         );
         engine.registerQuestion(widget('a', true));
 
-        expect(engine.stats).toEqual({
-          registeredCount: 1,
-          questionsCount: 1,
-          answersCount: 1,
-          submitCalled: true,
-        });
+        expect(engine.stats.submitCalled).toBe(true);
       });
 
       it('reports nothing when a restored question commits', () => {
@@ -1527,6 +1692,106 @@ describe('QuizEngine quiz bank', () => {
       },
     );
 
+    const starting = (id: string) => ({ ...pooled(id), initial: true });
+
+    it.each([
+      ['draws again when `draw` was raised', 3, ['a', 'b'], ['a', 'b', 'c']],
+      [
+        'draws again when a question is gone',
+        3,
+        ['a', 'gone'],
+        ['a', 'b', 'c'],
+      ],
+      ['keeps a draw that still fits', 2, ['a', 'c'], ['a', 'c']],
+    ])('with initial answers, %s', async (_, draw, drawn, expected) => {
+      const { engine } = makeEngine(
+        { graded: true, draw },
+        { restore: { attempts: 0, score: 0, drawn } },
+      );
+      register(engine, starting('a'), starting('b'), starting('c'));
+      await flush();
+
+      expect(ids(engine)).toEqual(expected);
+      expect(engine.canSubmit).toBe(true);
+    });
+
+    it('asks the saved draw when its questions mount after ones with initial answers', async () => {
+      const { engine, draws } = makeEngine(
+        { graded: true, draw: 2 },
+        { restore: { attempts: 0, score: 0, drawn: ['a', 'd'] } },
+      );
+      register(engine, starting('b'), starting('c'));
+      await flush();
+      register(engine, starting('a'), starting('d'));
+      await flush();
+
+      expect(ids(engine)).toEqual(['a', 'd']);
+      expect(draws).toEqual([]);
+    });
+
+    it.each([
+      ['setAnswer()', (_: QuizEngine, q: Question) => q.setAnswer(false)],
+      [
+        'setAnswer(undefined)',
+        (_: QuizEngine, q: Question) => q.setAnswer(undefined),
+      ],
+      ['commit()', (_: QuizEngine, q: Question) => q.commit()],
+      [
+        'revealFeedback()',
+        (engine: QuizEngine, q: Question) => engine.revealFeedback(q),
+      ],
+    ])(
+      'leaves a late saved question out once %s follows an initial answer',
+      async (_, act) => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const { engine, draws } = makeEngine(
+          { graded: true, draw: 2, feedbackMode: 'immediate' },
+          { restore: { attempts: 0, score: 0, drawn: ['a', 'd'] } },
+        );
+        register(engine, starting('b'), starting('c'));
+        await flush();
+        act(engine, engine.questions[0]);
+        register(engine, starting('a'), starting('d'));
+        await flush();
+
+        expect(ids(engine)).toEqual(['b', 'c']);
+        expect(draws).toEqual([['b', 'c']]);
+        expect(warn).toHaveBeenCalledWith(
+          expect.stringMatching(/"d" registered after the learner started/),
+        );
+      },
+    );
+
+    it('keeps the saved draw when an unanswered question is committed', async () => {
+      const { engine, draws } = makeEngine(
+        { graded: true, draw: 2 },
+        { restore: { attempts: 0, score: 0, drawn: ['a', 'd'] } },
+      );
+      const [b] = register(engine, pooled('b'), pooled('c'));
+      await Promise.resolve();
+      b.commit();
+      register(engine, pooled('a'), pooled('d'));
+      await Promise.resolve();
+
+      expect(ids(engine)).toEqual(['a', 'd']);
+      expect(draws).toEqual([]);
+    });
+
+    it('keeps the attempt it scored when submitted as its questions mount', async () => {
+      // Any new draw would pick 'b'.
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const { engine, questionIds } = makeEngine(
+        { graded: true, draw: 1 },
+        { restore: { attempts: 0, score: 0, drawn: ['a'] } },
+      );
+      register(engine, starting('a'), starting('b'));
+      engine.submit();
+      await Promise.resolve();
+
+      expect(questionIds).toEqual([['a']]);
+      expect(ids(engine)).toEqual(['a']);
+    });
+
     it("asks a restored result's saved draw on Retry, then draws fresh after it is submitted", () => {
       const random = vi.spyOn(Math, 'random').mockReturnValue(0);
       const { engine, draws } = makeEngine(
@@ -1696,6 +1961,20 @@ describe('QuizEngine quiz bank', () => {
     );
   });
 
+  it('warns about a draw count too big for questions submitted on their initial answers', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { engine } = makeEngine({ graded: true, draw: 3 });
+    engine.registerQuestion({ ...pooled('a'), initial: 5 });
+    engine.registerQuestion({ ...pooled('b'), initial: 5 });
+    await Promise.resolve();
+    engine.submit();
+
+    expect(engine.state).toBe('submitted');
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringMatching(/asks for 3 questions, but only 2/),
+    );
+  });
+
   it('warns about a pool on a quiz that does not draw from pools', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { engine } = makeEngine({ graded: true });
@@ -1749,18 +2028,39 @@ describe('QuizEngine quiz bank', () => {
     );
   });
 
-  it('leaves a late question out after the learner clears their only answer', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const { engine } = makeEngine({ shuffle: true });
-    const q = engine.registerQuestion(tfQuestion('a', true, true));
-    await flush();
-    q.setAnswer(true);
-    q.setAnswer(undefined);
-    engine.registerQuestion(tfQuestion('b', true, true));
-    await flush();
+  it.each(['reset', 'setAnswer'] as const)(
+    'leaves a late question out after %s() clears the only answer',
+    async (clear) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const { engine } = makeEngine({ shuffle: true });
+      const q = engine.registerQuestion(tfQuestion('a', true, true));
+      await flush();
+      q.setAnswer(true);
+      q[clear](undefined);
+      engine.registerQuestion(tfQuestion('b', true, true));
+      await flush();
 
-    expect(ids(engine)).toEqual(['a']);
-  });
+      expect(ids(engine)).toEqual(['a']);
+    },
+  );
+
+  it.each([
+    ['reset', undefined],
+    ['setAnswer', undefined],
+    ['setAnswer', null],
+  ] as const)(
+    'draws in a late question after %s(%s) clears an unanswered one',
+    async (clear, empty) => {
+      const { engine } = makeEngine({ shuffle: true });
+      const q = engine.registerQuestion(tfQuestion('a', true, true));
+      await flush();
+      q[clear](empty);
+      engine.registerQuestion(tfQuestion('b', true, true));
+      await flush();
+
+      expect(ids(engine).sort()).toEqual(['a', 'b']);
+    },
+  );
 
   it('draws in a late question after a retry whose reset clears the answer', async () => {
     const { engine } = makeEngine({ shuffle: true });

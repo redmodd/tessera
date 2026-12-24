@@ -3,7 +3,6 @@
   import { QuestionReview, useQuestion } from '../../src/index.js';
 
   let { id, prompt, options, correct } = $props();
-  let selected = $state(null);
 
   const q = useQuestion({
     get id() {
@@ -11,23 +10,14 @@
     },
     response: () => ({
       type: 'choice',
-      response: selected !== null ? [String(selected)] : [],
+      response: q.answer != null ? [String(q.answer)] : [],
       correct: correct === undefined ? undefined : [String(correct)],
       options: options.map((_, i) => String(i)),
     }),
-    reset: () => {
-      selected = null;
-    },
-    restore: ([choice]) => (selected = Number(choice)),
+    restore: ([choice]) => Number(choice),
   });
 
   onMount(() => q.setRender(view));
-
-  function pick(i) {
-    if (q.locked) return;
-    selected = i;
-    q.setAnswer(i);
-  }
 </script>
 
 {#snippet view()}
@@ -35,13 +25,12 @@
     <fieldset disabled={q.locked}>
       <legend>{prompt}</legend>
       {#each options as opt, i (i)}
-        {@const chosen = (q.feedbackVisible ? q.answer : selected) === i}
         <label>
           <input
             type="radio"
             name={id}
-            checked={chosen}
-            onchange={() => pick(i)}
+            checked={q.answer === i}
+            onchange={() => q.setAnswer(i)}
           />
           {opt}
         </label>

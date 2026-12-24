@@ -1,5 +1,4 @@
 <script>
-  import { SvelteMap } from 'svelte/reactivity';
   import { useQuestion } from '../runtime/hooks.svelte.js';
   import {
     MATCH_PAIR_COLORS,
@@ -29,7 +28,6 @@
   } = $props();
 
   let shuffledRight = $state(shuffledPairs());
-  const matches = new SvelteMap();
   let selectedLeft = $state(null);
   let selectedRight = $state(null);
   let leftFocus = $state(0);
@@ -46,7 +44,6 @@
   }
 
   function resetState() {
-    matches.clear();
     selectedLeft = null;
     selectedRight = null;
     shuffledRight = shuffledPairs();
@@ -71,20 +68,17 @@
         };
       },
       reset: resetState,
-      restore: (response) => {
-        const saved = response.map((pair) =>
-          pair.map((index) => savedIndex(index, pairs)),
-        );
-        for (const [left, right] of saved) matches.set(left, right);
-        return new Map(matches);
-      },
+      restore: (response) =>
+        new Map(
+          response.map((pair) => pair.map((index) => savedIndex(index, pairs))),
+        ),
     }),
   );
+  const matches = $derived(q.answer ?? new Map());
 
   const inQuiz = q.mode === 'quiz';
 
   function handleLeftClick(leftIndex) {
-    if (q.locked) return;
     if (selectedLeft === leftIndex) {
       selectedLeft = null;
       return;
@@ -94,7 +88,6 @@
   }
 
   function handleRightClick(rightOriginalIndex) {
-    if (q.locked) return;
     if (selectedRight === rightOriginalIndex) {
       selectedRight = null;
       return;
@@ -104,19 +97,19 @@
   }
 
   function createMatch(leftIndex, rightOriginalIndex) {
-    const priorLeft = leftFor(rightOriginalIndex);
-    if (priorLeft !== undefined) matches.delete(priorLeft);
-    matches.set(leftIndex, rightOriginalIndex);
+    const next = new Map(matches);
+    next.delete(leftFor(rightOriginalIndex));
+    next.set(leftIndex, rightOriginalIndex);
     selectedLeft = null;
     selectedRight = null;
 
-    q.setAnswer(new Map(matches));
+    q.setAnswer(next);
   }
 
   function removeMatch(leftIndex) {
-    if (q.locked) return;
-    matches.delete(leftIndex);
-    q.setAnswer(new Map(matches));
+    const next = new Map(matches);
+    next.delete(leftIndex);
+    q.setAnswer(next);
   }
 
   function leftFor(rightOriginalIndex) {
@@ -207,8 +200,7 @@
           class:correct={result === 'correct'}
           class:incorrect={result === 'incorrect'}
           style:--match-color={color}
-          onclick={() =>
-            matched && !q.locked ? removeMatch(i) : handleLeftClick(i)}
+          onclick={() => (matched ? removeMatch(i) : handleLeftClick(i))}
           onfocus={() => (leftFocus = i)}
           onkeydown={onItemKeydown}
           tabindex={leftFocus === i ? 0 : -1}

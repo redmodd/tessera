@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import { isCorrect, restoreResponse, type Interaction } from './interaction.js';
 import type { UseQuestionHandle, UseQuestionOptions } from './hooks.svelte.js';
 import type { QuizEngineDeps } from './quiz-engine.svelte.js';
@@ -23,18 +24,21 @@ export class StandaloneQuestion implements UseQuestionHandle {
   readonly render = undefined;
 
   #opts: UseQuestionOptions;
+  #initial: unknown;
   #deps: StandaloneQuestionDeps;
 
   #submitted = $state(false);
   #correct = $state<boolean | null>(null);
   #score = $state(0);
   #retryCount = $state(0);
-  #answer = $state<unknown>(undefined);
+  #answer = $state.raw<unknown>(undefined);
   #reported: string | null = null;
 
   constructor(opts: UseQuestionOptions, deps: StandaloneQuestionDeps) {
     this.#opts = opts;
     this.#deps = deps;
+    this.#initial = opts.initial;
+    this.#answer = this.#initial;
     const { saved } = deps;
     if (!saved) return;
     this.#submitted = true;
@@ -63,7 +67,8 @@ export class StandaloneQuestion implements UseQuestionHandle {
   }
 
   get answerComplete(): boolean {
-    return this.#answer !== undefined && (this.#opts.complete?.() ?? true);
+    // `bind:value` gives null for an emptied number input.
+    return this.#answer != null && (this.#opts.complete?.() ?? true);
   }
 
   get feedbackVisible(): boolean {
@@ -102,6 +107,8 @@ export class StandaloneQuestion implements UseQuestionHandle {
   }
 
   setAnswer = (answer: unknown): void => {
+    // An effect that sets an answer mustn't rerun when the question locks.
+    if (untrack(() => this.locked)) return;
     this.#answer = answer;
   };
 
@@ -113,7 +120,19 @@ export class StandaloneQuestion implements UseQuestionHandle {
   };
 
   submit = (): void => {
+    // An effect whose submit is refused mustn't rerun, and submit, on the next answer.
+    untrack(() => this.#submit());
+  };
+
+  #submit(): void {
     if (this.#submitted) return;
+    if (!this.answerComplete) {
+      console.warn(
+        `[tessera] useQuestion("${this.id}"): submit() ran with an unanswered or half-built ` +
+          'answer, so nothing was scored. Gate your Submit button on q.answerComplete.',
+      );
+      return;
+    }
     const response = this.#opts.response();
     if (!response) return;
     const correct = isCorrect(response);
@@ -135,17 +154,22 @@ export class StandaloneQuestion implements UseQuestionHandle {
     this.#correct = correct;
     this.#score = score;
     this.#submitted = true;
-  };
+  }
 
   reset = (): void => {
-    if (this.#submitted) this.retry();
-    else this.#clear();
+    // An effect that resets a question mustn't rerun, and retry it, on submit.
+    untrack(() => {
+      if (this.#submitted) this.retry();
+      else this.#clear();
+    });
   };
 
   retry = (): void => {
-    if (!this.canRetry) return;
-    this.#retryCount++;
-    this.#clear();
+    untrack(() => {
+      if (!this.canRetry) return;
+      this.#retryCount++;
+      this.#clear();
+    });
   };
 
   setRender = (): void => {};
@@ -161,7 +185,7 @@ export class StandaloneQuestion implements UseQuestionHandle {
     this.#submitted = false;
     this.#correct = null;
     this.#score = 0;
-    this.#answer = undefined;
+    this.#answer = this.#initial;
     this.#reported = null;
     this.#opts.reset?.();
   }
