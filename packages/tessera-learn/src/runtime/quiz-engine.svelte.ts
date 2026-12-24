@@ -461,6 +461,11 @@ export class QuizEngine implements UseQuizHandle {
   }
 
   revealFeedback(q: Question): void {
+    // An effect that reveals feedback mustn't rerun, and lock the question, on a retry.
+    untrack(() => this.#revealFeedback(q));
+  }
+
+  #revealFeedback(q: Question): void {
     const index = (q as unknown as Record<symbol, unknown>)[this.#indexKey];
     // Feedback locks the question, so unanswered it would block submit.
     if (typeof index !== 'number' || !this.#answerComplete(index)) return;
@@ -662,10 +667,14 @@ export class QuizEngine implements UseQuizHandle {
         untrack(() => engine.#setAnswer(i, a));
       },
       commit() {
-        // A submitted answer is already reported, in this visit or an earlier one.
-        if (engine.#submitted || !engine.#inAttempt(i)) return;
-        engine.#commit(i);
-        if (engine.#answered(i)) engine.#touch(i);
+        // An effect that commits an answer mustn't rerun, and report, on the next one.
+        untrack(() => {
+          // A submitted answer is already reported, in this visit or an earlier one.
+          if (engine.#submitted || !engine.#inAttempt(i)) return;
+          if (!engine.#answered(i)) return;
+          engine.#commit(i);
+          engine.#touch(i);
+        });
       },
       setRender(r: unknown) {
         engine.#internalQuestions[i].render = r;

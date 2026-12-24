@@ -4,12 +4,12 @@
 
 `useQuestion()` takes an `initial` answer, for a widget that starts with a value, such as a slider. Reset and retry go back to it. In a quiz, `q.reset()` now clears the answer too, and `q.setAnswer()` does nothing while the question is locked.
 
-A standalone `q.submit()` does nothing until the answer is complete, as in a quiz. `null`, which an emptied number input gives, counts as unanswered.
+A standalone `q.submit()` does nothing until the answer is complete, as in a quiz. `null`, which an emptied number input gives, counts as unanswered. `q.commit()` reports nothing for an unanswered question, which could reach the LMS as the text `null` and score as correct.
 
-A quiz's `submit()` that is refused inside an `$effect`, such as when a timer runs out, no longer submits the quiz later when the learner answers the last question.
+A quiz's `submit()` that is refused inside an `$effect`, such as when a timer runs out, no longer submits the quiz later when the learner answers the last question. In the same way, `revealFeedback()` no longer locks a question again after a retry, and `q.commit()` no longer reports each later answer.
 
 **Breaking:** some custom question widgets need a change. To upgrade:
 
 - Pass `q.setAnswer()` a new array or object. Changing `q.answer` in place no longer updates a standalone widget.
 - Replace `$effect(() => q.setAnswer(value))` with `initial`, and read `q.answer`. In a `draw` or `shuffle` quiz, a retry can now leave that widget unanswered.
-- Record the answer with `q.setAnswer()` or `initial` in a standalone widget with its own Submit button. Without it, `q.submit()` now does nothing.
+- Record the answer with `q.setAnswer()` or `initial` in a standalone widget with its own Submit button. Without it, `q.submit()` and `q.commit()` now do nothing.

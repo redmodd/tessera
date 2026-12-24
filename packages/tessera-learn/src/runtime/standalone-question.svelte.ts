@@ -66,9 +66,13 @@ export class StandaloneQuestion implements UseQuestionHandle {
     return this.#answer;
   }
 
-  get answerComplete(): boolean {
+  get #answered(): boolean {
     // `bind:value` gives null for an emptied number input.
-    return this.#answer != null && (this.#opts.complete?.() ?? true);
+    return this.#answer != null;
+  }
+
+  get answerComplete(): boolean {
+    return this.#answered && (this.#opts.complete?.() ?? true);
   }
 
   get feedbackVisible(): boolean {
@@ -113,10 +117,13 @@ export class StandaloneQuestion implements UseQuestionHandle {
   };
 
   commit = (): void => {
-    // A submitted answer is already reported, in this visit or an earlier one.
-    if (this.#submitted) return;
-    const response = this.#opts.response();
-    if (response) this.#report(response, isCorrect(response));
+    // An effect that commits an answer mustn't rerun, and report, on the next one.
+    untrack(() => {
+      // A submitted answer is already reported, in this visit or an earlier one.
+      if (this.#submitted || !this.#answered) return;
+      const response = this.#opts.response();
+      if (response) this.#report(response, isCorrect(response));
+    });
   };
 
   submit = (): void => {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { flushSync } from 'svelte';
-import type { Interaction } from '../src/runtime/interaction.js';
+import { isCorrect, type Interaction } from '../src/runtime/interaction.js';
 import type { UseQuestionHandle } from '../src/runtime/hooks.svelte.js';
 import type { QuizConfig } from '../src/runtime/types.js';
 import { StandaloneQuestion } from '../src/runtime/standalone-question.svelte.js';
@@ -217,6 +217,95 @@ describe('submitting from an effect', () => {
 
     engine.submit();
     expect(q.submitted).toBe(true);
+    cleanup();
+  });
+});
+
+describe('revealing feedback from an effect', () => {
+  function makeSlider(initial?: number) {
+    const engine = makeEngine({ graded: true, feedbackMode: 'immediate' });
+    const q = engine.registerQuestion({
+      id: 'a',
+      checkAnswer: () => false,
+      interaction: wrong,
+      initial,
+    });
+    return { engine, q };
+  }
+
+  it('leaves the question unlocked after a retry', () => {
+    const { engine, q } = makeSlider(5);
+    q.setAnswer(8);
+    const { cleanup } = track(() => engine.revealFeedback(q));
+    expect(q.feedbackVisible).toBe(true);
+
+    engine.submit();
+    flushSync();
+    engine.retry();
+    flushSync();
+
+    expect(q.answer).toBe(5);
+    expect(q.locked).toBe(false);
+    cleanup();
+  });
+
+  it('does not reveal later, when the learner answers a refused question', () => {
+    const { engine, q } = makeSlider();
+    const { cleanup } = track(() => engine.revealFeedback(q));
+    q.setAnswer(8);
+    flushSync();
+    expect(q.locked).toBe(false);
+
+    engine.revealFeedback(q);
+    expect(q.locked).toBe(true);
+    cleanup();
+  });
+});
+
+describe.each(['quiz', 'standalone'])('commit() on a %s question', (kind) => {
+  function makeNumber() {
+    const report = vi.fn();
+    const response = (): Interaction => ({
+      type: 'numeric',
+      response: q.answer as number,
+      correct: { max: 10 },
+    });
+    const q: UseQuestionHandle =
+      kind === 'standalone'
+        ? new StandaloneQuestion(
+            { id: 'a', response },
+            { report, markScore: () => {} },
+          )
+        : new QuizEngine({
+            quizConfig: { graded: true },
+            passingScore: () => 70,
+            report,
+            onComplete: () => {},
+          }).registerQuestion({
+            id: 'a',
+            checkAnswer: () => isCorrect(response()),
+            interaction: response,
+          });
+    return { q, report };
+  }
+
+  it.each([null, undefined])('reports nothing for %s', (empty) => {
+    const { q, report } = makeNumber();
+    q.setAnswer(empty);
+    q.commit();
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('does not report later answers when an effect calls it', () => {
+    const { q, report } = makeNumber();
+    q.setAnswer(5);
+    const { cleanup } = track(() => q.commit());
+    q.setAnswer(6);
+    flushSync();
+    expect(report).toHaveBeenCalledTimes(1);
+
+    q.commit();
+    expect(report).toHaveBeenCalledTimes(2);
     cleanup();
   });
 });
