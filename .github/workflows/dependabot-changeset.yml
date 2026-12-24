@@ -30,12 +30,12 @@ jobs:
           manifests=$(git diff --name-only "$range" -- ':(glob)packages/*/package.json')
           additions=()
           for manifest in $manifests; do
-            name=$(node -p "require('./$manifest').name")
+            name=$(jq -r .name "$manifest")
             file=".changeset/dependabot-${PR_NUMBER}-${name}.md"
             [ -e "$file" ] && continue
-            bumps=$(git diff -U0 "$range" -- "$manifest" | awk -F'"' '
-              /^-[[:space:]]+"/ { gsub(/^[~^]/, "", $4); old[$2] = $4 }
-              /^\+[[:space:]]+"/ { gsub(/^[~^]/, "", $4); new[$2] = $4 }
+            bumps=$(git diff -U0 "$range" -- "$manifest" | awk -F'"[~^]?' '
+              /^-[[:space:]]+"/ { old[$2] = $4 }
+              /^\+[[:space:]]+"/ { new[$2] = $4 }
               END { for (n in new) if (n in old && old[n] != new[n]) print "- `" n "` " old[n] " → " new[n] }
             ' | sort)
             [ -z "$bumps" ] && continue
