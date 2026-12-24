@@ -28,6 +28,7 @@ import {
   resolveTesseraConfig,
 } from '../src/plugin/inline-config.js';
 import * as validationModule from '../src/plugin/validation.js';
+import { STANDARD_IDS } from '../src/runtime/standards.js';
 import { loadModule, resolvedPlugins, type Command } from './helpers/plugin.js';
 import { tempDir, titledPage, writeLessonPage } from './helpers.js';
 
@@ -328,7 +329,7 @@ describe('export packaging gate', () => {
     expect(zipFiles()).toHaveLength(1);
   });
 
-  it.each(['web', 'scorm12', 'scorm2004', 'cmi5', 'xapi'])(
+  it.each(STANDARD_IDS)(
     'builds a %s course for the audit without its LMS, LRS or package',
     async (standard) => {
       writeConfigSource(
