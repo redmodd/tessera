@@ -25,9 +25,6 @@
     ...rest
   } = $props();
 
-  let selectedOption = $state(null);
-  const chosenFeedback = $derived(optionFeedback[selectedOption]);
-
   const componentId = $props.id();
   const groupId = `mc-${componentId}`;
 
@@ -39,15 +36,11 @@
         correct: [String(correct)],
         options: indexOptions(options),
       }),
-      reset: () => {
-        selectedOption = null;
-      },
-      restore: (response) => {
-        selectedOption = savedIndex(response[0], options);
-        return selectedOption;
-      },
+      restore: (response) => savedIndex(response[0], options),
     }),
   );
+  const selectedOption = $derived(q.answer ?? null);
+  const chosenFeedback = $derived(optionFeedback[selectedOption]);
 
   // Enter picks the focused option as Space does, matching screen reader
   // browse modes that activate a radio on Enter.
@@ -87,7 +80,7 @@
           id={optionId}
           name={groupId}
           value={i}
-          bind:group={selectedOption}
+          checked={isSelected}
           disabled={q.locked}
           onchange={() => q.setAnswer(i)}
           onkeydown={selectOnEnter}

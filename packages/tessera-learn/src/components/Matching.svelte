@@ -1,5 +1,4 @@
 <script>
-  import { SvelteMap } from 'svelte/reactivity';
   import { useQuestion } from '../runtime/hooks.svelte.js';
   import {
     MATCH_PAIR_COLORS,
@@ -29,7 +28,6 @@
   } = $props();
 
   let shuffledRight = $state(shuffledPairs());
-  const matches = new SvelteMap();
   let selectedLeft = $state(null);
   let selectedRight = $state(null);
   let leftFocus = $state(0);
@@ -46,7 +44,6 @@
   }
 
   function resetState() {
-    matches.clear();
     selectedLeft = null;
     selectedRight = null;
     shuffledRight = shuffledPairs();
@@ -75,11 +72,11 @@
         const saved = response.map((pair) =>
           pair.map((index) => savedIndex(index, pairs)),
         );
-        for (const [left, right] of saved) matches.set(left, right);
-        return new Map(matches);
+        return new Map(saved);
       },
     }),
   );
+  const matches = $derived(q.answer ?? new Map());
 
   const inQuiz = q.mode === 'quiz';
 
@@ -105,18 +102,20 @@
 
   function createMatch(leftIndex, rightOriginalIndex) {
     const priorLeft = leftFor(rightOriginalIndex);
-    if (priorLeft !== undefined) matches.delete(priorLeft);
-    matches.set(leftIndex, rightOriginalIndex);
+    const next = new Map(matches);
+    if (priorLeft !== undefined) next.delete(priorLeft);
+    next.set(leftIndex, rightOriginalIndex);
     selectedLeft = null;
     selectedRight = null;
 
-    q.setAnswer(new Map(matches));
+    q.setAnswer(next);
   }
 
   function removeMatch(leftIndex) {
     if (q.locked) return;
-    matches.delete(leftIndex);
-    q.setAnswer(new Map(matches));
+    const next = new Map(matches);
+    next.delete(leftIndex);
+    q.setAnswer(next);
   }
 
   function leftFor(rightOriginalIndex) {

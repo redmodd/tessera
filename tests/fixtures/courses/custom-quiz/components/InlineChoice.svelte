@@ -2,27 +2,17 @@
   import { useQuestion } from 'tessera-learn';
 
   let { id, prompt, options, correct } = $props();
-  let selected = $state(null);
 
   const q = useQuestion({
     id,
     response: () => ({
       type: 'choice',
-      response: selected !== null ? [String(selected)] : [],
+      response: q.answer !== undefined ? [String(q.answer)] : [],
       correct: correct === undefined ? undefined : [String(correct)],
       options: options.map((_, i) => String(i)),
     }),
-    reset: () => {
-      selected = null;
-    },
-    restore: ([choice]) => (selected = Number(choice)),
+    restore: ([choice]) => Number(choice),
   });
-
-  function pick(i) {
-    if (q.locked) return;
-    selected = i;
-    q.setAnswer(i);
-  }
 </script>
 
 <fieldset class="inline-choice" data-question-id={id} disabled={q.locked}>
@@ -32,8 +22,8 @@
       <input
         type="radio"
         name={id}
-        checked={selected === i}
-        onchange={() => pick(i)}
+        checked={q.answer === i}
+        onchange={() => q.setAnswer(i)}
       />
       {opt}
     </label>

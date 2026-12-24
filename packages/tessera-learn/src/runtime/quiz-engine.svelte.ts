@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { normalizeWeight, scoredMean } from './progress.svelte.js';
 import { restoreResponse, type Interaction } from './interaction.js';
@@ -99,6 +100,8 @@ export class QuizEngine implements UseQuizHandle {
   #persistedDraw: readonly string[] | null = null;
   // An incorrect-only retry asks the same attempt again, answered or not.
   #attemptKept = false;
+  // Questions the learner has acted on, unlike one still on its `initial`.
+  #touched = new SvelteSet<number>();
   #poolsChecked = false;
 
   constructor(deps: QuizEngineDeps) {
@@ -227,7 +230,9 @@ export class QuizEngine implements UseQuizHandle {
     return {
       registeredCount: this.#internalQuestions.length,
       questionsCount: attempt.length,
-      answersCount: attempt.filter((i) => this.#answered(i)).length,
+      answersCount: attempt.filter(
+        (i) => this.#touched.has(i) && this.#answered(i),
+      ).length,
       submitCalled: this.#submitCalled,
     };
   }
@@ -306,7 +311,7 @@ export class QuizEngine implements UseQuizHandle {
     return (
       this.#submitted ||
       this.#attemptKept ||
-      this.#attempt.some((i) => this.#answers.has(i))
+      this.#attempt.some((i) => this.#touched.has(i))
     );
   }
 
@@ -403,10 +408,13 @@ export class QuizEngine implements UseQuizHandle {
         : undefined;
     if (answer !== undefined) {
       this.#answers.set(index, answer);
+      this.#touched.add(index);
     } else if (this.#fromSave && inAttempt) {
       // `restored` is now true, and a review of it would judge nothing.
       this.#answerMissing = true;
       this.#reviewing = false;
+    } else {
+      this.#restart(index);
     }
     const handle = this.#makeQuestionHandle(index);
     this.#questionHandles = [...this.#questionHandles, handle];
@@ -421,15 +429,28 @@ export class QuizEngine implements UseQuizHandle {
     );
   }
 
+  /** Back to the `initial` answer, or none. */
+  #restart(index: number): void {
+    const { initial } = this.#internalQuestions[index];
+    if (initial === undefined) this.#answers.delete(index);
+    else this.#answers.set(index, initial);
+  }
+
   #setAnswer(index: number, answer: unknown): void {
-    // Cleared while locked, a question couldn't be answered again to submit.
-    if (answer === undefined && this.#locked(index)) return;
+    if (this.#locked(index)) return;
+    // Clearing an answer never given mustn't start the attempt.
+    if (answer === undefined && !this.#answered(index)) return;
     // The first answer fixes which questions the attempt draws from.
     if (import.meta.env?.DEV && !this.#poolsChecked) {
       this.#poolsChecked = true;
       this.#checkShortfalls();
     }
     this.#answers.set(index, answer);
+    this.#touch(index);
+  }
+
+  #touch(index: number): void {
+    this.#touched.add(index);
     if (this.#inAttempt(index)) this.#persistDraw();
   }
 
@@ -443,8 +464,9 @@ export class QuizEngine implements UseQuizHandle {
   revealFeedback(q: Question): void {
     const index = (q as unknown as Record<symbol, unknown>)[this.#indexKey];
     // Feedback locks the question, so unanswered it would block submit.
-    if (typeof index === 'number' && this.#answerComplete(index))
-      this.#feedbackShown.add(index);
+    if (typeof index !== 'number' || !this.#answerComplete(index)) return;
+    this.#feedbackShown.add(index);
+    this.#touch(index);
   }
 
   submit(): void {
@@ -529,6 +551,11 @@ export class QuizEngine implements UseQuizHandle {
   }
 
   retry(): void {
+    // An effect that retries the quiz mustn't rerun, and retry again, on submit.
+    untrack(() => this.#retry());
+  }
+
+  #retry(): void {
     if (!this.canRetry) return;
     const kept = new Set<number>();
     this.#lockedCorrect.clear();
@@ -547,13 +574,11 @@ export class QuizEngine implements UseQuizHandle {
         if (correct !== false) kept.add(i);
       }
     }
-    for (const i of [...this.#answers.keys()]) {
-      if (!kept.has(i)) this.#answers.delete(i);
-    }
-    this.#reportedAnswers.clear();
     for (let i = 0; i < this.#internalQuestions.length; i++) {
-      if (!kept.has(i)) this.#internalQuestions[i].reset?.();
+      if (!kept.has(i)) this.#restart(i);
     }
+    this.#touched.clear();
+    this.#reportedAnswers.clear();
     this.#feedbackShown.clear();
     this.#submitted = false;
     this.#fromSave = false;
@@ -562,6 +587,10 @@ export class QuizEngine implements UseQuizHandle {
     this.#attemptKept = incorrectOnly && !redraw;
     if (redraw) this.#drawAttempt();
     else this.#persistDraw();
+    // Last, so a `reset` option finds its question unlocked.
+    for (let i = 0; i < this.#internalQuestions.length; i++) {
+      if (!kept.has(i)) this.#internalQuestions[i].reset?.();
+    }
   }
 
   #commit(index: number): void {
@@ -626,11 +655,14 @@ export class QuizEngine implements UseQuizHandle {
         return engine.#inAttempt(i);
       },
       setAnswer(a: unknown) {
-        engine.#setAnswer(i, a);
+        // An effect that sets an answer mustn't rerun when the question locks.
+        untrack(() => engine.#setAnswer(i, a));
       },
       commit() {
         // A submitted answer is already reported, in this visit or an earlier one.
-        if (!engine.#submitted && engine.#inAttempt(i)) engine.#commit(i);
+        if (engine.#submitted || !engine.#inAttempt(i)) return;
+        engine.#commit(i);
+        if (engine.#answered(i)) engine.#touch(i);
       },
       setRender(r: unknown) {
         engine.#internalQuestions[i].render = r;
@@ -638,7 +670,11 @@ export class QuizEngine implements UseQuizHandle {
       submit() {},
       retry() {},
       reset() {
-        engine.#internalQuestions[i].reset?.();
+        untrack(() => {
+          if (engine.#locked(i)) return;
+          engine.#restart(i);
+          engine.#internalQuestions[i].reset?.();
+        });
       },
       canRetry: false,
       retryCount: 0,

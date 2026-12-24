@@ -56,30 +56,25 @@ A standalone practice widget written straight into a page. Emits a `matching` in
 
   const PROMPT = 'Match each element to its symbol.';
 
-  let pairs = $state([]);
-
   const q = useQuestion({
     id: 'drawPairs1',
     text: PROMPT,
     response: () => ({
       type: 'matching',
-      response: pairs,
+      response: q.answer,
       correct: CORRECT,
       optionPairs: {
         left: CORRECT.map(([l]) => l),
         right: CORRECT.map(([, r]) => r),
       },
     }),
-    complete: () => pairs.length === CORRECT.length,
-    reset: () => {
-      pairs = [];
-    },
-    restore: (saved) => (pairs = saved),
+    initial: [],
+    complete: () => q.answer.length === CORRECT.length,
+    restore: (saved) => saved,
   });
 
   function connect(l, r) {
-    pairs = [...pairs.filter(([a]) => a !== l), [l, r]];
-    q.setAnswer(pairs);
+    q.setAnswer([...q.answer.filter(([a]) => a !== l), [l, r]]);
   }
 </script>
 
@@ -152,7 +147,7 @@ Inline layout needs custom widgets that render their own markup instead of calli
 
 ## Recipe 2b: Custom question widget for a custom quiz shell
 
-The widget calls `useQuestion()`, registers a render snippet with `setRender`, pushes answers up with `setAnswer`, and reads `locked`/`feedbackVisible`/`answer`. It never reports: the shell does. `QuestionReview` renders the standalone Submit button, the result, and Try again, and moves focus to the result and back to the first control. Wrap the question's controls and `QuestionReview` in one element: Try again focuses the first control in it, and warns in dev when that element is the page, holds another question, or has no control that takes focus.
+The widget calls `useQuestion()`, registers a render snippet with `setRender`, records input with `setAnswer`, and shows `q.answer`. It never reports: the shell does. `QuestionReview` renders the standalone Submit button, the result, and Try again, and moves focus to the result and back to the first control. Wrap the question's controls and `QuestionReview` in one element: Try again focuses the first control in it, and warns in dev when that element is the page, holds another question, or has no control that takes focus.
 
 ```svelte
 <!-- components/MyChoice.svelte -->
@@ -161,7 +156,6 @@ The widget calls `useQuestion()`, registers a render snippet with `setRender`, p
   import { QuestionReview, useQuestion } from 'tessera-learn';
 
   let { id, prompt, options, correct } = $props();
-  let selected = $state(null);
 
   const q = useQuestion({
     get id() {
@@ -172,23 +166,14 @@ The widget calls `useQuestion()`, registers a render snippet with `setRender`, p
     },
     response: () => ({
       type: 'choice',
-      response: selected !== null ? [String(selected)] : [],
+      response: q.answer !== undefined ? [String(q.answer)] : [],
       correct: correct === undefined ? undefined : [String(correct)],
       options: options.map((text, i) => ({ id: String(i), text })),
     }),
-    reset: () => {
-      selected = null;
-    },
-    restore: ([choice]) => (selected = Number(choice)), // shows the saved answer on a return visit
+    restore: ([choice]) => Number(choice), // shows the saved answer on a return visit
   });
 
   onMount(() => q.setRender(view)); // no-op in standalone mode
-
-  function pick(i) {
-    if (q.locked) return;
-    selected = i;
-    q.setAnswer(i);
-  }
 </script>
 
 {#snippet view()}
@@ -196,13 +181,12 @@ The widget calls `useQuestion()`, registers a render snippet with `setRender`, p
     <fieldset disabled={q.locked}>
       <legend>{prompt}</legend>
       {#each options as opt, i (i)}
-        {@const chosen = (q.feedbackVisible ? q.answer : selected) === i}
         <label>
           <input
             type="radio"
             name={id}
-            checked={chosen}
-            onchange={() => pick(i)}
+            checked={q.answer === i}
+            onchange={() => q.setAnswer(i)}
           />
           {opt}
         </label>
@@ -247,8 +231,8 @@ Render `children` visibly, never call `q.render()`, and let widgets render their
       <input
         type="radio"
         name={id}
-        checked={selected === i}
-        onchange={() => pick(i)}
+        checked={q.answer === i}
+        onchange={() => q.setAnswer(i)}
       />
       {opt}
     </label>
@@ -270,19 +254,15 @@ A standalone question (no `<Quiz>`) counts toward course success when built with
 
   const PROMPT = 'Why does this matter to your team?';
 
-  let answer = $state('');
-
   const q = useQuestion({
     id: 'whyItMatters',
     text: PROMPT,
     graded: true,
-    response: () => ({ type: 'long-fill-in', response: answer }),
-    score: () => (answer.trim().length >= 50 ? 100 : 0),
-    complete: () => answer.trim() !== '',
-    reset: () => {
-      answer = '';
-    },
-    restore: (saved) => (answer = saved), // shows the saved answer on a return visit
+    response: () => ({ type: 'long-fill-in', response: q.answer }),
+    initial: '',
+    score: () => (q.answer.trim().length >= 50 ? 100 : 0),
+    complete: () => q.answer.trim() !== '',
+    restore: (saved) => saved, // shows the saved answer on a return visit
   });
 </script>
 
@@ -290,7 +270,7 @@ A standalone question (no `<Quiz>`) counts toward course success when built with
   <label for="why">{PROMPT}</label>
   <textarea
     id="why"
-    bind:value={() => answer, (v) => q.setAnswer((answer = v))}
+    bind:value={() => q.answer, q.setAnswer}
     disabled={q.locked}></textarea>
   <QuestionReview {q}>
     {#if !q.isLockedCorrect}

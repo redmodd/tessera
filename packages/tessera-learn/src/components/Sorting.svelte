@@ -1,6 +1,5 @@
 <script>
   import { tick } from 'svelte';
-  import { SvelteMap } from 'svelte/reactivity';
   import { useQuestion } from '../runtime/hooks.svelte.js';
   import { indexOptions, savedIndex, shuffle } from './util.js';
   import { questionOptions } from './question.js';
@@ -28,7 +27,6 @@
   } = $props();
 
   let queue = $state([]); // item indices not yet placed; queue[0] is current
-  const placements = new SvelteMap(); // itemIdx → targetIdx
   let dragOver = $state(null); // target index highlighted during drag
   let isDragging = $state(false);
   let cardSelected = $state(false); // current card selected via tap/click
@@ -42,11 +40,6 @@
     cardSelected = false;
     dragOver = null;
     isDragging = false;
-  }
-
-  function resetState() {
-    placements.clear();
-    initQueue();
   }
 
   // Sorting is semantically a categorization (each item → one target) and maps
@@ -67,17 +60,17 @@
           },
         };
       },
-      reset: resetState,
+      reset: initQueue,
       restore: (response) => {
         const saved = response.map(([item, target]) => [
           savedIndex(item, items),
           savedIndex(target, targets),
         ]);
-        for (const [item, target] of saved) placements.set(item, target);
-        return new Map(placements);
+        return new Map(saved);
       },
     }),
   );
+  const placements = $derived(q.answer ?? new Map()); // itemIdx → targetIdx
 
   const inQuiz = q.mode === 'quiz';
   initQueue();
@@ -86,17 +79,18 @@
 
   function placeCard(targetIdx) {
     if (q.locked || currentItemIdx === null) return;
-    placements.set(currentItemIdx, targetIdx);
+    const next = new Map(placements).set(currentItemIdx, targetIdx);
     queue = queue.slice(1);
     cardSelected = false;
-    q.setAnswer(new Map(placements));
+    q.setAnswer(next);
   }
 
   async function returnCard(itemIdx) {
-    placements.delete(itemIdx);
+    const next = new Map(placements);
+    next.delete(itemIdx);
     queue = [itemIdx, ...queue];
     cardSelected = false;
-    q.setAnswer(new Map(placements));
+    q.setAnswer(next);
     // The clicked button unmounts; keep keyboard focus on the returned card.
     await tick();
     cardEl?.focus();

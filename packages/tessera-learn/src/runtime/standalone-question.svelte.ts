@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import { isCorrect, restoreResponse, type Interaction } from './interaction.js';
 import type { UseQuestionHandle, UseQuestionOptions } from './hooks.svelte.js';
 import type { QuizEngineDeps } from './quiz-engine.svelte.js';
@@ -23,6 +24,7 @@ export class StandaloneQuestion implements UseQuestionHandle {
   readonly render = undefined;
 
   #opts: UseQuestionOptions;
+  #initial: unknown;
   #deps: StandaloneQuestionDeps;
 
   #submitted = $state(false);
@@ -35,6 +37,8 @@ export class StandaloneQuestion implements UseQuestionHandle {
   constructor(opts: UseQuestionOptions, deps: StandaloneQuestionDeps) {
     this.#opts = opts;
     this.#deps = deps;
+    this.#initial = opts.initial;
+    this.#answer = this.#initial;
     const { saved } = deps;
     if (!saved) return;
     this.#submitted = true;
@@ -102,6 +106,8 @@ export class StandaloneQuestion implements UseQuestionHandle {
   }
 
   setAnswer = (answer: unknown): void => {
+    // An effect that sets an answer mustn't rerun when the question locks.
+    if (untrack(() => this.locked)) return;
     this.#answer = answer;
   };
 
@@ -138,14 +144,19 @@ export class StandaloneQuestion implements UseQuestionHandle {
   };
 
   reset = (): void => {
-    if (this.#submitted) this.retry();
-    else this.#clear();
+    // An effect that resets a question mustn't rerun, and retry it, on submit.
+    untrack(() => {
+      if (this.#submitted) this.retry();
+      else this.#clear();
+    });
   };
 
   retry = (): void => {
-    if (!this.canRetry) return;
-    this.#retryCount++;
-    this.#clear();
+    untrack(() => {
+      if (!this.canRetry) return;
+      this.#retryCount++;
+      this.#clear();
+    });
   };
 
   setRender = (): void => {};
@@ -161,7 +172,7 @@ export class StandaloneQuestion implements UseQuestionHandle {
     this.#submitted = false;
     this.#correct = null;
     this.#score = 0;
-    this.#answer = undefined;
+    this.#answer = this.#initial;
     this.#reported = null;
     this.#opts.reset?.();
   }

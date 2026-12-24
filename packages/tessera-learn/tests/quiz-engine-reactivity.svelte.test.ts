@@ -2,12 +2,14 @@
 import { describe, it, expect } from 'vitest';
 import { flushSync } from 'svelte';
 import type { Interaction } from '../src/runtime/interaction.js';
+import type { UseQuestionHandle } from '../src/runtime/hooks.svelte.js';
 import type { QuizConfig } from '../src/runtime/types.js';
+import { StandaloneQuestion } from '../src/runtime/standalone-question.svelte.js';
 import { QuizEngine } from '../src/runtime/quiz-engine.svelte.js';
 
 function makeEngine(
   quizConfig: QuizConfig,
-  restore: NonNullable<ConstructorParameters<typeof QuizEngine>[0]['restore']>,
+  restore?: ConstructorParameters<typeof QuizEngine>[0]['restore'],
 ) {
   return new QuizEngine({
     quizConfig,
@@ -96,6 +98,168 @@ describe('inAttempt, read by an inline widget that renders only while it is true
 
     expect(seen[0]).toEqual([false, false]);
     expect(seen.at(-1)?.filter(Boolean)).toHaveLength(1);
+    cleanup();
+  });
+});
+
+const wrong = (): Interaction => ({
+  type: 'true-false',
+  response: false,
+  correct: true,
+});
+
+describe('clearing a question from an effect', () => {
+  it.each(['reset', 'setAnswer'] as const)(
+    '%s() keeps an answer given afterwards',
+    (clear) => {
+      const engine = makeEngine({ graded: true });
+      const [q] = register(engine, 'a');
+      q.setAnswer(false);
+      const { cleanup } = track(() => q[clear](undefined));
+      expect(q.answer).toBeUndefined();
+
+      q.setAnswer(true);
+      flushSync();
+
+      expect(q.answer).toBe(true);
+      cleanup();
+    },
+  );
+
+  it('reset() keeps a standalone answer submitted afterwards', () => {
+    const q = new StandaloneQuestion(
+      {
+        id: 'a',
+        response: wrong,
+      },
+      { report: () => {}, markScore: () => {} },
+    );
+    const { cleanup } = track(() => q.reset());
+    q.setAnswer(false);
+    q.submit();
+    flushSync();
+
+    expect(q.submitted).toBe(true);
+    expect(q.answer).toBe(false);
+    expect(q.retryCount).toBe(0);
+    cleanup();
+  });
+});
+
+describe('setting an answer from an effect', () => {
+  it.each([
+    ['a plain', {}],
+    ['a shuffle', { shuffle: true }],
+  ])(
+    'leaves an answer %s quiz submits or keeps on retry',
+    async (_, config) => {
+      const engine = makeEngine({
+        graded: true,
+        retryMode: 'incorrect-only',
+        ...config,
+      });
+      const [kept] = register(engine, 'a');
+      const missed = engine.registerQuestion({
+        id: 'b',
+        checkAnswer: () => false,
+        interaction: wrong,
+      });
+      await Promise.resolve();
+      const { cleanup } = track(() => kept.setAnswer('default'));
+      kept.setAnswer('changed');
+      missed.setAnswer(false);
+      engine.submit();
+      flushSync();
+      expect(kept.answer).toBe('changed');
+
+      engine.retry();
+      flushSync();
+      expect(kept.isLockedCorrect).toBe(true);
+      expect(kept.answer).toBe('changed');
+      cleanup();
+    },
+  );
+});
+
+describe.each(['plain', 'shuffle', 'standalone'])('%s question', (kind) => {
+  async function makeQuestion(reset?: () => void): Promise<{
+    q: UseQuestionHandle;
+    shell: { submit(): void; retry(): void };
+  }> {
+    if (kind === 'standalone') {
+      const q = new StandaloneQuestion(
+        { id: 'a', response: wrong, reset },
+        { report: () => {}, markScore: () => {} },
+      );
+      return { q, shell: q };
+    }
+    const engine = makeEngine({ graded: true, shuffle: kind === 'shuffle' });
+    const q = engine.registerQuestion({
+      id: 'a',
+      checkAnswer: () => false,
+      interaction: wrong,
+      reset,
+    });
+    await Promise.resolve();
+    return { q, shell: engine };
+  }
+
+  it('keeps a starting answer its reset option sets, on reset and retry', async () => {
+    const { q, shell } = await makeQuestion(() => q.setAnswer(5));
+    q.setAnswer(5);
+    q.reset();
+    expect(q.answer).toBe(5);
+
+    q.setAnswer(8);
+    q.reset();
+    expect(q.answer).toBe(5);
+
+    q.setAnswer(8);
+    shell.submit();
+    expect(q.submitted).toBe(true);
+    expect(q.answer).toBe(8);
+
+    shell.retry();
+    expect(q.submitted).toBe(false);
+    expect(q.answer).toBe(5);
+    expect(q.answerComplete).toBe(true);
+  });
+
+  it('is unlocked when retry runs its reset option', async () => {
+    const seen: boolean[] = [];
+    const { q, shell } = await makeQuestion(() =>
+      seen.push(q.submitted, q.locked),
+    );
+    q.setAnswer(5);
+    shell.submit();
+    shell.retry();
+    expect(seen).toEqual([false, false]);
+  });
+
+  it('stays submitted when an effect calls retry', async () => {
+    const { q, shell } = await makeQuestion();
+    const { cleanup } = track(() => shell.retry());
+    q.setAnswer(5);
+    shell.submit();
+    flushSync();
+    expect(q.submitted).toBe(true);
+    expect(q.answer).toBe(5);
+    cleanup();
+  });
+
+  it('settles when one effect resets and then sets the answer', async () => {
+    const { q } = await makeQuestion();
+    let value = $state(5);
+    const { seen, cleanup } = track(() => {
+      q.reset();
+      q.setAnswer(value);
+    });
+    expect(seen).toHaveLength(1);
+
+    value = 8;
+    flushSync();
+    expect(seen).toHaveLength(2);
+    expect(q.answer).toBe(8);
     cleanup();
   });
 });

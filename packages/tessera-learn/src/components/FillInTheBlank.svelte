@@ -23,7 +23,6 @@
   } = $props();
 
   const answerList = $derived(fillInAnswers(answers));
-  let inputValue = $state('');
 
   const componentId = $props.id();
   const inputId = `fitb-${componentId}`;
@@ -37,15 +36,10 @@
         correct: answerList,
         caseMatters: !!caseSensitive,
       }),
-      reset: () => {
-        inputValue = '';
-      },
-      restore: (response) => {
-        inputValue = String(response);
-        return inputValue;
-      },
+      restore: (response) => String(response),
     }),
   );
+  const inputValue = $derived(q.answer ?? '');
 
   // An Enter that confirms input method text must not submit. Safari ends the
   // composition before this event, so there only keyCode 229 identifies it.
@@ -64,8 +58,7 @@
     class="tessera-fitb-input"
     class:correct={q.feedbackVisible && q.correct}
     class:incorrect={q.feedbackVisible && !q.correct}
-    bind:value={inputValue}
-    oninput={() => q.setAnswer(inputValue)}
+    bind:value={() => inputValue, (v) => q.setAnswer(v)}
     onkeydown={handleKeydown}
     disabled={q.locked}
     placeholder="Type your answer..."

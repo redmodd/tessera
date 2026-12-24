@@ -67,7 +67,7 @@ export interface Question {
    * first draw and for a question `draw` left out; always true standalone.
    */
   readonly inAttempt: boolean;
-  /** Record the learner's current answer. Called from the widget on user input. */
+  /** Record the learner's current answer. Called from the widget on user input. No-op while `locked`. */
   setAnswer(answer: unknown): void;
   /** Signal the answer is final; triggers the per-question LMS write. */
   commit(): void;
@@ -95,6 +95,11 @@ export interface UseQuestionOptions<I extends Interaction = Interaction> {
    * Called on submit and on each `commit()`.
    */
   response: () => I | undefined;
+  /**
+   * The answer the question starts with, and goes back to on `reset()` and
+   * retry. It counts as answered but doesn't start a quiz attempt.
+   */
+  initial?: unknown;
   /** Whether the current answer is fully specified. Default: true. */
   complete?: () => boolean;
   /**
@@ -102,7 +107,7 @@ export interface UseQuestionOptions<I extends Interaction = Interaction> {
    * scoring inside a quiz is the quiz's responsibility.
    */
   score?: () => number;
-  /** Optional reset handler invoked when the learner tries again. */
+  /** Puts back state the widget keeps outside `answer`. Runs on `q.reset()` and retry, after the answer is cleared. */
   reset?: () => void;
   // Method syntax, so a widget's narrower `restore` fits the options the runtime holds.
   /**
@@ -124,7 +129,7 @@ export interface UseQuestionOptions<I extends Interaction = Interaction> {
 export interface UseQuestionHandle extends Question {
   /** Standalone submit. No-op inside a quiz (the shell drives submission). */
   submit(): void;
-  /** Clear the answer. After a standalone submit, same as `retry()`. */
+  /** Put the answer back to `initial`. After a standalone submit, same as `retry()`. No-op on a locked quiz question. */
   reset(): void;
   /** Standalone retry. No-op unless `canRetry`. Always a no-op inside a quiz. */
   retry(): void;
@@ -220,6 +225,7 @@ export function useQuestion<I extends Interaction = Interaction>(
         const response = opts.response();
         return response ? isCorrect(response) : false;
       },
+      initial: opts.initial,
       reset: opts.reset,
       complete: opts.complete,
       interaction: () => opts.response(),
@@ -434,6 +440,7 @@ export interface UseQuizQuestionApi {
   weight?: number;
   /** `null` when the question has no `correct`: it is left out of the score. */
   checkAnswer: () => boolean | null;
+  initial?: unknown;
   reset?: () => void;
   complete?: () => boolean;
   /** Returns the current Interaction payload for LMS reporting. */
