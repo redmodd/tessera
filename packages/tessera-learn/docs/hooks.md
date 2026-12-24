@@ -208,7 +208,10 @@ Keep the answer in `q.answer` only. Show it from there, change it with `q.setAns
 - **`null` counts as unanswered too.** `bind:value` on a number input gives `null` when the learner empties it.
 - **`q.answer` can be `undefined` even with `initial`**, when a submitted question [comes back without its answer](#returning-to-a-question). Read it with a fallback where the markup needs a value, such as `q.answer ?? []`.
 - **An `initial` answer counts as answered**, so the learner can submit it untouched and the LMS records it as their answer. Leave `initial` out when they must choose, as in a survey, or pass `complete` when it is a blank such as `''` or `[]`.
-- **Without `initial`, do not use `bind:value` on a range input.** It answers the question with the slider's position on mount. Use `value={q.answer}` with `oninput={(e) => q.setAnswer(e.currentTarget.valueAsNumber)}`.
+- **Without `initial`, do not use `bind:value` on a `<select>`, range or color input, or `bind:checked` on a checkbox.** Each answers the question on mount with whatever the input shows. Set the value one way instead:
+  - Range or color: `value={q.answer}` with `oninput={(e) => q.setAnswer(e.currentTarget.value)}`, or `valueAsNumber` for a range.
+  - Select: `value={q.answer ?? ''}` with `onchange={(e) => q.setAnswer(e.currentTarget.value)}`, and a first `<option value="" disabled>` so nothing looks chosen.
+  - Checkbox: `checked={q.answer ?? false}` with `onchange={(e) => q.setAnswer(e.currentTarget.checked)}`.
 - **Set a starting value with `initial`, not with `q.setAnswer()` on mount.** `setAnswer()` starts a `draw` or `shuffle` quiz's attempt, so a question that mounts later is left out of it. `initial` does not.
 - **Do not copy state into the answer with `$effect(() => q.setAnswer(value))`.** Retry clears the answer, and the effect does not rerun if `value` stays the same, so the widget shows a value the quiz does not have.
 - **Pass `setAnswer()` a new array, object or `Map`** instead of changing the current one, or the widget does not update.
