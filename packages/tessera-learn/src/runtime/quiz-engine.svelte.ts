@@ -402,18 +402,15 @@ export class QuizEngine implements UseQuizHandle {
     if (this.#attemptIds && !this.#fromSave && !(inAttempt && this.#started)) {
       this.#queueDraw(id);
     }
-    const answer =
-      this.#fromSave && inAttempt
-        ? restoreResponse(internal, this.#deps.restore?.responses?.get(id))
-        : undefined;
-    if (answer !== undefined) {
-      this.#answers.set(index, answer);
-    } else if (this.#fromSave && inAttempt) {
+    const restoring = this.#fromSave && inAttempt;
+    const answer = restoring
+      ? restoreResponse(internal, this.#deps.restore?.responses?.get(id))
+      : api.initial;
+    this.#answers.set(index, answer);
+    if (restoring && answer === undefined) {
       // `restored` is now true, and a review of it would judge nothing.
       this.#answerMissing = true;
       this.#reviewing = false;
-    } else {
-      this.#answers.set(index, api.initial);
     }
     const handle = this.#makeQuestionHandle(index);
     this.#questionHandles = [...this.#questionHandles, handle];

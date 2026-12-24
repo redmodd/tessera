@@ -31,7 +31,7 @@ export class StandaloneQuestion implements UseQuestionHandle {
   #correct = $state<boolean | null>(null);
   #score = $state(0);
   #retryCount = $state(0);
-  #answer = $state<unknown>(undefined);
+  #answer = $state.raw<unknown>(undefined);
   #reported: string | null = null;
 
   constructor(opts: UseQuestionOptions, deps: StandaloneQuestionDeps) {

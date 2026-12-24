@@ -210,7 +210,7 @@ Keep the answer in `q.answer` only. Show it from there, change it with `q.setAns
 - **Without `initial`, do not use `bind:value` on a range input.** It answers the question with the slider's position on mount. Use `value={q.answer}` with `oninput={(e) => q.setAnswer(e.currentTarget.valueAsNumber)}`.
 - **Set a starting value with `initial`, not with `q.setAnswer()` on mount.** `setAnswer()` starts a `draw` or `shuffle` quiz's attempt, so a question that mounts later is left out of it. `initial` does not.
 - **Do not copy state into the answer with `$effect(() => q.setAnswer(value))`.** Retry clears the answer, and the effect does not rerun if `value` stays the same, so the widget shows a value the quiz does not have.
-- **Pass `setAnswer()` a new array, object or `Map`** instead of changing the current one, or the widget may not update.
+- **Pass `setAnswer()` a new array, object or `Map`** instead of changing the current one, or the widget does not update.
 
 ### Returning to a question
 

@@ -225,6 +225,13 @@ describe.each(['plain', 'shuffle', 'standalone'])('%s question', (kind) => {
     expect(q.answerComplete).toBe(true);
   });
 
+  it('holds the answer it was given, not a reactive copy', async () => {
+    const { q } = await makeQuestion();
+    const answer = [1];
+    q.setAnswer(answer);
+    expect(q.answer).toBe(answer);
+  });
+
   it('is unlocked when retry runs its reset option', async () => {
     const seen: boolean[] = [];
     const { q, shell } = await makeQuestion(() =>

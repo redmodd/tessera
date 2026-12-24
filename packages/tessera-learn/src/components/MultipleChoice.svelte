@@ -32,15 +32,14 @@
     questionOptions(() => ({ question, ...rest }), {
       response: () => ({
         type: 'choice',
-        response: selectedOption !== undefined ? [String(selectedOption)] : [],
+        response: q.answer !== undefined ? [String(q.answer)] : [],
         correct: [String(correct)],
         options: indexOptions(options),
       }),
       restore: (response) => savedIndex(response[0], options),
     }),
   );
-  const selectedOption = $derived(q.answer);
-  const chosenFeedback = $derived(optionFeedback[selectedOption]);
+  const chosenFeedback = $derived(optionFeedback[q.answer]);
 
   // Enter picks the focused option as Space does, matching screen reader
   // browse modes that activate a radio on Enter.
@@ -53,7 +52,7 @@
   function getOptionClass(optIndex) {
     if (!q.feedbackVisible) return '';
     if (optIndex === correct) return 'correct';
-    if (optIndex === selectedOption) return 'incorrect';
+    if (optIndex === q.answer) return 'incorrect';
     return '';
   }
 </script>
@@ -68,7 +67,7 @@
   >
     {#each options as option, i (i)}
       {@const optionId = `${groupId}-opt-${i}`}
-      {@const isSelected = selectedOption === i}
+      {@const isSelected = q.answer === i}
       {@const stateClass = getOptionClass(i)}
       <label
         class="tessera-mc-option {stateClass}"

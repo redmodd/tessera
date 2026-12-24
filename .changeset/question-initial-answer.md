@@ -2,6 +2,9 @@
 'tessera-learn': minor
 ---
 
-`useQuestion()` takes an `initial` answer, for a widget that starts with a value, such as a slider. Reset and retry go back to it. Widgets can now keep their answer in `q.answer` alone, with no copy of their own.
+`useQuestion()` takes an `initial` answer, for a widget that starts with a value, such as a slider. Reset and retry go back to it. In a quiz, `q.reset()` now clears the answer too, and `q.setAnswer()` does nothing while the question is locked.
 
-`q.reset()` in a quiz now clears the quiz's answer as well as the widget. `q.setAnswer()` does nothing while the question is locked. Calling `q.reset()`, `q.setAnswer()` or `retry()` in an `$effect` no longer changes the answer on submit. A widget that copies its value into the quiz with `$effect(() => q.setAnswer(value))` should use `initial` instead, or a retry can leave it unanswered. A quiz retry unlocks its questions before it runs their `reset` options.
+**Breaking:** some custom question widgets need a change. To upgrade:
+
+- Pass `q.setAnswer()` a new array or object. Changing `q.answer` in place no longer updates a standalone widget.
+- Replace `$effect(() => q.setAnswer(value))` with `initial`, and read `q.answer`. In a `draw` or `shuffle` quiz, a retry can now leave that widget unanswered.
