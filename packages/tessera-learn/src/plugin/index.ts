@@ -638,7 +638,7 @@ function generateLmsAdapterModule({
   const message =
     `Tessera: this course is configured for ${name} but ${missingDetail} ` +
     `The course must be launched from an LMS that provides the ${name} runtime. ` +
-    `If you are testing locally, run \`npm run dev\` instead, or set export.standard to "web".`;
+    `If you are testing locally, run \`pnpm dev <course>\` instead, or set export.standard to "web".`;
   return `
 import { Adapter } from 'tessera-learn/runtime/adapters/${id}.js';
 export function createAdapter(config) {

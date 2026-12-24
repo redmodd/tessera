@@ -102,6 +102,9 @@ test.describe('Export — LMS packages', () => {
         await expect(page.locator('details')).toContainText(
           `this course is configured for ${name} but`,
         );
+        await expect(page.locator('details')).toContainText(
+          'run `pnpm dev <course>` instead',
+        );
         await expect(page.locator('.tessera-content')).toHaveCount(0);
       } finally {
         preview.kill('SIGTERM');

@@ -37,7 +37,7 @@ describe('findWorkspaceRoot', () => {
 describe('the course list hint', () => {
   it('lists sorted course names that contain a course.config.js', () => {
     expect(errorOf(resolveCourse(ws))).toContain(
-      'Available courses:\n  advanced\n  getting-started\n',
+      'Available courses:\n  advanced\n  getting-started',
     );
   });
 
@@ -97,11 +97,16 @@ describe('resolveCourse', () => {
     expect(error).toContain('getting-started');
   });
 
-  it('errors with a hint when no name is given outside a course dir', () => {
-    const error = errorOf(resolveCourse(ws));
-    expect(error.toLowerCase()).toContain('course');
-    expect(error).toContain('advanced');
-    expect(error).toContain('getting-started');
+  it('explains how to name a course only when no name is given', () => {
+    const howToName = 'Name one (`pnpm <command> <course>`)';
+    expect(errorOf(resolveCourse(ws))).toContain(howToName);
+    expect(errorOf(resolveCourse(ws, 'missing'))).not.toContain(howToName);
+  });
+
+  it('only suggests creating a course when the workspace has none', () => {
+    expect(errorOf(resolveCourse(makeWorkspace([])))).toBe(
+      'No course specified.\nNo courses found. Create one with `pnpm tessera new <name>`.',
+    );
   });
 
   it('does not change meaning at the workspace root as courses are added', () => {

@@ -36,6 +36,6 @@ export function runNew(name: string, cwd: string): number {
   });
 
   const rel = relative(workspaceRoot, courseDir);
-  console.log(`\nCreated ${rel}.\n\nNext steps:\n  pnpm tessera dev ${name}\n`);
+  console.log(`\nCreated ${rel}.\n\nNext steps:\n  pnpm dev ${name}\n`);
   return 0;
 }
