@@ -75,11 +75,11 @@ The directory tree is discoverable with `ls`; these are the facts that aren't.
 
 ## CI
 
-`.github/workflows/ci.yml` runs these jobs. Those that install dependencies do it through `.github/actions/setup`, as does the screen reader check; `release.yml` has its own copy of those steps.
+`.github/workflows/ci.yml` runs these jobs. Every job that installs dependencies uses `.github/actions/setup`, except `release.yml`, which has its own copy.
 
-- **static**: install → build → `pnpm check`.
-- **test** (Node 24 and 26): install → build → `test:coverage`.
-- **e2e** (Chromium, Firefox and WebKit): runs in the `mcr.microsoft.com/playwright` image, which ships the browsers. A `playwright-version` job reads the image tag from `playwright-core` in `pnpm-lock.yaml` and fails if more than one version is locked. install → build → `test:e2e`. Each entry sets `E2E_BROWSER`; Firefox and WebKit run only the navigation, components and quiz specs, plus mobile under WebKit.
+- **static**: build → `pnpm check`.
+- **test** (Node 24 and 26): build → `test:coverage`.
+- **e2e** (Chromium, Firefox and WebKit): runs in the `mcr.microsoft.com/playwright` image, which ships the browsers. A `playwright-version` job reads the image tag from `playwright-core` in `pnpm-lock.yaml` and fails if more than one version is locked. Build → `test:e2e`. Each entry sets `E2E_BROWSER`; Firefox and WebKit run only the navigation, components and quiz specs, plus mobile under WebKit.
 - **templates-e2e**: `pnpm --filter create-tessera test:templates` scaffolds a workspace and builds it under every export standard.
 - **changeset**: the `pnpm changeset status` gate, skipped for Dependabot and the release PR.
 - **CI**: the only required check. Fails if any job above failed or was cancelled; skipped jobs pass.
