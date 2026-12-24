@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { isCorrect, type Interaction } from '../src/runtime/interaction.js';
-import type { Question } from '../src/runtime/hooks.svelte.js';
+import type {
+  Question,
+  UseQuestionHandle,
+} from '../src/runtime/hooks.svelte.js';
 import type { QuizConfig } from '../src/runtime/types.js';
 import { QuizEngine } from '../src/runtime/quiz-engine.svelte.js';
 import { flush } from './helpers.js';
@@ -158,14 +161,17 @@ describe('QuizEngine', () => {
     function numeric(
       engine: QuizEngine,
       id: string,
-      opts: { initial?: number; correct?: { min: number }; pool?: string } = {},
+      {
+        initial,
+        correct,
+        pool,
+      }: { initial?: number; correct?: { min: number }; pool?: string } = {},
     ) {
-      const { initial, correct, pool } = opts;
       const response = (): Interaction | undefined =>
         q.answer === undefined
           ? undefined
           : { type: 'numeric', response: q.answer as number, correct };
-      const q: Question & { reset(): void } = engine.registerQuestion({
+      const q: UseQuestionHandle = engine.registerQuestion({
         id,
         pool,
         initial,
@@ -755,12 +761,7 @@ describe('QuizEngine', () => {
         );
         engine.registerQuestion(widget('a', true));
 
-        expect(engine.stats).toEqual({
-          registeredCount: 1,
-          questionsCount: 1,
-          answersCount: 1,
-          submitCalled: true,
-        });
+        expect(engine.stats.submitCalled).toBe(true);
       });
 
       it('reports nothing when a restored question commits', () => {

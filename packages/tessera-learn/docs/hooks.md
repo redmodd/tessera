@@ -163,7 +163,7 @@ function useQuestion(opts: {
   maxRetries?: number; // standalone retry cap, counted across visits to the page (default Infinity); ignored inside a quiz
   initial?: unknown; // the answer to start with, and go back to on reset() and retry; see "Holding the answer"
   complete?: () => boolean; // is the answer fully specified? default true
-  reset?: () => void; // put back state kept outside `q.answer`, such as a shuffled order; runs on q.reset() and retry, after the answer is cleared
+  reset?: () => void; // put back state kept outside `q.answer`, such as a shuffled order; runs on q.reset() and retry, after the answer goes back to `initial`
   restore?: (response: Interaction['response']) => unknown; // put a saved answer back, typed as your response()'s `response`; see "Returning to a question"
 }): Question & {
   submit(): void; // standalone: own check. quiz: no-op

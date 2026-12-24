@@ -79,7 +79,6 @@
   const inQuiz = q.mode === 'quiz';
 
   function handleLeftClick(leftIndex) {
-    if (q.locked) return;
     if (selectedLeft === leftIndex) {
       selectedLeft = null;
       return;
@@ -89,7 +88,6 @@
   }
 
   function handleRightClick(rightOriginalIndex) {
-    if (q.locked) return;
     if (selectedRight === rightOriginalIndex) {
       selectedRight = null;
       return;

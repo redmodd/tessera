@@ -32,14 +32,14 @@
     questionOptions(() => ({ question, ...rest }), {
       response: () => ({
         type: 'choice',
-        response: selectedOption !== null ? [String(selectedOption)] : [],
+        response: selectedOption !== undefined ? [String(selectedOption)] : [],
         correct: [String(correct)],
         options: indexOptions(options),
       }),
       restore: (response) => savedIndex(response[0], options),
     }),
   );
-  const selectedOption = $derived(q.answer ?? null);
+  const selectedOption = $derived(q.answer);
   const chosenFeedback = $derived(optionFeedback[selectedOption]);
 
   // Enter picks the focused option as Space does, matching screen reader

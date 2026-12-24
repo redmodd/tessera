@@ -408,7 +408,6 @@ export class QuizEngine implements UseQuizHandle {
         : undefined;
     if (answer !== undefined) {
       this.#answers.set(index, answer);
-      this.#touched.add(index);
     } else if (this.#fromSave && inAttempt) {
       // `restored` is now true, and a review of it would judge nothing.
       this.#answerMissing = true;
@@ -430,6 +429,7 @@ export class QuizEngine implements UseQuizHandle {
   }
 
   #reset(index: number): void {
+    if (this.#locked(index)) return;
     const { initial, reset } = this.#internalQuestions[index];
     this.#answers.set(index, initial);
     reset?.();
@@ -666,9 +666,7 @@ export class QuizEngine implements UseQuizHandle {
       submit() {},
       retry() {},
       reset() {
-        untrack(() => {
-          if (!engine.#locked(i)) engine.#reset(i);
-        });
+        untrack(() => engine.#reset(i));
       },
       canRetry: false,
       retryCount: 0,
