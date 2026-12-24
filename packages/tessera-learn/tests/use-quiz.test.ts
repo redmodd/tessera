@@ -1582,21 +1582,23 @@ describe('QuizEngine quiz bank', () => {
       },
     );
 
-    it('asks the saved draw again once its late question registers after a starting answer', async () => {
+    it('leaves late saved questions out after a starting answer, and keeps their draw saved', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const { engine, draws } = makeEngine(
         { graded: true, draw: 2 },
         { restore: { attempts: 0, score: 0, drawn: ['a', 'd'] } },
       );
-      const early = register(engine, pooled('a'), pooled('b'), pooled('c'));
+      const early = register(engine, pooled('b'), pooled('c'));
       early.forEach((q) => q.setAnswer(true));
       await Promise.resolve();
-      const [late] = register(engine, pooled('d'));
-      late.setAnswer(true);
+      register(engine, pooled('a'), pooled('d'));
       await Promise.resolve();
 
-      expect(ids(engine)).toEqual(['a', 'd']);
-      expect(engine.canSubmit).toBe(true);
+      expect(ids(engine)).toEqual(['b', 'c']);
       expect(draws).toEqual([]);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringMatching(/"d" registered after the learner started/),
+      );
     });
 
     it('leaves a late saved question out once the learner answers the new draw', async () => {

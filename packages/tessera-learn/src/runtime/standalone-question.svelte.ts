@@ -147,9 +147,12 @@ export class StandaloneQuestion implements UseQuestionHandle {
   };
 
   retry = (): void => {
-    if (!this.canRetry) return;
-    this.#retryCount++;
-    this.#clear();
+    // An effect that retries a question mustn't rerun, and retry again, on submit.
+    untrack(() => {
+      if (!this.canRetry) return;
+      this.#retryCount++;
+      this.#clear();
+    });
   };
 
   setRender = (): void => {};

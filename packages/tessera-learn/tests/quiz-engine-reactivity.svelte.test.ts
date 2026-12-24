@@ -225,6 +225,28 @@ describe.each(['plain', 'shuffle', 'standalone'])('%s question', (kind) => {
     expect(q.answerComplete).toBe(true);
   });
 
+  it('is unlocked when retry runs its reset option', async () => {
+    const seen: boolean[] = [];
+    const { q, shell } = await makeQuestion(() =>
+      seen.push(q.submitted, q.locked),
+    );
+    q.setAnswer(5);
+    shell.submit();
+    shell.retry();
+    expect(seen).toEqual([false, false]);
+  });
+
+  it('stays submitted when an effect calls retry', async () => {
+    const { q, shell } = await makeQuestion();
+    const { cleanup } = track(() => shell.retry());
+    q.setAnswer(5);
+    shell.submit();
+    flushSync();
+    expect(q.submitted).toBe(true);
+    expect(q.answer).toBe(5);
+    cleanup();
+  });
+
   it('settles when one effect resets and then sets the answer', async () => {
     const { q } = await makeQuestion();
     let value = $state(5);

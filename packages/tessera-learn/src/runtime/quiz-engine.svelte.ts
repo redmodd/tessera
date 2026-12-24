@@ -317,7 +317,7 @@ export class QuizEngine implements UseQuizHandle {
    * button, say). After the learner answers one, a late question stays out.
    */
   #queueDraw(id: string): void {
-    if (this.#started && !this.#awaitsSaved(id)) {
+    if (this.#started) {
       if (import.meta.env?.DEV) {
         console.warn(
           `[tessera] useQuiz: question "${id}" registered after the learner started ` +
@@ -335,17 +335,6 @@ export class QuizEngine implements UseQuizHandle {
       // A starting answer set on mount mustn't keep a saved draw that no longer fits.
       this.#drawAttempt();
     });
-  }
-
-  /**
-   * Whether `id` is in a saved draw the learner hasn't answered past: answering
-   * or checking a question in a newer draw saves that one instead.
-   */
-  #awaitsSaved(id: string): boolean {
-    return (
-      this.#persistedDraw === this.#savedDraw &&
-      (this.#savedDraw?.includes(id) ?? false)
-    );
   }
 
   #draw(): string[] {
@@ -545,6 +534,11 @@ export class QuizEngine implements UseQuizHandle {
   }
 
   retry(): void {
+    // An effect that retries the quiz mustn't rerun, and retry again, on submit.
+    untrack(() => this.#retry());
+  }
+
+  #retry(): void {
     if (!this.canRetry) return;
     const kept = new Set<number>();
     this.#lockedCorrect.clear();
@@ -567,9 +561,6 @@ export class QuizEngine implements UseQuizHandle {
       if (!kept.has(i)) this.#answers.delete(i);
     }
     this.#reportedAnswers.clear();
-    for (let i = 0; i < this.#internalQuestions.length; i++) {
-      if (!kept.has(i)) this.#internalQuestions[i].reset?.();
-    }
     this.#feedbackShown.clear();
     this.#submitted = false;
     this.#fromSave = false;
@@ -578,6 +569,10 @@ export class QuizEngine implements UseQuizHandle {
     this.#attemptKept = incorrectOnly && !redraw;
     if (redraw) this.#drawAttempt();
     else this.#persistDraw();
+    // Last, so a `reset` that sets a starting answer finds its question unlocked.
+    for (let i = 0; i < this.#internalQuestions.length; i++) {
+      if (!kept.has(i)) this.#internalQuestions[i].reset?.();
+    }
   }
 
   #commit(index: number): void {
