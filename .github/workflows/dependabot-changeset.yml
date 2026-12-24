@@ -27,7 +27,9 @@ jobs:
 
       - if: steps.meta.outputs.package-ecosystem == 'npm_and_yarn'
         env:
+          GH_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           manifests=$(git diff --name-only "origin/${BASE_REF}...HEAD" | grep '^packages/.*/package\.json$') || exit 0
@@ -43,8 +45,18 @@ jobs:
             [ -z "$bumps" ] && continue
             printf -- '---\n'"'"'%s'"'"': patch\n---\n\n%s\n' "$name" "$bumps" > "$file"
           done
-          git config user.name 'dependabot[bot]'
-          git config user.email '49699333+dependabot[bot]@users.noreply.github.com'
           git add .changeset
-          git diff --cached --quiet || git commit -m 'chore: add changeset for dependency bump'
-          git push
+          git diff --cached --quiet && exit 0
+          additions=$(git diff --cached --name-only | while read -r path; do
+            jq -n --arg path "$path" --arg contents "$(base64 -w0 "$path")" '{$path, $contents}'
+          done | jq -s .)
+          # Commits made through the API are signed by GitHub; [dependabot skip] lets Dependabot still rebase the PR.
+          jq -n --arg repo "$GITHUB_REPOSITORY" --arg branch "$HEAD_REF" --arg head "$(git rev-parse HEAD)" --argjson additions "$additions" '{
+            query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }",
+            variables: { input: {
+              branch: { repositoryNameWithOwner: $repo, branchName: $branch },
+              expectedHeadOid: $head,
+              message: { headline: "chore: add changeset for dependency bump [dependabot skip]" },
+              fileChanges: { additions: $additions }
+            } }
+          }' | gh api graphql --input -
