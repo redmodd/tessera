@@ -73,7 +73,6 @@ function listHint(workspaceRoot: string): string {
   }
   return (
     `\nAvailable courses:\n${courses.map((c) => `  ${c}`).join('\n')}` +
-    '\nName one (`pnpm <command> <course>`), or run `npx tessera <command>` from inside its folder.' +
     malformedHint(malformed)
   );
 }
@@ -113,6 +112,8 @@ export function resolveCourse(cwd: string, name?: string): ResolveResult {
   if (!workspaceRoot) return { ok: false, error: NOT_A_WORKSPACE };
   return {
     ok: false,
-    error: `No course specified.${listHint(workspaceRoot)}`,
+    error:
+      'No course specified. Name one (`pnpm <command> <course>`), or run `npx tessera <command>` from inside its folder.' +
+      listHint(workspaceRoot),
   };
 }
