@@ -29,23 +29,21 @@ jobs:
       - if: steps.meta.outputs.package-ecosystem == 'npm_and_yarn'
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE_REF: ${{ github.base_ref }}
-          HEAD_REF: ${{ github.head_ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          manifests=$(git diff --name-only "origin/${BASE_REF}...HEAD" | grep '^packages/.*/package\.json$') || exit 0
+          manifests=$(git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" | grep '^packages/.*/package\.json$') || exit 0
           additions=()
           for manifest in $manifests; do
             name=$(node -p "require('./$manifest').name")
             file=".changeset/dependabot-${PR_NUMBER}-${name}.md"
             [ -e "$file" ] && continue
-            bumps=$(git diff -U0 "origin/${BASE_REF}...HEAD" -- "$manifest" | awk -F'"' '
+            bumps=$(git diff -U0 "origin/${GITHUB_BASE_REF}...HEAD" -- "$manifest" | awk -F'"' '
               /^-[[:space:]]+"/ { gsub(/^[~^]/, "", $4); old[$2] = $4 }
               /^\+[[:space:]]+"/ { gsub(/^[~^]/, "", $4); new[$2] = $4 }
               END { for (n in new) if (n in old && old[n] != new[n]) print "- `" n "` " old[n] " → " new[n] }
             ' | sort)
             [ -z "$bumps" ] && continue
-            contents=$(printf -- '---\n'"'"'%s'"'"': patch\n---\n\n%s\n' "$name" "$bumps" | base64 -w0)
+            contents=$(printf -- "---\n'%s': patch\n---\n\n%s\n" "$name" "$bumps" | base64 -w0)
             additions+=(
               -f "input[fileChanges][additions][][path]=$file"
               -f "input[fileChanges][additions][][contents]=$contents"
@@ -56,6 +54,6 @@ jobs:
           gh api graphql "${additions[@]}" \
             -f query='mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }' \
             -f "input[branch][repositoryNameWithOwner]=$GITHUB_REPOSITORY" \
-            -f "input[branch][branchName]=$HEAD_REF" \
+            -f "input[branch][branchName]=$GITHUB_HEAD_REF" \
             -f "input[expectedHeadOid]=$(git rev-parse HEAD)" \
             -f 'input[message][headline]=chore: add changeset for dependency bump [dependabot skip]'
