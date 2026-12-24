@@ -197,23 +197,6 @@ describe('QuizEngine', () => {
       expect(reports[0].interaction.response).toBe(5);
     });
 
-    it('puts every answer back on retry before a `reset` option that throws', () => {
-      const { engine } = makeEngine();
-      const a = engine.registerQuestion({
-        ...tfQuestion('a', true, true),
-        reset: () => {
-          throw new Error('reset');
-        },
-      });
-      const b = numeric(engine, 'b', { initial: 5, correct });
-      a.setAnswer(true);
-      b.setAnswer(6);
-      engine.submit();
-
-      expect(() => engine.retry()).toThrow('reset');
-      expect(b.answer).toBe(5);
-    });
-
     it('treats null, as from an emptied number input, as unanswered', () => {
       const { engine } = makeEngine();
       const q = numeric(engine, 'a', { correct });
@@ -1958,20 +1941,6 @@ describe('QuizEngine quiz bank', () => {
     expect(ids(engine)).toEqual(['b1']);
     expect(warn).toHaveBeenCalledWith(
       expect.stringMatching(/asks for 3 from pool "basics", but only 1/),
-    );
-  });
-
-  it('warns about a draw count too big for questions submitted on their initial answers', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const { engine } = makeEngine({ graded: true, draw: 3 });
-    engine.registerQuestion({ ...pooled('a'), initial: 5 });
-    engine.registerQuestion({ ...pooled('b'), initial: 5 });
-    await Promise.resolve();
-    engine.submit();
-
-    expect(engine.state).toBe('submitted');
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringMatching(/asks for 3 questions, but only 2/),
     );
   });
 

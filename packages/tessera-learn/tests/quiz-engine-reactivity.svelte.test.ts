@@ -129,6 +129,22 @@ describe('clearing a question from an effect', () => {
     },
   );
 
+  it('reset() keeps an answer an incorrect-only retry keeps', () => {
+    const engine = makeEngine({ retryMode: 'incorrect-only' });
+    const q = engine.registerQuestion({ id: 'a', checkAnswer: () => null });
+    const { cleanup } = track(() => q.reset());
+
+    q.setAnswer('mine');
+    flushSync();
+    engine.submit();
+    flushSync();
+    engine.retry();
+    flushSync();
+
+    expect(q.answer).toBe('mine');
+    cleanup();
+  });
+
   it('reset() keeps a standalone answer submitted afterwards', () => {
     const q = new StandaloneQuestion(
       {

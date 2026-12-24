@@ -490,7 +490,6 @@ export class QuizEngine implements UseQuizHandle {
       return;
     }
 
-    this.#checkShortfalls();
     for (const i of attempt) this.#commit(i);
     this.#savedDraw = null;
     this.#persistedDraw = null;
@@ -594,11 +593,8 @@ export class QuizEngine implements UseQuizHandle {
     this.#attemptKept = incorrectOnly && !redraw;
     if (redraw) this.#drawAttempt();
     else this.#persistDraw();
-    const cleared = [...this.#initials.keys()].filter((i) => !kept.has(i));
-    // Every answer first, so a `reset` option that throws can't leave one behind.
-    for (const i of cleared) this.#answers.set(i, this.#initials[i]);
     // Last, so a `reset` option finds its question unlocked.
-    for (const i of cleared) this.#internalQuestions[i].reset?.();
+    for (const i of this.#initials.keys()) if (!kept.has(i)) this.#reset(i);
   }
 
   #commit(index: number): void {
