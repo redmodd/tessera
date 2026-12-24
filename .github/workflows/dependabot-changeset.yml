@@ -28,6 +28,7 @@ jobs:
         run: |
           range="origin/${GITHUB_BASE_REF}...HEAD"
           manifests=$(git diff --name-only "$range" -- ':(glob)packages/*/package.json')
+          additions=()
           for manifest in $manifests; do
             name=$(node -p "require('./$manifest').name")
             file=".changeset/dependabot-${PR_NUMBER}-${name}.md"
@@ -38,9 +39,18 @@ jobs:
               END { for (n in new) if (n in old && old[n] != new[n]) print "- `" n "` " old[n] " → " new[n] }
             ' | sort)
             [ -z "$bumps" ] && continue
-            # Commits made through the API are signed by GitHub; [dependabot skip] lets Dependabot still rebase the PR.
-            gh api --silent -X PUT "repos/$GITHUB_REPOSITORY/contents/$file" \
-              -f branch="$GITHUB_HEAD_REF" \
-              -f message='chore: add changeset for dependency bump [dependabot skip]' \
-              -f content="$(printf -- "---\n'%s': patch\n---\n\n%s\n" "$name" "$bumps" | base64 -w0)"
+            contents=$(printf -- "---\n'%s': patch\n---\n\n%s\n" "$name" "$bumps" | base64 -w0)
+            additions+=(
+              -f "input[fileChanges][additions][][path]=$file"
+              -f "input[fileChanges][additions][][contents]=$contents"
+            )
           done
+          [ ${#additions[@]} -eq 0 ] && exit 0
+          # GitHub signs commits made through the API, and expectedHeadOid rejects them if the branch has moved.
+          # [dependabot skip] lets Dependabot still rebase the PR.
+          gh api graphql "${additions[@]}" \
+            -f query='mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }' \
+            -f "input[branch][repositoryNameWithOwner]=$GITHUB_REPOSITORY" \
+            -f "input[branch][branchName]=$GITHUB_HEAD_REF" \
+            -f "input[expectedHeadOid]=$(git rev-parse HEAD)" \
+            -f 'input[message][headline]=chore: add changeset for dependency bump [dependabot skip]'
