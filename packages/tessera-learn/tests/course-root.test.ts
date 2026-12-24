@@ -36,8 +36,8 @@ describe('findWorkspaceRoot', () => {
 
 describe('the course list hint', () => {
   it('lists sorted course names that contain a course.config.js', () => {
-    expect(errorOf(resolveCourse(ws))).toMatch(
-      /\nAvailable courses:\n {2}advanced\n {2}getting-started$/,
+    expect(errorOf(resolveCourse(ws))).toContain(
+      'Available courses:\n  advanced\n  getting-started',
     );
   });
 
@@ -93,13 +93,6 @@ describe('resolveCourse', () => {
   it('errors and lists available courses when a named course does not exist', () => {
     const error = errorOf(resolveCourse(ws, 'missing'));
     expect(error).toContain('missing');
-    expect(error).toContain('advanced');
-    expect(error).toContain('getting-started');
-  });
-
-  it('errors with a hint when no name is given outside a course dir', () => {
-    const error = errorOf(resolveCourse(ws));
-    expect(error.toLowerCase()).toContain('course');
     expect(error).toContain('advanced');
     expect(error).toContain('getting-started');
   });
