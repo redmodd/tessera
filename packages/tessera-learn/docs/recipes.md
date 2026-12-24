@@ -61,19 +61,17 @@ A standalone practice widget written straight into a page. Emits a `matching` in
     text: PROMPT,
     response: () => ({
       type: 'matching',
-      response: q.answer,
+      response: pairs,
       correct: CORRECT,
       optionPairs: {
         left: CORRECT.map(([l]) => l),
         right: CORRECT.map(([, r]) => r),
       },
     }),
-    initial: [],
-    complete: () => q.answer.length === CORRECT.length,
+    complete: () => pairs.length === CORRECT.length,
     restore: (saved) => saved,
   });
 
-  // A restored question can come back without its answer.
   const pairs = $derived(q.answer ?? []);
 
   function connect(l, r) {

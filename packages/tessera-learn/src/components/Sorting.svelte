@@ -26,7 +26,7 @@
     ...rest
   } = $props();
 
-  let order = $state([]); // item indices in deck order, placed or not
+  let order = $state(shuffledItems()); // item indices in deck order, placed or not
   let dragOver = $state(null); // target index highlighted during drag
   let isDragging = $state(false);
   let cardSelected = $state(false); // current card selected via tap/click
@@ -35,8 +35,12 @@
   const questionId = `sorting-${componentId}-question`;
   const hintId = `sorting-${componentId}-hint`;
 
+  function shuffledItems() {
+    return shuffle(items.map((_, i) => i));
+  }
+
   function initDeck() {
-    order = shuffle(items.map((_, i) => i));
+    order = shuffledItems();
     cardSelected = false;
     dragOver = null;
     isDragging = false;
@@ -61,13 +65,13 @@
         };
       },
       reset: initDeck,
-      restore: (response) => {
-        const saved = response.map(([item, target]) => [
-          savedIndex(item, items),
-          savedIndex(target, targets),
-        ]);
-        return new Map(saved);
-      },
+      restore: (response) =>
+        new Map(
+          response.map(([item, target]) => [
+            savedIndex(item, items),
+            savedIndex(target, targets),
+          ]),
+        ),
     }),
   );
   const placements = $derived(q.answer ?? new Map()); // itemIdx → targetIdx
@@ -75,7 +79,6 @@
   const queue = $derived(order.filter((i) => !placements.has(i)));
 
   const inQuiz = q.mode === 'quiz';
-  initDeck();
 
   let currentItemIdx = $derived(queue[0] ?? null);
 

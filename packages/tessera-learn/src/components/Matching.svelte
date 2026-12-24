@@ -68,12 +68,10 @@
         };
       },
       reset: resetState,
-      restore: (response) => {
-        const saved = response.map((pair) =>
-          pair.map((index) => savedIndex(index, pairs)),
-        );
-        return new Map(saved);
-      },
+      restore: (response) =>
+        new Map(
+          response.map((pair) => pair.map((index) => savedIndex(index, pairs))),
+        ),
     }),
   );
   const matches = $derived(q.answer ?? new Map());

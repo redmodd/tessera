@@ -2,7 +2,6 @@
   import { useQuestion } from 'tessera-learn';
 
   let { id, prompt, options, correct } = $props();
-  let selected = $state(null);
 
   const q = useQuestion({
     get id() {
@@ -11,7 +10,7 @@
     graded: true,
     response: () => ({
       type: 'choice',
-      response: selected !== null ? [String(selected)] : [],
+      response: q.answer !== undefined ? [String(q.answer)] : [],
       correct: [String(correct)],
       options: options.map((_, i) => String(i)),
     }),
@@ -25,9 +24,9 @@
       <input
         type="radio"
         name={id}
-        checked={selected === i}
+        checked={q.answer === i}
         onchange={() => {
-          selected = i;
+          q.setAnswer(i);
           q.submit();
         }}
       />

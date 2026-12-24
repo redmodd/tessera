@@ -58,7 +58,7 @@
     class="tessera-fitb-input"
     class:correct={q.feedbackVisible && q.correct}
     class:incorrect={q.feedbackVisible && !q.correct}
-    bind:value={() => inputValue, (v) => q.setAnswer(v)}
+    bind:value={() => inputValue, q.setAnswer}
     onkeydown={handleKeydown}
     disabled={q.locked}
     placeholder="Type your answer..."

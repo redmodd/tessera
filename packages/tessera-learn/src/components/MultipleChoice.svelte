@@ -79,7 +79,6 @@
           type="radio"
           id={optionId}
           name={groupId}
-          value={i}
           checked={isSelected}
           disabled={q.locked}
           onchange={() => q.setAnswer(i)}

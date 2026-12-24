@@ -101,7 +101,7 @@ export class QuizEngine implements UseQuizHandle {
   // An incorrect-only retry asks the same attempt again, answered or not.
   #attemptKept = false;
   // Questions the learner has acted on, unlike one still on its `initial`.
-  #touched = new SvelteSet<number>();
+  #touched = new Set<number>();
   #poolsChecked = false;
 
   constructor(deps: QuizEngineDeps) {
@@ -414,7 +414,7 @@ export class QuizEngine implements UseQuizHandle {
       this.#answerMissing = true;
       this.#reviewing = false;
     } else {
-      this.#restart(index);
+      this.#answers.set(index, api.initial);
     }
     const handle = this.#makeQuestionHandle(index);
     this.#questionHandles = [...this.#questionHandles, handle];
@@ -429,11 +429,10 @@ export class QuizEngine implements UseQuizHandle {
     );
   }
 
-  /** Back to the `initial` answer, or none. */
-  #restart(index: number): void {
-    const { initial } = this.#internalQuestions[index];
-    if (initial === undefined) this.#answers.delete(index);
-    else this.#answers.set(index, initial);
+  #reset(index: number): void {
+    const { initial, reset } = this.#internalQuestions[index];
+    this.#answers.set(index, initial);
+    reset?.();
   }
 
   #setAnswer(index: number, answer: unknown): void {
@@ -574,9 +573,6 @@ export class QuizEngine implements UseQuizHandle {
         if (correct !== false) kept.add(i);
       }
     }
-    for (let i = 0; i < this.#internalQuestions.length; i++) {
-      if (!kept.has(i)) this.#restart(i);
-    }
     this.#touched.clear();
     this.#reportedAnswers.clear();
     this.#feedbackShown.clear();
@@ -589,7 +585,7 @@ export class QuizEngine implements UseQuizHandle {
     else this.#persistDraw();
     // Last, so a `reset` option finds its question unlocked.
     for (let i = 0; i < this.#internalQuestions.length; i++) {
-      if (!kept.has(i)) this.#internalQuestions[i].reset?.();
+      if (!kept.has(i)) this.#reset(i);
     }
   }
 
@@ -671,9 +667,7 @@ export class QuizEngine implements UseQuizHandle {
       retry() {},
       reset() {
         untrack(() => {
-          if (engine.#locked(i)) return;
-          engine.#restart(i);
-          engine.#internalQuestions[i].reset?.();
+          if (!engine.#locked(i)) engine.#reset(i);
         });
       },
       canRetry: false,
