@@ -34,7 +34,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           manifests=$(git diff --name-only "origin/${BASE_REF}...HEAD" | grep '^packages/.*/package\.json$') || exit 0
-          additions=
+          additions=()
           for manifest in $manifests; do
             name=$(node -p "require('./$manifest').name")
             file=".changeset/dependabot-${PR_NUMBER}-${name}.md"
@@ -45,17 +45,17 @@ jobs:
               END { for (n in new) if (n in old && old[n] != new[n]) print "- `" n "` " old[n] " → " new[n] }
             ' | sort)
             [ -z "$bumps" ] && continue
-            additions+=$(printf -- '---\n'"'"'%s'"'"': patch\n---\n\n%s\n' "$name" "$bumps" |
-              jq -Rs --arg path "$file" '{$path, contents: @base64}')
+            contents=$(printf -- '---\n'"'"'%s'"'"': patch\n---\n\n%s\n' "$name" "$bumps" | base64 -w0)
+            additions+=(
+              -f "input[fileChanges][additions][][path]=$file"
+              -f "input[fileChanges][additions][][contents]=$contents"
+            )
           done
-          [ -z "$additions" ] && exit 0
+          [ ${#additions[@]} -eq 0 ] && exit 0
           # Commits made through the API are signed by GitHub; [dependabot skip] lets Dependabot still rebase the PR.
-          jq -s --arg repo "$GITHUB_REPOSITORY" --arg branch "$HEAD_REF" --arg head "$(git rev-parse HEAD)" '{
-            query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }",
-            variables: { input: {
-              branch: { repositoryNameWithOwner: $repo, branchName: $branch },
-              expectedHeadOid: $head,
-              message: { headline: "chore: add changeset for dependency bump [dependabot skip]" },
-              fileChanges: { additions: . }
-            } }
-          }' <<< "$additions" | gh api graphql --input -
+          gh api graphql "${additions[@]}" \
+            -f query='mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }' \
+            -f "input[branch][repositoryNameWithOwner]=$GITHUB_REPOSITORY" \
+            -f "input[branch][branchName]=$HEAD_REF" \
+            -f "input[expectedHeadOid]=$(git rev-parse HEAD)" \
+            -f 'input[message][headline]=chore: add changeset for dependency bump [dependabot skip]'
