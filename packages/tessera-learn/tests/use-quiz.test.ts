@@ -1592,6 +1592,22 @@ describe('QuizEngine quiz bank', () => {
       },
     );
 
+    it('keeps the attempt it scored when submitted as its questions mount', async () => {
+      // Any new draw would pick 'b'.
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const { engine, questionIds } = makeEngine(
+        { graded: true, draw: 1 },
+        { restore: { attempts: 0, score: 0, drawn: ['a'] } },
+      );
+      const questions = register(engine, pooled('a'), pooled('b'));
+      questions.forEach((q) => q.setAnswer(true));
+      engine.submit();
+      await Promise.resolve();
+
+      expect(questionIds).toEqual([['a']]);
+      expect(ids(engine)).toEqual(['a']);
+    });
+
     it("asks a restored result's saved draw on Retry, then draws fresh after it is submitted", () => {
       const random = vi.spyOn(Math, 'random').mockReturnValue(0);
       const { engine, draws } = makeEngine(
