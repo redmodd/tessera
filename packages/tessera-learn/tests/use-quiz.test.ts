@@ -1562,6 +1562,36 @@ describe('QuizEngine quiz bank', () => {
       },
     );
 
+    it.each([
+      ['draws again when `draw` was raised', 3, ['a', 'b'], ['a', 'b', 'c']],
+      [
+        'draws again when a question is gone',
+        3,
+        ['a', 'gone'],
+        ['a', 'b', 'c'],
+      ],
+      ['keeps a draw that still fits', 2, ['a', 'c'], ['a', 'c']],
+    ])(
+      'with starting answers set on mount, %s',
+      async (_, draw, drawn, expected) => {
+        const { engine } = makeEngine(
+          { graded: true, draw },
+          { restore: { attempts: 0, score: 0, drawn } },
+        );
+        const questions = register(
+          engine,
+          pooled('a'),
+          pooled('b'),
+          pooled('c'),
+        );
+        questions.forEach((q) => q.setAnswer(true));
+        await Promise.resolve();
+
+        expect(ids(engine)).toEqual(expected);
+        expect(engine.canSubmit).toBe(true);
+      },
+    );
+
     it("asks a restored result's saved draw on Retry, then draws fresh after it is submitted", () => {
       const random = vi.spyOn(Math, 'random').mockReturnValue(0);
       const { engine, draws } = makeEngine(

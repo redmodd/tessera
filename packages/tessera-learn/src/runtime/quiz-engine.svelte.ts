@@ -331,7 +331,7 @@ export class QuizEngine implements UseQuizHandle {
     this.#drawQueued = true;
     queueMicrotask(() => {
       this.#drawQueued = false;
-      if (this.#started) return;
+      // A starting answer set on mount mustn't keep a saved draw that no longer fits.
       this.#drawAttempt();
     });
   }

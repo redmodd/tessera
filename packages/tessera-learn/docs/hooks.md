@@ -200,6 +200,8 @@ onMount(() => {
 
 Call `q.setAnswer(value)` when the learner changes the value too.
 
+In a `draw` or `shuffle` quiz, a starting answer starts the attempt, so a question that mounts later (behind a Start button, say) is left out. Render every question together.
+
 ### Returning to a question
 
 A submitted answer is saved with the page's progress and comes back when the learner returns to the page, in the same session or a later one.
