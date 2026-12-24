@@ -3,7 +3,6 @@ on: pull_request
 
 permissions:
   contents: write
-  pull-requests: read
 
 concurrency:
   group: dependabot-changeset-${{ github.event.pull_request.number }}
@@ -13,31 +12,28 @@ jobs:
   changeset:
     if: >-
       github.event.pull_request.user.login == 'dependabot[bot]' &&
-      github.actor == 'dependabot[bot]'
+      github.actor == 'dependabot[bot]' &&
+      startsWith(github.head_ref, 'dependabot/npm_and_yarn/')
     runs-on: ubuntu-latest
     steps:
-      - uses: dependabot/fetch-metadata@v3
-        id: meta
-
-      - if: steps.meta.outputs.package-ecosystem == 'npm_and_yarn'
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.head_ref }}
           fetch-depth: 0
           persist-credentials: false
 
-      - if: steps.meta.outputs.package-ecosystem == 'npm_and_yarn'
-        env:
+      - env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          manifests=$(git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" | grep '^packages/.*/package\.json$') || exit 0
+          range="origin/${GITHUB_BASE_REF}...HEAD"
+          manifests=$(git diff --name-only "$range" -- 'packages/*/package.json')
           additions=()
           for manifest in $manifests; do
             name=$(node -p "require('./$manifest').name")
             file=".changeset/dependabot-${PR_NUMBER}-${name}.md"
             [ -e "$file" ] && continue
-            bumps=$(git diff -U0 "origin/${GITHUB_BASE_REF}...HEAD" -- "$manifest" | awk -F'"' '
+            bumps=$(git diff -U0 "$range" -- "$manifest" | awk -F'"' '
               /^-[[:space:]]+"/ { gsub(/^[~^]/, "", $4); old[$2] = $4 }
               /^\+[[:space:]]+"/ { gsub(/^[~^]/, "", $4); new[$2] = $4 }
               END { for (n in new) if (n in old && old[n] != new[n]) print "- `" n "` " old[n] " → " new[n] }
