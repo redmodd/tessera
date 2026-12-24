@@ -120,6 +120,11 @@ export class StandaloneQuestion implements UseQuestionHandle {
   };
 
   submit = (): void => {
+    // An effect whose submit is refused mustn't rerun, and submit, on the next answer.
+    untrack(() => this.#submit());
+  };
+
+  #submit(): void {
     if (this.#submitted) return;
     if (!this.answerComplete) {
       console.warn(
@@ -149,7 +154,7 @@ export class StandaloneQuestion implements UseQuestionHandle {
     this.#correct = correct;
     this.#score = score;
     this.#submitted = true;
-  };
+  }
 
   reset = (): void => {
     // An effect that resets a question mustn't rerun, and retry it, on submit.

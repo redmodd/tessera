@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { flushSync } from 'svelte';
 import type { Interaction } from '../src/runtime/interaction.js';
 import type { UseQuestionHandle } from '../src/runtime/hooks.svelte.js';
@@ -182,6 +182,29 @@ describe('setting an answer from an effect', () => {
       cleanup();
     },
   );
+});
+
+describe('submitting from an effect', () => {
+  it('does not submit later, when the learner completes a refused answer', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const q: StandaloneQuestion = new StandaloneQuestion(
+      {
+        id: 'q1',
+        initial: '',
+        complete: () => q.answer !== '',
+        response: () => ({ type: 'fill-in', response: String(q.answer) }),
+      },
+      { report: () => {}, markScore: () => {} },
+    );
+    const { cleanup } = track(() => q.submit());
+    q.setAnswer('T');
+    flushSync();
+    expect(q.submitted).toBe(false);
+
+    q.submit();
+    expect(q.submitted).toBe(true);
+    cleanup();
+  });
 });
 
 describe.each(['plain', 'shuffle', 'standalone'])('%s question', (kind) => {
