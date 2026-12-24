@@ -197,19 +197,6 @@ describe('QuizEngine', () => {
       expect(reports[0].interaction.response).toBe(5);
     });
 
-    it('goes back to the initial answer on reset() and retry', () => {
-      const { engine } = makeEngine();
-      const q = numeric(engine, 'a', { initial: 5, correct });
-      q.setAnswer(6);
-      q.reset();
-      expect(q.answer).toBe(5);
-
-      q.setAnswer(6);
-      engine.submit();
-      engine.retry();
-      expect(q.answer).toBe(5);
-    });
-
     it('puts every answer back on retry before a `reset` option that throws', () => {
       const { engine } = makeEngine();
       const a = engine.registerQuestion({

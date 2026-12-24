@@ -97,9 +97,8 @@
   }
 
   function createMatch(leftIndex, rightOriginalIndex) {
-    const priorLeft = leftFor(rightOriginalIndex);
     const next = new Map(matches);
-    if (priorLeft !== undefined) next.delete(priorLeft);
+    next.delete(leftFor(rightOriginalIndex));
     next.set(leftIndex, rightOriginalIndex);
     selectedLeft = null;
     selectedRight = null;

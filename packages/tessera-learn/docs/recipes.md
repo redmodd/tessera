@@ -167,7 +167,7 @@ The widget calls `useQuestion()`, registers a render snippet with `setRender`, r
     },
     response: () => ({
       type: 'choice',
-      response: q.answer !== undefined ? [String(q.answer)] : [],
+      response: q.answer != null ? [String(q.answer)] : [],
       correct: correct === undefined ? undefined : [String(correct)],
       options: options.map((text, i) => ({ id: String(i), text })),
     }),

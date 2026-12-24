@@ -234,7 +234,7 @@ const q = useQuestion({
   id,
   response: () => ({
     type: 'choice',
-    response: q.answer !== undefined ? [String(q.answer)] : [],
+    response: q.answer != null ? [String(q.answer)] : [],
     correct: [String(correct)],
     options: options.map((text, i) => ({ id: String(i), text })),
   }),

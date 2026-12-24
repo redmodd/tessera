@@ -584,9 +584,7 @@ export class QuizEngine implements UseQuizHandle {
     this.#attemptKept = incorrectOnly && !redraw;
     if (redraw) this.#drawAttempt();
     else this.#persistDraw();
-    const cleared = this.#internalQuestions.flatMap((_, i) =>
-      kept.has(i) ? [] : [i],
-    );
+    const cleared = [...this.#initials.keys()].filter((i) => !kept.has(i));
     // Every answer first, so a `reset` option that throws can't leave one behind.
     for (const i of cleared) this.#answers.set(i, this.#initials[i]);
     // Last, so a `reset` option finds its question unlocked.

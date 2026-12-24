@@ -9,7 +9,7 @@
     },
     response: () => ({
       type: 'choice',
-      response: q.answer !== undefined ? [String(q.answer)] : [],
+      response: q.answer != null ? [String(q.answer)] : [],
       correct: ['1'],
       options: ['0', '1'],
     }),

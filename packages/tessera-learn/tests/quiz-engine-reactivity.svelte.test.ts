@@ -5,11 +5,14 @@ import type { Interaction } from '../src/runtime/interaction.js';
 import type { UseQuestionHandle } from '../src/runtime/hooks.svelte.js';
 import type { QuizConfig } from '../src/runtime/types.js';
 import { StandaloneQuestion } from '../src/runtime/standalone-question.svelte.js';
-import { QuizEngine } from '../src/runtime/quiz-engine.svelte.js';
+import {
+  QuizEngine,
+  type QuizEngineDeps,
+} from '../src/runtime/quiz-engine.svelte.js';
 
 function makeEngine(
   quizConfig: QuizConfig,
-  restore?: ConstructorParameters<typeof QuizEngine>[0]['restore'],
+  restore?: QuizEngineDeps['restore'],
 ) {
   return new QuizEngine({
     quizConfig,
@@ -243,6 +246,7 @@ describe.each(['plain', 'shuffle', 'standalone'])('%s question', (kind) => {
     q.reset();
     expect(q.answer).toBe(initial);
 
+    q.setAnswer([]);
     shell.submit();
     shell.retry();
     expect(q.answer).toBe(initial);
