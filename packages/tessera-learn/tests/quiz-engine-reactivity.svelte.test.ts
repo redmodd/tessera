@@ -205,6 +205,20 @@ describe('submitting from an effect', () => {
     expect(q.submitted).toBe(true);
     cleanup();
   });
+
+  it('does not submit a quiz later, when the learner answers its last question', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const engine = makeEngine({ graded: true });
+    const [q] = register(engine, 'a');
+    const { cleanup } = track(() => engine.submit());
+    q.setAnswer(true);
+    flushSync();
+    expect(q.submitted).toBe(false);
+
+    engine.submit();
+    expect(q.submitted).toBe(true);
+    cleanup();
+  });
 });
 
 describe.each(['plain', 'shuffle', 'standalone'])('%s question', (kind) => {

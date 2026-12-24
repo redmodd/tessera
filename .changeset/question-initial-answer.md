@@ -6,6 +6,8 @@
 
 A standalone `q.submit()` does nothing until the answer is complete, as in a quiz. `null`, which an emptied number input gives, counts as unanswered.
 
+A quiz's `submit()` that is refused inside an `$effect`, such as when a timer runs out, no longer submits the quiz later when the learner answers the last question.
+
 **Breaking:** some custom question widgets need a change. To upgrade:
 
 - Pass `q.setAnswer()` a new array or object. Changing `q.answer` in place no longer updates a standalone widget.

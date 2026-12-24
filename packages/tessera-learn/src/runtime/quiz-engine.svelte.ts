@@ -469,6 +469,11 @@ export class QuizEngine implements UseQuizHandle {
   }
 
   submit(): void {
+    // An effect whose submit is refused mustn't rerun, and submit, on the last answer.
+    untrack(() => this.#submit());
+  }
+
+  #submit(): void {
     this.#submitCalled = true;
     const attempt = this.#attempt;
     if (this.#submitted || attempt.length === 0) return;
