@@ -21,17 +21,11 @@ jobs:
     name: Lint, types & format
     if: &not-release-pr github.event.pull_request.head.label != 'redmodd:changeset-release/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       # tsc -p tests type-checks e2e specs that import tessera-learn's dist/.
       - run: pnpm build
@@ -42,6 +36,7 @@ jobs:
     name: Build & test (Node ${{ matrix.node }})
     if: *not-release-pr
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -49,14 +44,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup
         with:
           node-version: ${{ matrix.node }}
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
 
       - run: pnpm build
 
@@ -75,6 +65,7 @@ jobs:
     name: Playwright version
     if: *not-release-pr
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       version: ${{ steps.lockfile.outputs.version }}
     steps:
@@ -108,14 +99,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - run: pnpm build
 
@@ -136,14 +120,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - run: pnpm --filter create-tessera test:templates
 
@@ -154,19 +131,13 @@ jobs:
       github.event.pull_request.head.label != 'redmodd:changeset-release/main' &&
       github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - run: pnpm changeset status --since=origin/main
 
@@ -176,6 +147,7 @@ jobs:
     if: always()
     needs: [static, test, playwright-version, e2e, templates-e2e, changeset]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       actions: read
       checks: read

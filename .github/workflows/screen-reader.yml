@@ -6,6 +6,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - .github/actions/setup/**
       - .github/workflows/screen-reader.yml
       - tests/screen-reader/**
       - tests/e2e/global-setup.ts
@@ -49,14 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       # Screen readers need a headed browser, so skip Chromium's headless shell.
       - run: pnpm exec playwright install --no-shell ${{ matrix.browser }}

@@ -75,7 +75,7 @@ The directory tree is discoverable with `ls`; these are the facts that aren't.
 
 ## CI
 
-`.github/workflows/ci.yml` runs these jobs:
+`.github/workflows/ci.yml` runs these jobs. Those that install dependencies do it through `.github/actions/setup`, as does the screen reader check; `release.yml` has its own copy of those steps.
 
 - **static**: install → build → `pnpm check`.
 - **test** (Node 24 and 26): install → build → `test:coverage`.
