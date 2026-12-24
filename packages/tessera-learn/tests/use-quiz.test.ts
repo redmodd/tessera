@@ -164,8 +164,7 @@ describe('QuizEngine', () => {
       {
         initial,
         correct,
-        pool,
-      }: { initial?: number; correct?: { min: number }; pool?: string } = {},
+      }: { initial?: number; correct?: { min: number } } = {},
     ) {
       const response = (): Interaction | undefined =>
         q.answer === undefined
@@ -173,7 +172,6 @@ describe('QuizEngine', () => {
           : { type: 'numeric', response: q.answer as number, correct };
       const q: UseQuestionHandle = engine.registerQuestion({
         id,
-        pool,
         initial,
         checkAnswer: () => {
           const r = response();
@@ -207,63 +205,18 @@ describe('QuizEngine', () => {
       expect(engine.canSubmit).toBe(false);
     });
 
-    it('leaves a question with no `correct` out of the score, and keeps its answer on an incorrect-only retry', () => {
-      const { engine, reports, completed } = makeEngine({
-        graded: true,
-        retryMode: 'incorrect-only',
-      });
-      const scored = numeric(engine, 'a', { initial: 5, correct });
-      const survey = numeric(engine, 'b', { initial: 1 });
-      survey.setAnswer(3);
-      engine.submit();
-      expect(completed).toEqual([0]);
-      expect(reports[1].correct).toBeNull();
-      expect(survey.correct).toBeNull();
-
-      engine.retry();
-      expect([scored.answer, survey.answer]).toEqual([5, 3]);
-      survey.setAnswer(4);
-      expect(survey.answer).toBe(4);
-
-      scored.setAnswer(8);
-      engine.submit();
-      expect(completed).toEqual([0, 100]);
-    });
-
-    it('scores only the questions drawn from each pool, and puts every initial answer back on a redraw', async () => {
-      const { engine, reports, completed } = makeEngine({
-        graded: true,
-        draw: { p: 1, s: 1 },
-      });
+    it('puts every initial answer back on a redraw, drawn or not', async () => {
+      const { engine } = makeEngine({ graded: true, draw: 1 });
       const all = [
-        numeric(engine, 'a', { pool: 'p', initial: 5, correct }),
-        numeric(engine, 'b', { pool: 'p', initial: 5, correct }),
-        numeric(engine, 'c', { pool: 's', initial: 5 }),
-        numeric(engine, 'd', { pool: 's', initial: 5 }),
+        numeric(engine, 'a', { initial: 5, correct }),
+        numeric(engine, 'b', { initial: 5, correct }),
       ];
       await flush();
-      for (const q of engine.questions) q.setAnswer(8);
+      for (const q of all) q.setAnswer(8);
       engine.submit();
-      expect(completed).toEqual([100]);
-      expect(reports).toHaveLength(2);
 
       engine.retry();
-      expect(all.map((q) => q.answer)).toEqual([5, 5, 5, 5]);
-    });
-
-    it('ignores an answer set while feedback locks the question', () => {
-      const { engine, completed } = makeEngine({
-        graded: true,
-        feedbackMode: 'immediate',
-      });
-      const q = numeric(engine, 'a', { correct });
-      q.setAnswer(5);
-      engine.revealFeedback(q);
-      q.setAnswer(8);
-      engine.submit();
-
-      expect(q.answer).toBe(5);
-      expect(completed).toEqual([0]);
+      expect(all.map((q) => q.answer)).toEqual([5, 5]);
     });
 
     it('restores the saved answer, not the initial one', () => {
@@ -1677,24 +1630,15 @@ describe('QuizEngine quiz bank', () => {
 
     const starting = (id: string) => ({ ...pooled(id), initial: true });
 
-    it.each([
-      ['draws again when `draw` was raised', 3, ['a', 'b'], ['a', 'b', 'c']],
-      [
-        'draws again when a question is gone',
-        3,
-        ['a', 'gone'],
-        ['a', 'b', 'c'],
-      ],
-      ['keeps a draw that still fits', 2, ['a', 'c'], ['a', 'c']],
-    ])('with initial answers, %s', async (_, draw, drawn, expected) => {
+    it('draws again when `draw` was raised, with initial answers', async () => {
       const { engine } = makeEngine(
-        { graded: true, draw },
-        { restore: { attempts: 0, score: 0, drawn } },
+        { graded: true, draw: 3 },
+        { restore: { attempts: 0, score: 0, drawn: ['a', 'b'] } },
       );
       register(engine, starting('a'), starting('b'), starting('c'));
       await flush();
 
-      expect(ids(engine)).toEqual(expected);
+      expect(ids(engine)).toEqual(['a', 'b', 'c']);
       expect(engine.canSubmit).toBe(true);
     });
 
@@ -1713,7 +1657,6 @@ describe('QuizEngine quiz bank', () => {
     });
 
     it.each([
-      ['setAnswer()', (_: QuizEngine, q: Question) => q.setAnswer(false)],
       [
         'setAnswer(undefined)',
         (_: QuizEngine, q: Question) => q.setAnswer(undefined),

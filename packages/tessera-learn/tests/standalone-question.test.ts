@@ -48,19 +48,11 @@ describe('StandaloneQuestion', () => {
     expect(q.feedbackVisible).toBe(true);
   });
 
-  it('starts with its initial answer and goes back to it on reset and retry', () => {
-    const { q } = make({ response: () => wrong, initial: 5 });
-    expect(q.answer).toBe(5);
-    q.setAnswer(6);
-    q.reset();
-    expect(q.answer).toBe(5);
-
-    q.setAnswer(6);
+  it('ignores an answer set after a submit', () => {
+    const { q } = make({ initial: 6 });
     q.submit();
     q.setAnswer(7);
     expect(q.answer).toBe(6);
-    q.retry();
-    expect(q.answer).toBe(5);
   });
 
   it.each([

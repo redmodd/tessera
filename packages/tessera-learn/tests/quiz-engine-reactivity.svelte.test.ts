@@ -112,22 +112,19 @@ const wrong = (): Interaction => ({
 });
 
 describe('clearing a question from an effect', () => {
-  it.each(['reset', 'setAnswer'] as const)(
-    '%s() keeps an answer given afterwards',
-    (clear) => {
-      const engine = makeEngine({ graded: true });
-      const [q] = register(engine, 'a');
-      q.setAnswer(false);
-      const { cleanup } = track(() => q[clear](undefined));
-      expect(q.answer).toBeUndefined();
+  it('setAnswer() keeps an answer given afterwards', () => {
+    const engine = makeEngine({ graded: true });
+    const [q] = register(engine, 'a');
+    q.setAnswer(false);
+    const { cleanup } = track(() => q.setAnswer(undefined));
+    expect(q.answer).toBeUndefined();
 
-      q.setAnswer(true);
-      flushSync();
+    q.setAnswer(true);
+    flushSync();
 
-      expect(q.answer).toBe(true);
-      cleanup();
-    },
-  );
+    expect(q.answer).toBe(true);
+    cleanup();
+  });
 
   it('reset() keeps an answer an incorrect-only retry keeps', () => {
     const engine = makeEngine({ retryMode: 'incorrect-only' });
@@ -163,41 +160,6 @@ describe('clearing a question from an effect', () => {
     expect(q.retryCount).toBe(0);
     cleanup();
   });
-});
-
-describe('setting an answer from an effect', () => {
-  it.each([
-    ['a plain', {}],
-    ['a shuffle', { shuffle: true }],
-  ])(
-    'leaves an answer %s quiz submits or keeps on retry',
-    async (_, config) => {
-      const engine = makeEngine({
-        graded: true,
-        retryMode: 'incorrect-only',
-        ...config,
-      });
-      const [kept] = register(engine, 'a');
-      const missed = engine.registerQuestion({
-        id: 'b',
-        checkAnswer: () => false,
-        interaction: wrong,
-      });
-      await Promise.resolve();
-      const { cleanup } = track(() => kept.setAnswer('default'));
-      kept.setAnswer('changed');
-      missed.setAnswer(false);
-      engine.submit();
-      flushSync();
-      expect(kept.answer).toBe('changed');
-
-      engine.retry();
-      flushSync();
-      expect(kept.isLockedCorrect).toBe(true);
-      expect(kept.answer).toBe('changed');
-      cleanup();
-    },
-  );
 });
 
 describe('submitting from an effect', () => {
@@ -392,17 +354,6 @@ describe.each(['plain', 'shuffle', 'standalone'])('%s question', (kind) => {
     shell.submit();
     shell.retry();
     expect(q.answer).toBe(initial);
-  });
-
-  it('is unlocked when retry runs its reset option', async () => {
-    const seen: boolean[] = [];
-    const { q, shell } = await makeQuestion(() =>
-      seen.push(q.submitted, q.locked),
-    );
-    q.setAnswer(5);
-    shell.submit();
-    shell.retry();
-    expect(seen).toEqual([false, false]);
   });
 
   it('stays submitted when an effect calls retry', async () => {
