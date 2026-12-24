@@ -110,7 +110,6 @@
   }
 
   function removeMatch(leftIndex) {
-    if (q.locked) return;
     const next = new Map(matches);
     next.delete(leftIndex);
     q.setAnswer(next);
@@ -204,8 +203,7 @@
           class:correct={result === 'correct'}
           class:incorrect={result === 'incorrect'}
           style:--match-color={color}
-          onclick={() =>
-            matched && !q.locked ? removeMatch(i) : handleLeftClick(i)}
+          onclick={() => (matched ? removeMatch(i) : handleLeftClick(i))}
           onfocus={() => (leftFocus = i)}
           onkeydown={onItemKeydown}
           tabindex={leftFocus === i ? 0 : -1}

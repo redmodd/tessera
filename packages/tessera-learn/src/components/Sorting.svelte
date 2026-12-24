@@ -83,7 +83,7 @@
   let currentItemIdx = $derived(queue[0] ?? null);
 
   function placeCard(targetIdx) {
-    if (q.locked || currentItemIdx === null) return;
+    if (currentItemIdx === null) return;
     const next = new Map(placements).set(currentItemIdx, targetIdx);
     cardSelected = false;
     q.setAnswer(next);
