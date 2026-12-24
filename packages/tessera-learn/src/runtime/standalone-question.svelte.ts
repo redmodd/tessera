@@ -67,7 +67,8 @@ export class StandaloneQuestion implements UseQuestionHandle {
   }
 
   get answerComplete(): boolean {
-    return this.#answer !== undefined && (this.#opts.complete?.() ?? true);
+    // `bind:value` gives null for an emptied number input.
+    return this.#answer != null && (this.#opts.complete?.() ?? true);
   }
 
   get feedbackVisible(): boolean {
@@ -120,6 +121,13 @@ export class StandaloneQuestion implements UseQuestionHandle {
 
   submit = (): void => {
     if (this.#submitted) return;
+    if (!this.answerComplete) {
+      console.warn(
+        `[tessera] useQuestion("${this.id}"): submit() ran with an unanswered or half-built ` +
+          'answer, so nothing was scored. Gate your Submit button on q.answerComplete.',
+      );
+      return;
+    }
     const response = this.#opts.response();
     if (!response) return;
     const correct = isCorrect(response);

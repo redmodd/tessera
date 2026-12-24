@@ -75,6 +75,8 @@ export class QuizEngine implements UseQuizHandle {
   #internalQuestions = $state<InternalQuestion[]>([]);
   #questionHandles = $state.raw<UseQuestionHandle[]>([]);
   #answers = new SvelteMap<number, unknown>();
+  // Kept out of #internalQuestions, whose deep state would proxy them.
+  #initials: unknown[] = [];
   #reportedAnswers = new Map<number, string>();
   #submitted = $state(false);
   #reviewing = $state(false);
@@ -144,7 +146,8 @@ export class QuizEngine implements UseQuizHandle {
   }
 
   #answered(i: number): boolean {
-    return this.#answers.get(i) !== undefined;
+    // `bind:value` gives null for an emptied number input.
+    return this.#answers.get(i) != null;
   }
 
   #answerComplete(i: number): boolean {
@@ -352,7 +355,10 @@ export class QuizEngine implements UseQuizHandle {
     return picked.map((q) => q.id);
   }
 
+  /** Runs once the learner acts, when every question should have registered. */
   #checkShortfalls(): void {
+    if (!import.meta.env?.DEV || this.#poolsChecked) return;
+    this.#poolsChecked = true;
     const pools = this.#internalQuestions.map((q) => q.pool);
     for (const { count, size, from } of drawShortfalls(
       this.#deps.quizConfig.draw,
@@ -383,8 +389,9 @@ export class QuizEngine implements UseQuizHandle {
       );
       this.#rewrittenIds.add(id);
     }
+    const { initial, ...question } = api;
     const internal: InternalQuestion = {
-      ...api,
+      ...question,
       id,
       weight: normalizeWeight(api.weight),
       render: undefined,
@@ -396,6 +403,7 @@ export class QuizEngine implements UseQuizHandle {
     }
     this.#internalQuestions.push(internal);
     const index = this.#internalQuestions.length - 1;
+    this.#initials[index] = initial;
     this.#indexById.set(id, index);
     const inAttempt = this.#inAttempt(index);
     // A saved draw is checked against the questions even when it holds them all.
@@ -405,9 +413,9 @@ export class QuizEngine implements UseQuizHandle {
     const restoring = this.#fromSave && inAttempt;
     const answer = restoring
       ? restoreResponse(internal, this.#deps.restore?.responses?.get(id))
-      : api.initial;
+      : initial;
     this.#answers.set(index, answer);
-    if (restoring && answer === undefined) {
+    if (restoring && !this.#answered(index)) {
       // `restored` is now true, and a review of it would judge nothing.
       this.#answerMissing = true;
       this.#reviewing = false;
@@ -427,25 +435,20 @@ export class QuizEngine implements UseQuizHandle {
 
   #reset(index: number): void {
     if (this.#locked(index)) return;
-    const { initial, reset } = this.#internalQuestions[index];
-    this.#answers.set(index, initial);
-    reset?.();
+    this.#answers.set(index, this.#initials[index]);
+    this.#internalQuestions[index].reset?.();
   }
 
   #setAnswer(index: number, answer: unknown): void {
     if (this.#locked(index)) return;
-    // Clearing an answer never given mustn't start the attempt.
-    if (answer === undefined && !this.#answered(index)) return;
-    // The first answer fixes which questions the attempt draws from.
-    if (import.meta.env?.DEV && !this.#poolsChecked) {
-      this.#poolsChecked = true;
-      this.#checkShortfalls();
-    }
+    const wasAnswered = this.#answered(index);
     this.#answers.set(index, answer);
-    this.#touch(index);
+    // Clearing an answer never given mustn't start the attempt.
+    if (wasAnswered || this.#answered(index)) this.#touch(index);
   }
 
   #touch(index: number): void {
+    this.#checkShortfalls();
     this.#touched.add(index);
     if (this.#inAttempt(index)) this.#persistDraw();
   }
@@ -477,6 +480,7 @@ export class QuizEngine implements UseQuizHandle {
       return;
     }
 
+    this.#checkShortfalls();
     for (const i of attempt) this.#commit(i);
     this.#savedDraw = null;
     this.#persistedDraw = null;
@@ -580,10 +584,13 @@ export class QuizEngine implements UseQuizHandle {
     this.#attemptKept = incorrectOnly && !redraw;
     if (redraw) this.#drawAttempt();
     else this.#persistDraw();
+    const cleared = this.#internalQuestions.flatMap((_, i) =>
+      kept.has(i) ? [] : [i],
+    );
+    // Every answer first, so a `reset` option that throws can't leave one behind.
+    for (const i of cleared) this.#answers.set(i, this.#initials[i]);
     // Last, so a `reset` option finds its question unlocked.
-    for (let i = 0; i < this.#internalQuestions.length; i++) {
-      if (!kept.has(i)) this.#reset(i);
-    }
+    for (const i of cleared) this.#internalQuestions[i].reset?.();
   }
 
   #commit(index: number): void {

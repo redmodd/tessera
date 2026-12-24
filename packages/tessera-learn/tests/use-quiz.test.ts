@@ -210,6 +210,33 @@ describe('QuizEngine', () => {
       expect(q.answer).toBe(5);
     });
 
+    it('puts every answer back on retry before a `reset` option that throws', () => {
+      const { engine } = makeEngine();
+      const a = engine.registerQuestion({
+        ...tfQuestion('a', true, true),
+        reset: () => {
+          throw new Error('reset');
+        },
+      });
+      const b = numeric(engine, 'b', { initial: 5, correct });
+      a.setAnswer(true);
+      b.setAnswer(6);
+      engine.submit();
+
+      expect(() => engine.retry()).toThrow('reset');
+      expect(b.answer).toBe(5);
+    });
+
+    it('treats null, as from an emptied number input, as unanswered', () => {
+      const { engine } = makeEngine();
+      const q = numeric(engine, 'a', { correct });
+      q.setAnswer(8);
+      expect(engine.canSubmit).toBe(true);
+      q.setAnswer(null);
+      expect(q.answerComplete).toBe(false);
+      expect(engine.canSubmit).toBe(false);
+    });
+
     it('leaves a question with no `correct` out of the score, and keeps its answer on an incorrect-only retry', () => {
       const { engine, reports, completed } = makeEngine({
         graded: true,
@@ -1947,6 +1974,20 @@ describe('QuizEngine quiz bank', () => {
     );
   });
 
+  it('warns about a draw count too big for questions submitted on their initial answers', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { engine } = makeEngine({ graded: true, draw: 3 });
+    engine.registerQuestion({ ...pooled('a'), initial: 5 });
+    engine.registerQuestion({ ...pooled('b'), initial: 5 });
+    await Promise.resolve();
+    engine.submit();
+
+    expect(engine.state).toBe('submitted');
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringMatching(/asks for 3 questions, but only 2/),
+    );
+  });
+
   it('warns about a pool on a quiz that does not draw from pools', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { engine } = makeEngine({ graded: true });
@@ -2016,13 +2057,17 @@ describe('QuizEngine quiz bank', () => {
     },
   );
 
-  it.each(['reset', 'setAnswer'] as const)(
-    'draws in a late question after %s() clears an unanswered one',
-    async (clear) => {
+  it.each([
+    ['reset', undefined],
+    ['setAnswer', undefined],
+    ['setAnswer', null],
+  ] as const)(
+    'draws in a late question after %s(%s) clears an unanswered one',
+    async (clear, empty) => {
       const { engine } = makeEngine({ shuffle: true });
       const q = engine.registerQuestion(tfQuestion('a', true, true));
       await flush();
-      q[clear](undefined);
+      q[clear](empty);
       engine.registerQuestion(tfQuestion('b', true, true));
       await flush();
 

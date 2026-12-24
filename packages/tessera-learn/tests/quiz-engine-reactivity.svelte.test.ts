@@ -182,13 +182,16 @@ describe('setting an answer from an effect', () => {
 });
 
 describe.each(['plain', 'shuffle', 'standalone'])('%s question', (kind) => {
-  async function makeQuestion(reset?: () => void): Promise<{
+  async function makeQuestion(
+    reset?: () => void,
+    initial?: unknown,
+  ): Promise<{
     q: UseQuestionHandle;
     shell: { submit(): void; retry(): void };
   }> {
     if (kind === 'standalone') {
       const q = new StandaloneQuestion(
-        { id: 'a', response: wrong, reset },
+        { id: 'a', response: wrong, reset, initial },
         { report: () => {}, markScore: () => {} },
       );
       return { q, shell: q };
@@ -199,6 +202,7 @@ describe.each(['plain', 'shuffle', 'standalone'])('%s question', (kind) => {
       checkAnswer: () => false,
       interaction: wrong,
       reset,
+      initial,
     });
     await Promise.resolve();
     return { q, shell: engine };
@@ -230,6 +234,18 @@ describe.each(['plain', 'shuffle', 'standalone'])('%s question', (kind) => {
     const answer = [1];
     q.setAnswer(answer);
     expect(q.answer).toBe(answer);
+  });
+
+  it('goes back to the `initial` it was given, not a reactive copy', async () => {
+    const initial = [{ id: 'a' }];
+    const { q, shell } = await makeQuestion(undefined, initial);
+    q.setAnswer([]);
+    q.reset();
+    expect(q.answer).toBe(initial);
+
+    shell.submit();
+    shell.retry();
+    expect(q.answer).toBe(initial);
   });
 
   it('is unlocked when retry runs its reset option', async () => {

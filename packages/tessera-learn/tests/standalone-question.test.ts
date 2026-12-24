@@ -24,7 +24,7 @@ function make(
   const report = vi.fn();
   const markScore = vi.fn();
   const q = new StandaloneQuestion(
-    { id: 'q1', response: () => right, ...opts },
+    { id: 'q1', response: () => right, initial: true, ...opts },
     { report, markScore, saved },
   );
   return { q, report, markScore };
@@ -61,6 +61,23 @@ describe('StandaloneQuestion', () => {
     expect(q.answer).toBe(6);
     q.retry();
     expect(q.answer).toBe(5);
+  });
+
+  it.each([
+    ['no answer', { initial: undefined }],
+    ['an emptied number input', { initial: null }],
+    ['a half-built answer', { complete: () => false }],
+  ])('submit does nothing with %s', (_, opts) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { q, report, markScore } = make(opts);
+    q.submit();
+
+    expect(q.submitted).toBe(false);
+    expect(report).not.toHaveBeenCalled();
+    expect(markScore).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('Gate your Submit button on q.answerComplete'),
+    );
   });
 
   it('saves the response only for a widget that can restore it', () => {
@@ -153,7 +170,11 @@ describe('StandaloneQuestion', () => {
 
   it('reset before a submit clears the answer without using a retry', () => {
     const userReset = vi.fn();
-    const { q } = make({ maxRetries: 1, reset: userReset });
+    const { q } = make({
+      initial: undefined,
+      maxRetries: 1,
+      reset: userReset,
+    });
     q.setAnswer('a');
     q.reset();
 
@@ -187,7 +208,7 @@ describe('StandaloneQuestion', () => {
       q[method]();
       expect(q.submitted).toBe(false);
       expect(q.correct).toBe(null);
-      expect(q.answer).toBe(undefined);
+      expect(q.answer).toBe(true);
       expect(q.retryCount).toBe(1);
       expect(q.canRetry).toBe(false);
       expect(userReset).toHaveBeenCalledTimes(1);
@@ -241,7 +262,7 @@ describe('StandaloneQuestion', () => {
     const error = new Error('storage');
     const report = vi.fn();
     const throwing = new StandaloneQuestion(
-      { id: 'q1', response: () => right },
+      { id: 'q1', response: () => right, initial: true },
       {
         report,
         markScore: () => {
@@ -305,7 +326,9 @@ describe('StandaloneQuestion', () => {
   });
 
   it('answerComplete needs an answer and defaults complete to true', () => {
-    const { q } = make();
+    const { q } = make({ initial: undefined });
+    expect(q.answerComplete).toBe(false);
+    q.setAnswer(null);
     expect(q.answerComplete).toBe(false);
     q.setAnswer('a');
     expect(q.answerComplete).toBe(true);

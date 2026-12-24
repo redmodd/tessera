@@ -149,7 +149,7 @@ response: () => ({
 Register a question widget so the runtime can submit, score, persist, and report it. Returns a `Question` plus standalone-only methods.
 
 - **Inside a quiz:** the shell drives submission. The widget calls `setAnswer()` on input, `setRender(snippet)` once at mount, and reads `locked`/`feedbackVisible`/`answer`. The widget never reports; `useQuiz().submit()` reports every question. `submit()`/`retry()` are no-ops here.
-- **Standalone:** the widget owns Submit and Try again. [`QuestionReview`](recipes.md#recipe-2b-custom-question-widget-for-a-custom-quiz-shell) renders both: put it and the question's controls inside one wrapper element, because Try again focuses the first control in it. Or write your own: a button calling `q.submit()`, and one calling `q.retry()` under `{#if q.canRetry}`. Set `graded: true` to count toward the page score; the page also needs `pageConfig.graded: true` to count toward course success.
+- **Standalone:** the widget owns Submit and Try again. [`QuestionReview`](recipes.md#recipe-2b-custom-question-widget-for-a-custom-quiz-shell) renders both: put it and the question's controls inside one wrapper element, because Try again focuses the first control in it. Or write your own: a button calling `q.submit()`, disabled until `q.answerComplete`, and one calling `q.retry()` under `{#if q.canRetry}`. Set `graded: true` to count toward the page score; the page also needs `pageConfig.graded: true` to count toward course success.
 
 ```ts
 function useQuestion(opts: {
@@ -166,7 +166,7 @@ function useQuestion(opts: {
   reset?: () => void; // put back state kept outside `q.answer`, such as a shuffled order; runs on q.reset() and retry, after the answer goes back to `initial`
   restore?: (response: Interaction['response']) => unknown; // put a saved answer back, typed as your response()'s `response`; see "Returning to a question"
 }): Question & {
-  submit(): void; // standalone: own check. quiz: no-op
+  submit(): void; // standalone: own check, no-op until q.answerComplete. quiz: no-op
   reset(): void; // put the answer back to `initial`; after a standalone submit, same as retry(). quiz: no-op while locked
   retry(): void; // standalone: no-op unless canRetry. Always a no-op inside a quiz
   readonly canRetry: boolean; // standalone: true after a submit that scored under 100, until maxRetries is hit
@@ -205,6 +205,7 @@ Keep the answer in `q.answer` only. Show it from there, change it with `q.setAns
 ```
 
 - **Without `initial`, `q.answer` is `undefined` until the learner answers.** Have `response()` return `undefined` or an empty response then.
+- **`null` counts as unanswered too.** `bind:value` on a number input gives `null` when the learner empties it.
 - **`q.answer` can be `undefined` even with `initial`**, when a submitted question [comes back without its answer](#returning-to-a-question). Read it with a fallback where the markup needs a value, such as `q.answer ?? []`.
 - **An `initial` answer counts as answered**, so the learner can submit it untouched and the LMS records it as their answer. Leave `initial` out when they must choose, as in a survey, or pass `complete` when it is a blank such as `''` or `[]`.
 - **Without `initial`, do not use `bind:value` on a range input.** It answers the question with the slider's position on mount. Use `value={q.answer}` with `oninput={(e) => q.setAnswer(e.currentTarget.valueAsNumber)}`.

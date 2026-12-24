@@ -40,7 +40,7 @@ export interface Question {
    * without its answers (see `useQuiz().restored`).
    */
   readonly correct: boolean | null;
-  /** Current learner answer, or undefined if not yet answered. */
+  /** Current learner answer. Undefined or null while unanswered. */
   readonly answer: unknown;
   /** Whether the answer is whole enough to submit (5 of 5 pairs matched). */
   readonly answerComplete: boolean;
@@ -127,7 +127,7 @@ export interface UseQuestionOptions<I extends Interaction = Interaction> {
  * retry). `mode` reflects which environment the widget mounted into.
  */
 export interface UseQuestionHandle extends Question {
-  /** Standalone submit. No-op inside a quiz (the shell drives submission). */
+  /** Standalone submit. No-op until `answerComplete`, and inside a quiz (the shell drives submission). */
   submit(): void;
   /** Put the answer back to `initial`. After a standalone submit, same as `retry()`. No-op on a locked quiz question. */
   reset(): void;
