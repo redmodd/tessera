@@ -338,8 +338,8 @@ export class QuizEngine implements UseQuizHandle {
   }
 
   /**
-   * Whether `id` is in a saved draw the learner hasn't answered past: an answer
-   * to a newer draw saves that one instead.
+   * Whether `id` is in a saved draw the learner hasn't answered past: answering
+   * or checking a question in a newer draw saves that one instead.
    */
   #awaitsSaved(id: string): boolean {
     return (
@@ -458,8 +458,9 @@ export class QuizEngine implements UseQuizHandle {
   revealFeedback(q: Question): void {
     const index = (q as unknown as Record<symbol, unknown>)[this.#indexKey];
     // Feedback locks the question, so unanswered it would block submit.
-    if (typeof index === 'number' && this.#answerComplete(index))
-      this.#feedbackShown.add(index);
+    if (typeof index !== 'number' || !this.#answerComplete(index)) return;
+    this.#feedbackShown.add(index);
+    if (this.#inAttempt(index)) this.#persistDraw();
   }
 
   submit(): void {
@@ -646,7 +647,10 @@ export class QuizEngine implements UseQuizHandle {
       },
       commit() {
         // A submitted answer is already reported, in this visit or an earlier one.
-        if (!engine.#submitted && engine.#inAttempt(i)) engine.#commit(i);
+        if (engine.#submitted || !engine.#inAttempt(i)) return;
+        engine.#commit(i);
+        // A starting answer kept as is never saved the draw it was checked in.
+        if (engine.#answered(i)) engine.#persistDraw();
       },
       setRender(r: unknown) {
         engine.#internalQuestions[i].render = r;

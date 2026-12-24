@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import type { Interaction } from '../src/runtime/interaction.js';
+import type { Question } from '../src/runtime/hooks.svelte.js';
 import type { QuizConfig } from '../src/runtime/types.js';
 import { QuizEngine } from '../src/runtime/quiz-engine.svelte.js';
 import { flush } from './helpers.js';
@@ -1628,6 +1629,51 @@ describe('QuizEngine quiz bank', () => {
       expect(warn).toHaveBeenCalledWith(
         expect.stringMatching(/"d" registered after the learner started/),
       );
+    });
+
+    it.each([
+      ['commit()', (_: QuizEngine, q: Question) => q.commit()],
+      [
+        'revealFeedback()',
+        (engine: QuizEngine, q: Question) => engine.revealFeedback(q),
+      ],
+      [
+        'setAnswer(undefined)',
+        (_: QuizEngine, q: Question) => q.setAnswer(undefined),
+      ],
+    ])(
+      'leaves a late saved question out once %s follows a starting answer',
+      async (_, check) => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const { engine, draws } = makeEngine(
+          { graded: true, draw: 2, feedbackMode: 'immediate' },
+          { restore: { attempts: 0, score: 0, drawn: ['a', 'd'] } },
+        );
+        const early = register(engine, pooled('b'), pooled('c'));
+        early.forEach((q) => q.setAnswer(true));
+        await Promise.resolve();
+        check(engine, engine.questions[0]);
+        register(engine, pooled('a'), pooled('d'));
+        await Promise.resolve();
+
+        expect(ids(engine)).toEqual(['b', 'c']);
+        expect(draws).toEqual([['b', 'c']]);
+      },
+    );
+
+    it('keeps the saved draw when an unanswered question is committed', async () => {
+      const { engine, draws } = makeEngine(
+        { graded: true, draw: 2 },
+        { restore: { attempts: 0, score: 0, drawn: ['a', 'd'] } },
+      );
+      const [b] = register(engine, pooled('b'), pooled('c'));
+      await Promise.resolve();
+      b.commit();
+      register(engine, pooled('a'), pooled('d'));
+      await Promise.resolve();
+
+      expect(ids(engine)).toEqual(['a', 'd']);
+      expect(draws).toEqual([]);
     });
 
     it('keeps the attempt it scored when submitted as its questions mount', async () => {
