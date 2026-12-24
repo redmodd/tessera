@@ -120,7 +120,7 @@ export class StandaloneQuestion implements UseQuestionHandle {
     // An effect that commits an answer mustn't rerun, and report, on the next one.
     untrack(() => {
       // A submitted answer is already reported, in this visit or an earlier one.
-      if (this.#submitted || !this.#answered) return;
+      if (this.#submitted || !this.answerComplete) return;
       const response = this.#opts.response();
       if (response) this.#report(response, isCorrect(response));
     });

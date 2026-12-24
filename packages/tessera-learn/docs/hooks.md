@@ -36,7 +36,7 @@ interface Question {
   readonly render: unknown; // snippet the widget registered; shell calls {@render q.render()}
   readonly inAttempt: boolean; // in the quiz's current attempt (see `draw`); always true standalone
   setAnswer(answer: unknown): void; // no-op while locked
-  commit(): void; // report this answer to the LMS now, no-op while unanswered. Idempotent. The shell calls it once the answer is final.
+  commit(): void; // report this answer to the LMS now, no-op until answerComplete. Idempotent. The shell calls it once the answer is final.
 }
 ```
 

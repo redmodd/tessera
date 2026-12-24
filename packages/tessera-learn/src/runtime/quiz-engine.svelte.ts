@@ -667,7 +667,7 @@ export class QuizEngine implements UseQuizHandle {
         untrack(() => {
           // A submitted answer is already reported, in this visit or an earlier one.
           if (engine.#submitted || !engine.#inAttempt(i)) return;
-          if (!engine.#answered(i)) return;
+          if (!engine.#answerComplete(i)) return;
           engine.#commit(i);
           engine.#touch(i);
         });

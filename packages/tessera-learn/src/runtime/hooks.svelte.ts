@@ -69,7 +69,7 @@ export interface Question {
   readonly inAttempt: boolean;
   /** Record the learner's current answer. Called from the widget on user input. No-op while `locked`. */
   setAnswer(answer: unknown): void;
-  /** Signal the answer is final; triggers the per-question LMS write. No-op while unanswered. */
+  /** Signal the answer is final; triggers the per-question LMS write. No-op until `answerComplete`. */
   commit(): void;
 }
 

@@ -241,7 +241,9 @@ describe('revealing feedback from an effect', () => {
 });
 
 describe.each(['quiz', 'standalone'])('commit() on a %s question', (kind) => {
-  function makeNumber() {
+  function makeNumber(
+    options: { initial?: unknown; complete?: () => boolean } = {},
+  ) {
     const report = vi.fn();
     const response = (): Interaction => ({
       type: 'numeric',
@@ -251,7 +253,7 @@ describe.each(['quiz', 'standalone'])('commit() on a %s question', (kind) => {
     const q: UseQuestionHandle =
       kind === 'standalone'
         ? new StandaloneQuestion(
-            { id: 'a', response },
+            { id: 'a', response, ...options },
             { report, markScore: () => {} },
           )
         : new QuizEngine({
@@ -263,6 +265,7 @@ describe.each(['quiz', 'standalone'])('commit() on a %s question', (kind) => {
             id: 'a',
             checkAnswer: () => isCorrect(response()),
             interaction: response,
+            ...options,
           });
     return { q, report };
   }
@@ -272,6 +275,19 @@ describe.each(['quiz', 'standalone'])('commit() on a %s question', (kind) => {
     q.setAnswer(empty);
     q.commit();
     expect(report).not.toHaveBeenCalled();
+  });
+
+  it('reports nothing until the answer is complete', () => {
+    let complete = false;
+    const { q, report } = makeNumber({ initial: 5, complete: () => complete });
+    q.commit();
+    q.setAnswer(6);
+    q.commit();
+    expect(report).not.toHaveBeenCalled();
+
+    complete = true;
+    q.commit();
+    expect(report).toHaveBeenCalledTimes(1);
   });
 
   it('does not report later answers when an effect calls it', () => {
