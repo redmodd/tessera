@@ -657,9 +657,9 @@ function tesseraAdapterPlugin(ctx: BuildContext): Plugin {
       return `export { createAdapter } from 'tessera-learn/runtime/adapters/index.js';`;
     }
 
+    const { profile } = ctx.validatedConfig();
     // The audit renders headless with no LMS, where a packaged standard's
     // createAdapter throws, so render with WebAdapter.
-    const { profile } = ctx.validatedConfig();
     if (!ctx.audit && profile.packaged)
       return generateLmsAdapterModule(profile);
     return `
