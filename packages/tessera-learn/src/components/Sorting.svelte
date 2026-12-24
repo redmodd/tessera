@@ -26,7 +26,7 @@
     ...rest
   } = $props();
 
-  let queue = $state([]); // item indices not yet placed; queue[0] is current
+  let order = $state([]); // item indices in deck order, placed or not
   let dragOver = $state(null); // target index highlighted during drag
   let isDragging = $state(false);
   let cardSelected = $state(false); // current card selected via tap/click
@@ -35,8 +35,8 @@
   const questionId = `sorting-${componentId}-question`;
   const hintId = `sorting-${componentId}-hint`;
 
-  function initQueue() {
-    queue = shuffle(items.map((_, i) => i).filter((i) => !placements.has(i)));
+  function initDeck() {
+    order = shuffle(items.map((_, i) => i));
     cardSelected = false;
     dragOver = null;
     isDragging = false;
@@ -60,7 +60,7 @@
           },
         };
       },
-      reset: initQueue,
+      reset: initDeck,
       restore: (response) => {
         const saved = response.map(([item, target]) => [
           savedIndex(item, items),
@@ -71,16 +71,17 @@
     }),
   );
   const placements = $derived(q.answer ?? new Map()); // itemIdx → targetIdx
+  // Items not yet placed; queue[0] is current.
+  const queue = $derived(order.filter((i) => !placements.has(i)));
 
   const inQuiz = q.mode === 'quiz';
-  initQueue();
+  initDeck();
 
   let currentItemIdx = $derived(queue[0] ?? null);
 
   function placeCard(targetIdx) {
     if (q.locked || currentItemIdx === null) return;
     const next = new Map(placements).set(currentItemIdx, targetIdx);
-    queue = queue.slice(1);
     cardSelected = false;
     q.setAnswer(next);
   }
@@ -88,7 +89,7 @@
   async function returnCard(itemIdx) {
     const next = new Map(placements);
     next.delete(itemIdx);
-    queue = [itemIdx, ...queue];
+    order = [itemIdx, ...order.filter((i) => i !== itemIdx)];
     cardSelected = false;
     q.setAnswer(next);
     // The clicked button unmounts; keep keyboard focus on the returned card.
