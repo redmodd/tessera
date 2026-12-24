@@ -11,7 +11,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { VARIANTS_ROOT, copyCourse } from './global-setup.js';
+import { VARIANTS_ROOT, applyOverrides, copyCourse } from './global-setup.js';
 import { runAudit } from '../../packages/tessera-learn/dist/plugin/index.js';
 
 function copyForAudit(course: string): string {
@@ -53,11 +53,7 @@ test.describe('Tier 2 — runtime accessibility audit', () => {
   test('audits an LMS course without its LMS, and leaves dist/ alone', async () => {
     test.setTimeout(120_000);
     const dir = copyForAudit('sequential');
-    const config = resolve(dir, 'course.config.js');
-    const source = readFileSync(config, 'utf-8');
-    const scorm = source.replace("standard: 'web'", "standard: 'scorm12'");
-    expect(scorm).not.toBe(source);
-    writeFileSync(config, scorm);
+    await applyOverrides(dir, { export: { standard: 'scorm12' } });
     mkdirSync(resolve(dir, 'dist'));
     writeFileSync(resolve(dir, 'dist/exported.txt'), '');
 

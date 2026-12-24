@@ -81,7 +81,7 @@ export function tessera(cwd: string, ...args: string[]) {
 // Importing and re-serializing rather than patching the source text: a regex has
 // to guess where a setting's braces end, and patches the wrong span once that
 // setting gains a nested object.
-async function applyOverrides(
+export async function applyOverrides(
   dir: string,
   overrides: Record<string, unknown>,
 ): Promise<void> {

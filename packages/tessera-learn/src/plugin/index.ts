@@ -67,9 +67,12 @@ import {
 
 export { runAudit } from './a11y/audit.js';
 
-export function tesseraPlugin(
-  options: { standardOverride?: string; audit?: boolean } = {},
-) {
+export interface TesseraPluginOptions {
+  standardOverride?: string;
+  audit?: boolean;
+}
+
+export function tesseraPlugin(options: TesseraPluginOptions = {}) {
   const { standardOverride, audit } = options;
   const profile = standardProfile(standardOverride);
   if (standardOverride && !profile) {

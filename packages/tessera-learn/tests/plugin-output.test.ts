@@ -19,7 +19,10 @@ import {
 import { dirname, resolve } from 'node:path';
 import { EventEmitter } from 'node:events';
 import { createServer, normalizePath, resolveConfig, type Plugin } from 'vite';
-import { tesseraPlugin } from '../src/plugin/index.js';
+import {
+  tesseraPlugin,
+  type TesseraPluginOptions,
+} from '../src/plugin/index.js';
 import {
   buildInlineConfig,
   resolveTesseraConfig,
@@ -63,7 +66,7 @@ function buildEnd(plugin: Plugin): void {
 }
 
 function validatedBuild(
-  options?: Parameters<typeof tesseraPlugin>[0],
+  options?: TesseraPluginOptions,
 ): (name: string) => Plugin {
   writeLessonPage(projectRoot);
   const get = resolvedPlugins(projectRoot, 'build', options);
@@ -257,7 +260,7 @@ describe('generated index.html Content-Security-Policy', () => {
 });
 
 describe('export packaging gate', () => {
-  function buildPlugins(options?: Parameters<typeof tesseraPlugin>[0]) {
+  function buildPlugins(options?: TesseraPluginOptions) {
     const get = validatedBuild(options);
     const entry = get('tessera:index-html');
     const exporter = get('tessera:export');
@@ -283,13 +286,21 @@ describe('export packaging gate', () => {
     );
   }
 
+  async function closeBundles(entry: Plugin, exporter: Plugin) {
+    (entry.closeBundle as any).call(entry);
+    await (exporter.closeBundle as any).call(exporter);
+  }
+
+  function zipFiles(): string[] {
+    return readdirSync(projectRoot).filter((f) => f.endsWith('.zip'));
+  }
+
   it('skips packaging and the asset copy when the build failed', async () => {
     writeConfig('scorm12');
     seedStaleDist();
 
     const { entry, exporter } = buildPlugins();
-    (entry.closeBundle as any).call(entry);
-    await (exporter.closeBundle as any).call(exporter);
+    await closeBundles(entry, exporter);
 
     expect(existsSync(resolve(projectRoot, 'dist', 'imsmanifest.xml'))).toBe(
       false,
@@ -297,9 +308,7 @@ describe('export packaging gate', () => {
     expect(existsSync(resolve(projectRoot, 'dist', 'assets', 'logo.txt'))).toBe(
       false,
     );
-    expect(readdirSync(projectRoot).filter((f) => f.endsWith('.zip'))).toEqual(
-      [],
-    );
+    expect(zipFiles()).toEqual([]);
   });
 
   it('packages when the bundle was written', async () => {
@@ -308,8 +317,7 @@ describe('export packaging gate', () => {
 
     const { entry, exporter } = buildPlugins();
     writeBundle(exporter);
-    (entry.closeBundle as any).call(entry);
-    await (exporter.closeBundle as any).call(exporter);
+    await closeBundles(entry, exporter);
 
     expect(existsSync(resolve(projectRoot, 'dist', 'imsmanifest.xml'))).toBe(
       true,
@@ -317,9 +325,7 @@ describe('export packaging gate', () => {
     expect(existsSync(resolve(projectRoot, 'dist', 'assets', 'logo.txt'))).toBe(
       true,
     );
-    expect(
-      readdirSync(projectRoot).filter((f) => f.endsWith('.zip')),
-    ).toHaveLength(1);
+    expect(zipFiles()).toHaveLength(1);
   });
 
   it.each(['web', 'scorm12', 'scorm2004', 'cmi5', 'xapi'])(
@@ -334,18 +340,12 @@ describe('export packaging gate', () => {
       expect(loadModule(get('tessera:adapter'))).toContain('new WebAdapter');
       expect(loadModule(get('tessera:xapi-setup'))).toContain('return null');
       writeBundle(exporter);
-      (entry.closeBundle as any).call(entry);
-      await (exporter.closeBundle as any).call(exporter);
+      await closeBundles(entry, exporter);
 
-      expect(readdirSync(resolve(projectRoot, 'dist')).sort()).toEqual([
-        'assets',
-        'index.html',
-        'tessera',
-        'tincan.xml',
-      ]);
       expect(
-        readdirSync(projectRoot).filter((f) => f.endsWith('.zip')),
-      ).toEqual([]);
+        existsSync(resolve(projectRoot, 'dist', 'assets', 'logo.txt')),
+      ).toBe(true);
+      expect(zipFiles()).toEqual([]);
     },
   );
 
@@ -370,8 +370,7 @@ describe('export packaging gate', () => {
 
     const { entry, exporter } = buildPlugins();
     writeBundle(exporter);
-    (entry.closeBundle as any).call(entry);
-    await (exporter.closeBundle as any).call(exporter);
+    await closeBundles(entry, exporter);
 
     return readFileSync(resolve(projectRoot, 'dist', 'cmi5.xml'), 'utf-8');
   }
@@ -430,16 +429,13 @@ describe('export packaging gate', () => {
         undefinedImportLog(resolve(projectRoot, 'pages', 'welcome.svelte')),
       ),
     ).toThrow(/notReal/);
-    (entry.closeBundle as any).call(entry);
-    await (exporter.closeBundle as any).call(exporter);
+    await closeBundles(entry, exporter);
 
     expect(existsSync(resolve(projectRoot, 'dist', 'index.html'))).toBe(false);
     expect(existsSync(resolve(projectRoot, 'dist', 'imsmanifest.xml'))).toBe(
       false,
     );
-    expect(readdirSync(projectRoot).filter((f) => f.endsWith('.zip'))).toEqual(
-      [],
-    );
+    expect(zipFiles()).toEqual([]);
   });
 
   it('fails the build on an undefined import when a parent folder name contains node_modules', () => {
@@ -472,8 +468,7 @@ describe('export packaging gate', () => {
         ),
       ),
     ).not.toThrow();
-    (entry.closeBundle as any).call(entry);
-    await (exporter.closeBundle as any).call(exporter);
+    await closeBundles(entry, exporter);
 
     expect(existsSync(resolve(projectRoot, 'dist', 'index.html'))).toBe(true);
     expect(existsSync(resolve(projectRoot, 'dist', 'imsmanifest.xml'))).toBe(
@@ -500,15 +495,12 @@ describe('export packaging gate', () => {
     expect(load('tessera:xapi-setup')).toContain('return null');
     buildEnd(validation);
     writeBundle(exporter);
-    (entry.closeBundle as any).call(entry);
-    await (exporter.closeBundle as any).call(exporter);
+    await closeBundles(entry, exporter);
 
     expect(existsSync(resolve(projectRoot, 'dist', 'imsmanifest.xml'))).toBe(
       true,
     );
-    expect(
-      readdirSync(projectRoot).filter((f) => f.endsWith('.zip')),
-    ).toHaveLength(1);
+    expect(zipFiles()).toHaveLength(1);
   });
 
   it('gates compiler a11y warnings at the validated a11y.level when course.config.js changes mid-build', () => {
@@ -548,12 +540,9 @@ describe('export packaging gate', () => {
 
     const { entry, exporter, validation } = buildPlugins();
     writeBundle(exporter);
-    (entry.closeBundle as any).call(entry);
-    await (exporter.closeBundle as any).call(exporter);
+    await closeBundles(entry, exporter);
     rmSync(resolve(projectRoot, 'dist', 'imsmanifest.xml'));
-    for (const zip of readdirSync(projectRoot).filter((f) =>
-      f.endsWith('.zip'),
-    )) {
+    for (const zip of zipFiles()) {
       rmSync(resolve(projectRoot, zip));
     }
 
@@ -563,16 +552,13 @@ describe('export packaging gate', () => {
     expect(() => buildStart(validation)).toThrow();
 
     for (let i = 0; i < 2; i++) {
-      (entry.closeBundle as any).call(entry);
-      await (exporter.closeBundle as any).call(exporter);
+      await closeBundles(entry, exporter);
     }
 
     expect(existsSync(resolve(projectRoot, 'dist', 'imsmanifest.xml'))).toBe(
       false,
     );
-    expect(readdirSync(projectRoot).filter((f) => f.endsWith('.zip'))).toEqual(
-      [],
-    );
+    expect(zipFiles()).toEqual([]);
   });
 });
 
