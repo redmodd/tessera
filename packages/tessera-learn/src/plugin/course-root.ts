@@ -63,7 +63,7 @@ function malformedHint(malformed: string[]): string {
   );
 }
 
-function listHint(workspaceRoot: string): string {
+function listHint(workspaceRoot: string, howToName = ''): string {
   const { courses, malformed } = scanCourses(workspaceRoot);
   if (courses.length === 0) {
     return (
@@ -72,7 +72,7 @@ function listHint(workspaceRoot: string): string {
     );
   }
   return (
-    `\nAvailable courses:\n${courses.map((c) => `  ${c}`).join('\n')}` +
+    `${howToName}\nAvailable courses:\n${courses.map((c) => `  ${c}`).join('\n')}` +
     malformedHint(malformed)
   );
 }
@@ -113,7 +113,10 @@ export function resolveCourse(cwd: string, name?: string): ResolveResult {
   return {
     ok: false,
     error:
-      'No course specified. Name one (`pnpm <command> <course>`), or run `npx tessera <command>` from inside its folder.' +
-      listHint(workspaceRoot),
+      'No course specified.' +
+      listHint(
+        workspaceRoot,
+        ' Name one (`pnpm <command> <course>`), or run `npx tessera <command>` from inside its folder.',
+      ),
   };
 }
