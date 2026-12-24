@@ -2,8 +2,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { mergeConfig, type ConfigEnv, type InlineConfig } from 'vite';
-import { tesseraPlugin } from './index.js';
-import type { StandardId } from '../runtime/standards.js';
+import { tesseraPlugin, type TesseraPluginOptions } from './index.js';
 
 // Base Vite config for every Tessera command (dev, export, a11y build).
 // configFile:false disables Vite's own discovery — there is no vite.config.js —
@@ -19,13 +18,13 @@ import type { StandardId } from '../runtime/standards.js';
 export function buildInlineConfig(
   projectRoot: string,
   workspaceRoot: string,
-  standardOverride?: StandardId,
+  options?: TesseraPluginOptions,
 ): InlineConfig {
   return {
     root: projectRoot,
     configFile: false,
     cacheDir: 'node_modules/.vite',
-    plugins: [tesseraPlugin({ standardOverride })],
+    plugins: [tesseraPlugin(options)],
     resolve: { alias: { $shared: resolve(workspaceRoot, 'shared') } },
     server: { fs: { allow: [workspaceRoot] } },
   };
@@ -52,9 +51,9 @@ export async function resolveTesseraConfig(
   projectRoot: string,
   workspaceRoot: string,
   env: ConfigEnv,
-  standardOverride?: StandardId,
+  options?: TesseraPluginOptions,
 ): Promise<InlineConfig> {
-  const base = buildInlineConfig(projectRoot, workspaceRoot, standardOverride);
+  const base = buildInlineConfig(projectRoot, workspaceRoot, options);
   const user = await loadUserConfig(projectRoot, env);
   return user ? mergeConfig(base, user) : base;
 }

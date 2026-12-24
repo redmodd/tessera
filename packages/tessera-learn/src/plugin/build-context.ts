@@ -59,7 +59,10 @@ export class BuildContext {
   #validatedConfig: ValidatedConfig | null = null;
   #validatedSources: Map<string, string> | null = null;
 
-  constructor(readonly standardOverride?: StandardId) {}
+  constructor(
+    readonly standardOverride?: StandardId,
+    readonly audit = false,
+  ) {}
 
   configure(config: ResolvedConfig): void {
     this.root = config.root;

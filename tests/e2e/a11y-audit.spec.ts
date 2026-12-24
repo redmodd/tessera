@@ -1,11 +1,17 @@
 import { test, expect } from '@playwright/test';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { VARIANTS_ROOT, copyCourse } from './global-setup.js';
+import { VARIANTS_ROOT, applyOverrides, copyCourse } from './global-setup.js';
 import { runAudit } from '../../packages/tessera-learn/dist/plugin/index.js';
 
 function copyForAudit(course: string): string {
@@ -29,8 +35,9 @@ async function audit(dir: string): Promise<number> {
 // runAudit builds the course and launches its own browser, so this is a single
 // long-running call rather than a page-driven test.
 test.describe('Tier 2 — runtime accessibility audit', () => {
+  test.describe.configure({ timeout: 120_000 });
+
   test('passes axe on the free fixture', async () => {
-    test.setTimeout(120_000);
     const dir = copyForAudit('free');
 
     // The copy has no shared/ dir, so workspaceRoot is just the course
@@ -44,10 +51,24 @@ test.describe('Tier 2 — runtime accessibility audit', () => {
     expect(report.pagesAudited).toBe(report.totalPages);
   });
 
+  test('audits an LMS course without its LMS, and leaves dist/ alone', async () => {
+    const dir = copyForAudit('sequential');
+    await applyOverrides(dir, { export: { standard: 'scorm12' } });
+    mkdirSync(resolve(dir, 'dist'));
+    writeFileSync(resolve(dir, 'dist/exported.txt'), '');
+
+    await audit(dir);
+
+    const report = readReport(dir);
+    expect(report.pagesAudited).toBe(report.totalPages);
+    expect(report.pagesFailedToLoad).toBe(0);
+    expect(readdirSync(resolve(dir, 'dist'))).toEqual(['exported.txt']);
+    expect(readdirSync(dir).filter((f) => f.endsWith('.zip'))).toEqual([]);
+  });
+
   // A custom layout.svelte renders no default-layout sidebar, so enumeration
   // must come from the manifest, not clicked DOM buttons.
   test('audits every page of a custom-layout course (no sidebar)', async () => {
-    test.setTimeout(120_000);
     const dir = copyForAudit('custom-layout');
 
     await audit(dir);
@@ -67,7 +88,6 @@ test.describe('Tier 2 — runtime accessibility audit', () => {
   // every page, flag the failure, and fail the run rather than pass on the
   // accessible ErrorPage it renders.
   test('flags and fails on a page that fails to load', async () => {
-    test.setTimeout(120_000);
     const dir = copyForAudit('broken-page');
 
     const code = await audit(dir);
@@ -91,7 +111,6 @@ test.describe('Tier 2 — runtime accessibility audit', () => {
   // tessera.config.js loads after runAudit starts and before its build
   // validates, so the edit it makes lands between the two.
   test('scans with the a11y settings its build validated', async () => {
-    test.setTimeout(120_000);
     const dir = copyForAudit('quiz-timing');
     writeFileSync(
       resolve(dir, 'tessera.config.js'),
@@ -116,7 +135,6 @@ export default {};
 
   // The same window as above, with a page added in it.
   test('scans the pages its build bundled', async () => {
-    test.setTimeout(120_000);
     const dir = copyForAudit('standalone-weight');
     writeFileSync(
       resolve(dir, 'tessera.config.js'),
@@ -137,7 +155,6 @@ export default {};
   });
 
   test('scans same-origin frames but not cross-origin ones', async () => {
-    test.setTimeout(120_000);
     // localhost is another site than the preview server's 127.0.0.1, so these
     // embeds are out-of-process cross-origin frames, like a YouTube Video.
     const embed = createServer(async (req, res) => {
@@ -164,15 +181,18 @@ export default {};
       await once(embed, 'listening');
       const embedUrl = `http://localhost:${(embed.address() as AddressInfo).port}/`;
       const dir = copyForAudit('page-weight');
-      const config = resolve(dir, 'course.config.js');
-      const source = readFileSync(config, 'utf-8');
-      const withCsp = source.replace(
-        'export: {',
-        "export: { csp: { 'frame-src': ['http://localhost:*'], 'object-src': ['http://localhost:*'], 'connect-src': ['http://localhost:*'] },",
-      );
+      const local = ['http://localhost:*'];
       // Without the CSP entry the embed is blocked and has no button to skip.
-      expect(withCsp).not.toBe(source);
-      writeFileSync(config, withCsp);
+      await applyOverrides(dir, {
+        export: {
+          standard: 'web',
+          csp: {
+            'frame-src': local,
+            'object-src': local,
+            'connect-src': local,
+          },
+        },
+      });
       // A WAV long enough that Chromium holds its preload="auto" request open
       // while it buffers.
       const wavBytes = 400 * 1024 * 1024;
