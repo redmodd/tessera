@@ -649,7 +649,7 @@ export class QuizEngine implements UseQuizHandle {
         // A submitted answer is already reported, in this visit or an earlier one.
         if (engine.#submitted || !engine.#inAttempt(i)) return;
         engine.#commit(i);
-        // A starting answer kept as is never saved the draw it was checked in.
+        // Checking an unchanged starting answer must also save its draw.
         if (engine.#answered(i)) engine.#persistDraw();
       },
       setRender(r: unknown) {

@@ -102,7 +102,7 @@ export interface UseQuestionOptions<I extends Interaction = Interaction> {
    * scoring inside a quiz is the quiz's responsibility.
    */
   score?: () => number;
-  /** Optional reset handler invoked when the learner tries again. */
+  /** Puts the widget back to its start. Runs on `q.reset()` and retry, after the answer is cleared. */
   reset?: () => void;
   // Method syntax, so a widget's narrower `restore` fits the options the runtime holds.
   /**

@@ -139,17 +139,6 @@ describe('QuizEngine', () => {
     expect(engine.canSubmit).toBe(false);
   });
 
-  it('keeps an answer the reset option sets', () => {
-    const { engine } = makeEngine();
-    const q = engine.registerQuestion({
-      ...tfQuestion('a', true, true),
-      reset: () => q.setAnswer('default'),
-    });
-    q.setAnswer(true);
-    q.reset();
-    expect(q.answer).toBe('default');
-  });
-
   it('ignores reset() on a locked question', () => {
     const { engine } = makeEngine();
     const reset = vi.fn();

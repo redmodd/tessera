@@ -9,7 +9,7 @@ import { QuizEngine } from '../src/runtime/quiz-engine.svelte.js';
 
 function makeEngine(
   quizConfig: QuizConfig,
-  restore: NonNullable<ConstructorParameters<typeof QuizEngine>[0]['restore']>,
+  restore?: ConstructorParameters<typeof QuizEngine>[0]['restore'],
 ) {
   return new QuizEngine({
     quizConfig,
@@ -102,11 +102,17 @@ describe('inAttempt, read by an inline widget that renders only while it is true
   });
 });
 
+const wrong = (): Interaction => ({
+  type: 'true-false',
+  response: false,
+  correct: true,
+});
+
 describe('clearing a question from an effect', () => {
   it.each(['reset', 'setAnswer'] as const)(
     '%s() keeps an answer given afterwards',
     (clear) => {
-      const engine = makeEngine({ graded: true }, { attempts: 0, score: 0 });
+      const engine = makeEngine({ graded: true });
       const [q] = register(engine, 'a');
       q.setAnswer(false);
       const { cleanup } = track(() => q[clear](undefined));
@@ -124,11 +130,7 @@ describe('clearing a question from an effect', () => {
     const q = new StandaloneQuestion(
       {
         id: 'a',
-        response: () => ({
-          type: 'true-false',
-          response: false,
-          correct: true,
-        }),
+        response: wrong,
       },
       { report: () => {}, markScore: () => {} },
     );
@@ -144,12 +146,6 @@ describe('clearing a question from an effect', () => {
   });
 });
 
-const wrong = (): Interaction => ({
-  type: 'true-false',
-  response: false,
-  correct: true,
-});
-
 describe('setting an answer from an effect', () => {
   it.each([
     ['a plain', {}],
@@ -157,10 +153,11 @@ describe('setting an answer from an effect', () => {
   ])(
     'leaves an answer %s quiz submits or keeps on retry',
     async (_, config) => {
-      const engine = makeEngine(
-        { graded: true, retryMode: 'incorrect-only', ...config },
-        { attempts: 0, score: 0 },
-      );
+      const engine = makeEngine({
+        graded: true,
+        retryMode: 'incorrect-only',
+        ...config,
+      });
       const [kept] = register(engine, 'a');
       const missed = engine.registerQuestion({
         id: 'b',
@@ -196,10 +193,7 @@ describe.each(['plain', 'shuffle', 'standalone'])('%s question', (kind) => {
       );
       return { q, shell: q };
     }
-    const engine = makeEngine(
-      { graded: true, shuffle: kind === 'shuffle' },
-      { attempts: 0, score: 0 },
-    );
+    const engine = makeEngine({ graded: true, shuffle: kind === 'shuffle' });
     const q = engine.registerQuestion({
       id: 'a',
       checkAnswer: () => false,
