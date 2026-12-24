@@ -1592,6 +1592,44 @@ describe('QuizEngine quiz bank', () => {
       },
     );
 
+    it('asks the saved draw again once its late question registers after a starting answer', async () => {
+      const { engine, draws } = makeEngine(
+        { graded: true, draw: 2 },
+        { restore: { attempts: 0, score: 0, drawn: ['a', 'd'] } },
+      );
+      const early = register(engine, pooled('a'), pooled('b'), pooled('c'));
+      early.forEach((q) => q.setAnswer(true));
+      await Promise.resolve();
+      const [late] = register(engine, pooled('d'));
+      late.setAnswer(true);
+      await Promise.resolve();
+
+      expect(ids(engine)).toEqual(['a', 'd']);
+      expect(engine.canSubmit).toBe(true);
+      expect(draws).toEqual([]);
+    });
+
+    it('leaves a late saved question out once the learner answers the new draw', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const { engine, draws } = makeEngine(
+        { graded: true, draw: 2 },
+        { restore: { attempts: 0, score: 0, drawn: ['a', 'd'] } },
+      );
+      const early = register(engine, pooled('a'), pooled('b'), pooled('c'));
+      early.forEach((q) => q.setAnswer(true));
+      await Promise.resolve();
+      const asked = ids(engine);
+      engine.questions[0].setAnswer(false);
+      register(engine, pooled('d'));
+      await Promise.resolve();
+
+      expect(ids(engine)).toEqual(asked);
+      expect(draws).toEqual([asked]);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringMatching(/"d" registered after the learner started/),
+      );
+    });
+
     it('keeps the attempt it scored when submitted as its questions mount', async () => {
       // Any new draw would pick 'b'.
       vi.spyOn(Math, 'random').mockReturnValue(0);

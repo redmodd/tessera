@@ -317,7 +317,7 @@ export class QuizEngine implements UseQuizHandle {
    * button, say). After the learner answers one, a late question stays out.
    */
   #queueDraw(id: string): void {
-    if (this.#started) {
+    if (this.#started && !this.#awaitsSaved(id)) {
       if (import.meta.env?.DEV) {
         console.warn(
           `[tessera] useQuiz: question "${id}" registered after the learner started ` +
@@ -335,6 +335,17 @@ export class QuizEngine implements UseQuizHandle {
       // A starting answer set on mount mustn't keep a saved draw that no longer fits.
       this.#drawAttempt();
     });
+  }
+
+  /**
+   * Whether `id` is in a saved draw the learner hasn't answered past: an answer
+   * to a newer draw saves that one instead.
+   */
+  #awaitsSaved(id: string): boolean {
+    return (
+      this.#persistedDraw === this.#savedDraw &&
+      (this.#savedDraw?.includes(id) ?? false)
+    );
   }
 
   #draw(): string[] {
