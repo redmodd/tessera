@@ -129,6 +129,24 @@ describe('QuizEngine', () => {
     expect(engine.state).toBe('submitted');
   });
 
+  it('methods work unbound', () => {
+    const { engine, completed } = makeEngine({ feedbackMode: 'immediate' });
+    const { revealFeedback, submit, startReview, exitReview, retry } = engine;
+    const q = engine.registerQuestion(tfQuestion('a', true, true));
+    q.setAnswer(true);
+
+    revealFeedback(q);
+    expect(q.feedbackVisible).toBe(true);
+    submit();
+    expect(completed).toEqual([100]);
+    startReview();
+    expect(engine.state).toBe('reviewing');
+    exitReview();
+    expect(engine.state).toBe('submitted');
+    retry();
+    expect(engine.state).toBe('answering');
+  });
+
   it('starts in answering state with no questions', () => {
     const { engine } = makeEngine();
     expect(engine.state).toBe('answering');

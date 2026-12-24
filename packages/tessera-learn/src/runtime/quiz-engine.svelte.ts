@@ -440,14 +440,14 @@ export class QuizEngine implements UseQuizHandle {
     return mode === 'immediate' && this.#feedbackShown.has(index);
   }
 
-  revealFeedback(q: Question): void {
+  revealFeedback = (q: Question): void => {
     const index = (q as unknown as Record<symbol, unknown>)[this.#indexKey];
     // Feedback locks the question, so unanswered it would block submit.
     if (typeof index === 'number' && this.#answerComplete(index))
       this.#feedbackShown.add(index);
-  }
+  };
 
-  submit(): void {
+  submit = (): void => {
     this.#submitCalled = true;
     const attempt = this.#attempt;
     if (this.#submitted || attempt.length === 0) return;
@@ -509,9 +509,9 @@ export class QuizEngine implements UseQuizHandle {
       this.#attemptIds ? questions.map((q) => q.id) : undefined,
     );
     this.#deps.notify?.('tessera-quiz-complete', { score, scored });
-  }
+  };
 
-  startReview(): void {
+  startReview = (): void => {
     if (!this.#submitted) return;
     if (this.restored) {
       console.warn(
@@ -522,13 +522,13 @@ export class QuizEngine implements UseQuizHandle {
       return;
     }
     this.#reviewing = true;
-  }
+  };
 
-  exitReview(): void {
+  exitReview = (): void => {
     this.#reviewing = false;
-  }
+  };
 
-  retry(): void {
+  retry = (): void => {
     if (!this.canRetry) return;
     const kept = new Set<number>();
     this.#lockedCorrect.clear();
@@ -562,7 +562,7 @@ export class QuizEngine implements UseQuizHandle {
     this.#attemptKept = incorrectOnly && !redraw;
     if (redraw) this.#drawAttempt();
     else this.#persistDraw();
-  }
+  };
 
   #commit(index: number): void {
     const q = this.#internalQuestions[index];
