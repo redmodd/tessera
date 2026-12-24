@@ -4,7 +4,7 @@
 
 `useQuestion()` takes an `initial` answer, for a widget that starts with a value, such as a slider. Reset and retry go back to it. In a quiz, `q.reset()` now clears the answer too, and `q.setAnswer()` does nothing while the question is locked.
 
-A standalone `q.submit()` does nothing until the answer is complete, as in a quiz. `null`, which an emptied number input gives, counts as unanswered. `q.commit()` reports nothing until the answer is complete. Before, a half-built answer could reach the LMS, or an emptied number input as the text `null`, marked correct.
+**Behavior change:** a standalone `q.submit()` and every `q.commit()` do nothing until the answer is complete, so a blank or half-built answer is no longer scored or reported to the LMS. To accept partial answers, leave out `complete` or have it return `true` for them. `null`, which an emptied number input gives, now always counts as unanswered; before, it could reach the LMS as the text `null`, marked correct.
 
 A quiz's `submit()` that is refused inside an `$effect`, such as when a timer runs out, no longer submits the quiz later when the learner answers the last question. In the same way, `revealFeedback()` no longer locks a question again after a retry, and `q.commit()` no longer reports each later answer.
 
