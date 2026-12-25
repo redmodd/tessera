@@ -106,7 +106,7 @@ Playwright starts only the dev servers the selected projects use, with `tessera 
 Setting `E2E_BROWSER` to `firefox` or `webkit` swaps those projects for the specs where browsers differ: `navigation`, `components` and `quiz` on port 5180, plus `mobile` under WebKit (`mobile-webkit`). These runs skip the variant pre-build and start only the free dev server. CI's `e2e` job runs both next to Chromium. To run them locally:
 
 ```bash
-pnpm exec playwright install firefox webkit
+pnpm exec playwright install --with-deps firefox webkit
 E2E_BROWSER=firefox pnpm test:e2e
 E2E_BROWSER=webkit pnpm test:e2e
 ```
