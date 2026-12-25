@@ -176,7 +176,7 @@ If you change a fixture's content, treat it like any other source change: commit
 
 CI uploads these artifacts:
 
-- `coverage-<node>`: `packages/*/coverage/` from each unit-test job, on every run
+- `coverage-<os>-<node>`: `packages/*/coverage/` from each unit-test job, on every run
 - `playwright-test-results-<browser>`: `test-results/` from each e2e job (`chromium`, `firefox`, `webkit`) when it fails, with a trace for every failed attempt
 - `<reader>-phrases-<browser>`: the screen reader check's `test-results/screen-reader/`, on every screen reader run
 
