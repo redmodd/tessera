@@ -4,6 +4,8 @@ Scaffold a new [Tessera](https://tesseralearn.dev) workspace: a single project t
 
 Tessera is a JavaScript framework for building interactive eLearning courses that run in any learning management system (LMS) that supports SCORM 1.2, SCORM 2004, cmi5, xAPI, or static web. It's designed for AI-assisted authoring: open the scaffolded workspace in Claude Code, Codex, or any tool that reads `AGENTS.md`, and describe the course you want in plain English.
 
+**Tessera is pre-1.0:** it's ready to use for real courses, but backward compatibility isn't guaranteed until 1.0. Read the [changelog](https://github.com/redmodd/tessera/blob/main/packages/tessera-learn/CHANGELOG.md) before you update.
+
 ## Usage
 
 Requires **Node.js 24.2 or later** and **pnpm** (`npm install -g pnpm`). If you have neither, [Getting started](https://tesseralearn.dev/docs/getting-started/) walks through installing both on macOS, Windows, and Linux.

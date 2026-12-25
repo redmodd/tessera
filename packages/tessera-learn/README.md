@@ -6,6 +6,8 @@ LMS tracking runtime for interactive learning content. One adapter layer (SCORM 
 
 This package is the runtime. You typically don't depend on it directly, because `create-tessera` scaffolds a workspace that pins it for you.
 
+**Tessera is pre-1.0:** it's ready to use for real courses, but backward compatibility isn't guaranteed until 1.0. Read the [changelog](https://github.com/redmodd/tessera/blob/main/packages/tessera-learn/CHANGELOG.md) before you update.
+
 ## Install
 
 Use the scaffolder:

@@ -26,6 +26,9 @@ Open your workspace in an AI coding assistant like [Claude Code](https://claude.
 
 When you're done, one command packages the course for your LMS. Completion, scores, and saved progress report back automatically. The same source builds for every standard, so you don't maintain five versions.
 
+> [!WARNING]
+> Tessera is pre-1.0. It's ready to use for real courses, but expect frequent changes, and no guaranteed backward compatibility until 1.0. A workspace stays on its installed version until you update it. The [changelog](./packages/tessera-learn/CHANGELOG.md) marks breaking changes, with steps to update, and any release that resets learners' saved progress.
+
 ## Quick start
 
 You need **Node.js 24.2 or later** and **pnpm**. [Getting started](https://tesseralearn.dev/docs/getting-started/) walks through installing both on macOS, Windows, and Linux.
