@@ -75,7 +75,7 @@ The directory tree is discoverable with `ls`; these are the facts that aren't.
 
 ## CI
 
-`.github/workflows/ci.yml` runs these jobs. Every job that installs dependencies uses `.github/actions/setup`, except `release.yml`, which has its own copy.
+`.github/workflows/ci.yml` runs these jobs. Install steps live in `.github/actions/setup`; only `release.yml` keeps its own copy, because it also sets the npm registry.
 
 - **static**: build → `pnpm check`.
 - **test** (Node 24 and 26): build → `test:coverage`.
