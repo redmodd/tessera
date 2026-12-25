@@ -147,7 +147,7 @@ jobs:
     if: always()
     needs: [static, test, playwright-version, e2e, templates-e2e, changeset]
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     permissions:
       actions: read
       checks: read

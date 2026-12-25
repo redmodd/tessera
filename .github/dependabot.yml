@@ -31,3 +31,7 @@ updates:
       - /.github/actions/*
     schedule:
       interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+        group-by: dependency-name
