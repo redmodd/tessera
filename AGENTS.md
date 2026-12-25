@@ -75,11 +75,11 @@ The directory tree is discoverable with `ls`; these are the facts that aren't.
 
 ## CI
 
-`.github/workflows/ci.yml` runs these jobs:
+`.github/workflows/ci.yml` runs these jobs. Install steps live in `.github/actions/setup`; only `release.yml` keeps its own copy, because it also sets the npm registry.
 
-- **static**: install → build → `pnpm check`.
-- **test** (Node 24 and 26): install → build → `test:coverage`.
-- **e2e** (Chromium, Firefox and WebKit): runs in the `mcr.microsoft.com/playwright` image, which ships the browsers. A `playwright-version` job reads the image tag from `playwright-core` in `pnpm-lock.yaml` and fails if more than one version is locked. install → build → `test:e2e`. Each entry sets `E2E_BROWSER`; Firefox and WebKit run only the navigation, components and quiz specs, plus mobile under WebKit.
+- **static**: build → `pnpm check`.
+- **test** (Node 24 and 26): build → `test:coverage`.
+- **e2e** (Chromium, Firefox and WebKit): runs in the `mcr.microsoft.com/playwright` image, which ships the browsers. A `playwright-version` job reads the image tag from `playwright-core` in `pnpm-lock.yaml` and fails if more than one version is locked. Build → `test:e2e`. Each entry sets `E2E_BROWSER`; Firefox and WebKit run only the navigation, components and quiz specs, plus mobile under WebKit.
 - **templates-e2e**: `pnpm --filter create-tessera test:templates` scaffolds a workspace and builds it under every export standard.
 - **changeset**: the `pnpm changeset status` gate, skipped for Dependabot and the release PR.
 - **CI**: the only required check. Fails if any job above failed or was cancelled; skipped jobs pass.

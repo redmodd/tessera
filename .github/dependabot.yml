@@ -26,6 +26,12 @@ updates:
       - dependency-name: scorm-again
         versions: ['3.6.0', '3.7.0']
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /.github/actions/*
     schedule:
       interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+        group-by: dependency-name

@@ -8,10 +8,7 @@
     "test:coverage": "pnpm -r test:coverage",
     "test:e2e": "playwright test",
     "check": "prettier --check . && eslint . && tsc --noEmit -p tests && pnpm -r check",
-    "fix": "prettier --write . && eslint . --fix",
-    "changeset": "changeset",
-    "version-packages": "changeset version",
-    "release": "pnpm build && changeset publish"
+    "fix": "prettier --write . && eslint . --fix"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
