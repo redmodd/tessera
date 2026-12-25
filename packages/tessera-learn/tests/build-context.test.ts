@@ -40,12 +40,12 @@ describe('isInside', () => {
 });
 
 describe('projectFileRel', () => {
-  const page = join('pages', 'welcome.svelte');
+  const page = 'pages/welcome.svelte';
 
   it('returns the project-relative path for an author file', () => {
     expect(projectFileRel(resolve(root, page), root)).toBe(page);
     expect(projectFileRel(resolve(root, '..foo', 'x.svelte'), root)).toBe(
-      join('..foo', 'x.svelte'),
+      '..foo/x.svelte',
     );
   });
 
@@ -81,14 +81,18 @@ describe('projectFileRel', () => {
     expect(projectFileRel(resolve(nested, page), nested)).toBe(page);
   });
 
-  it('checks a file under a virtual:-named folder reported relative to the cwd', () => {
-    const ws = tempDir();
-    vi.spyOn(process, 'cwd').mockReturnValue(ws);
-    const course = join('virtual:labs', 'course');
-    const courseRoot = resolve(ws, course);
-    mkdirSync(resolve(courseRoot, 'pages'), { recursive: true });
-    writeFileSync(resolve(courseRoot, page), '');
+  // Windows does not allow `:` in a folder name.
+  it.skipIf(process.platform === 'win32')(
+    'checks a file under a virtual:-named folder reported relative to the cwd',
+    () => {
+      const ws = tempDir();
+      vi.spyOn(process, 'cwd').mockReturnValue(ws);
+      const course = join('virtual:labs', 'course');
+      const courseRoot = resolve(ws, course);
+      mkdirSync(resolve(courseRoot, 'pages'), { recursive: true });
+      writeFileSync(resolve(courseRoot, page), '');
 
-    expect(projectFileRel(join(course, page), courseRoot)).toBe(page);
-  });
+      expect(projectFileRel(join(course, page), courseRoot)).toBe(page);
+    },
+  );
 });

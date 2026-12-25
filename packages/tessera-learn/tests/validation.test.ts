@@ -1758,6 +1758,7 @@ describe('structure validation', () => {
       symlinkSync(
         resolve(testRoot, 'missing'),
         resolve(testRoot, 'pages', entry),
+        'junction',
       );
       const { errors, warnings } = validateProject(testRoot);
       expect(errors).toEqual([]);
@@ -1767,38 +1768,43 @@ describe('structure validation', () => {
     },
   );
 
-  it('walks a symlink that resolves as the file or folder it points at', () => {
+  function expectLinkedPage(target: string, link: string, page = ''): void {
     createValidProject(testRoot);
     writeFile(
       testRoot,
-      'shared/lesson/linked.svelte',
+      `${target}${page}`,
       '<script module>export const pageConfig = { extra: 1 };</script>',
     );
     symlinkSync(
-      resolve(testRoot, 'shared/lesson'),
-      resolve(testRoot, 'pages/01-section/02-linked'),
-    );
-    symlinkSync(
-      resolve(testRoot, 'shared/lesson/linked.svelte'),
-      resolve(testRoot, 'pages/01-section/01-lesson/linked.svelte'),
+      resolve(testRoot, target),
+      resolve(testRoot, 'pages/01-section', link),
+      'junction',
     );
     const { warnings } = validateProject(testRoot);
-    for (const lesson of ['01-lesson', '02-linked']) {
-      expect(warnings).toContainEqual(
-        expect.stringContaining(
-          `${lesson}/linked.svelte: unknown field pageConfig.extra`,
-        ),
-      );
-    }
+    expect(warnings).toContainEqual(
+      expect.stringContaining(`${link}${page}: unknown field pageConfig.extra`),
+    );
     expect(warnings).not.toContainEqual(
       expect.stringContaining('symlink does not resolve'),
     );
+  }
+
+  // A junction needs no admin rights on Windows but only links folders.
+  it.skipIf(process.platform === 'win32')(
+    'walks a symlink that resolves as the file it points at',
+    () => {
+      expectLinkedPage('shared/linked.svelte', '01-lesson/linked.svelte');
+    },
+  );
+
+  it('walks a symlink that resolves as the folder it points at', () => {
+    expectLinkedPage('shared/lesson', '02-linked', '/linked.svelte');
   });
 
   it('skips a symlink that points at itself', () => {
     createValidProject(testRoot);
     const link = resolve(testRoot, 'pages/01-section/01-lesson/loop.svelte');
-    symlinkSync(link, link);
+    symlinkSync(link, link, 'junction');
     const { errors, warnings } = validateProject(testRoot);
     expect(errors).toEqual([]);
     expect(warnings).toContainEqual(
@@ -1813,6 +1819,7 @@ describe('structure validation', () => {
       symlinkSync(
         resolve(testRoot, 'missing'),
         resolve(testRoot, 'pages', entry),
+        'junction',
       );
       const { errors, warnings } = validateProject(testRoot);
       expect(errors).toEqual([]);

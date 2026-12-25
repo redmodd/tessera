@@ -6,6 +6,7 @@ import {
   resolveConfigRead,
   type ResolvedConfigRead,
 } from './manifest.js';
+import { relativePath } from './relative-path.js';
 import type { StandardId, StandardProfile } from '../runtime/standards.js';
 import type { Manifest } from '../runtime/types.js';
 import {
@@ -43,8 +44,8 @@ export function projectFileRel(
   const abs = resolve(filename);
   if (!isInside(projectRoot, abs)) return null;
   if (filename.startsWith('virtual:') && !existsSync(abs)) return null;
-  const rel = relative(projectRoot, abs);
-  return rel.split(sep).includes('node_modules') ? null : rel;
+  const rel = relativePath(projectRoot, abs);
+  return rel.split('/').includes('node_modules') ? null : rel;
 }
 
 export class BuildContext {

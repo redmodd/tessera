@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { relative, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { styleText } from 'node:util';
 import { styleErr } from './cli-args.js';
 import { dropUnreadParses } from './ast.js';
+import { relativePath } from './relative-path.js';
 import {
   COURSE_CONFIG_FILE,
   pageSourcePaths,
@@ -89,7 +90,8 @@ export function readValidatedSources(projectRoot: string): Map<string, string> {
   ];
   for (const path of files) {
     const source = readIfPresent(path);
-    if (source !== undefined) sources.set(relative(projectRoot, path), source);
+    if (source !== undefined)
+      sources.set(relativePath(projectRoot, path), source);
   }
   return sources;
 }

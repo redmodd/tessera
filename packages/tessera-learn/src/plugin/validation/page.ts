@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve, relative } from 'node:path';
+import { resolve } from 'node:path';
 import {
   parsePageConfigFromSource,
   readMetaFile,
@@ -27,6 +27,7 @@ import {
   usesLegacyModuleContext,
 } from '../ast.js';
 import type { StandardProfile } from '../../runtime/standards.js';
+import { relativePath } from '../relative-path.js';
 import {
   FEEDBACK_MODES,
   RETRY_MODES,
@@ -79,7 +80,7 @@ function validatePageFile(
   filePath: string,
   { projectRoot, d, profile, assetsDir, assetExistsCache }: PageContext,
 ): { page: PageInfo; parseError: boolean } {
-  const fileRel = relative(projectRoot, filePath);
+  const fileRel = relativePath(projectRoot, filePath);
   const content = readFileSync(filePath, 'utf-8');
 
   const parseError = getParseError(content);
@@ -242,11 +243,11 @@ export function validatePages(
   if (!existsSync(pagesDir)) return noPages();
 
   const validateMeta = (metaPath: string) =>
-    d.within(relative(projectRoot, metaPath), () =>
+    d.within(relativePath(projectRoot, metaPath), () =>
       validateMetaFile(metaPath, d),
     );
   const warnAbout = (path: string, message: string) =>
-    d.within(relative(projectRoot, path), () => d.warn(message));
+    d.within(relativePath(projectRoot, path), () => d.warn(message));
 
   const course = walkPages(pagesDir);
   for (const entry of course.strayFiles) {
@@ -278,7 +279,7 @@ export function validatePages(
       // Flat lesson uses the section _meta, already validated above.
       const meta =
         lesson.name === null ? sectionMeta : validateMeta(lesson.metaPath);
-      d.within(relative(projectRoot, lesson.metaPath), () =>
+      d.within(relativePath(projectRoot, lesson.metaPath), () =>
         validatePageList(lesson, meta?.pages, d),
       );
 
@@ -286,7 +287,7 @@ export function validatePages(
       for (const fileName of orderPageFiles(lesson.files, meta?.pages)) {
         const filePath = resolve(lesson.dir, fileName);
         const { page, parseError } = d.within(
-          relative(projectRoot, filePath),
+          relativePath(projectRoot, filePath),
           () => validatePageFile(filePath, ctx),
         );
         hasParseErrors ||= parseError;
