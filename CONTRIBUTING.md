@@ -19,19 +19,7 @@ pnpm test:e2e
 
 If you only need unit tests, `pnpm install && pnpm build && pnpm test` is enough. The setup script is a convenience for getting the full e2e suite running.
 
-See [TESTING.md](./TESTING.md) for the test layout, single-file runs, the variant pre-build, and debugging tips.
-
-## Repo layout
-
-```
-packages/
-  tessera-learn/     # Framework runtime + Vite plugin + CLI (owns the course authoring guide)
-  create-tessera/    # Scaffolder
-tests/
-  e2e/               # Playwright specs
-  fixtures/          # Tessera workspace whose courses e2e uses (committed)
-AGENTS.md            # Monorepo dev guide (working on Tessera itself)
-```
+[AGENTS.md](./AGENTS.md) has the repo layout and the conventions to follow. [TESTING.md](./TESTING.md) covers the test layout, single-file runs, the variant pre-build and debugging.
 
 ## Editing the authoring guide
 
@@ -45,11 +33,8 @@ The course authoring guide lives at `packages/tessera-learn/AGENTS.md`, with on-
 
 ## Tests
 
-- Unit tests: `pnpm test` (Vitest, runs in both packages). Add `:coverage` for v8 reports.
-- E2E: `pnpm test:e2e`. If you change adapter behavior (SCORM 1.2, SCORM 2004, cmi5, xAPI 1.0.3, web) or navigation/progress logic, run the e2e suite locally before opening a PR.
+- If you change adapter behavior (SCORM 1.2, SCORM 2004, cmi5, xAPI 1.0.3, web) or navigation/progress logic, run the e2e suite (`pnpm test:e2e`) locally before opening a PR.
 - New features should ship with tests. Bug fixes should ship with a regression test that fails before your change and passes after.
-
-See [TESTING.md](./TESTING.md) for full details: single-test runs, the variant pre-build that produces `tests/fixtures/.e2e-variants/`, debugging failed CI runs, etc.
 
 ## Adapter changes
 
@@ -66,7 +51,7 @@ Releases are managed by [changesets](https://github.com/changesets/changesets). 
 pnpm changeset
 ```
 
-Pick the affected packages, choose `patch` / `minor` / `major`, and write a brief summary aimed at end users. Commit the generated file in `.changeset/`. For a change with no user-facing impact (an internal refactor, a test-only change), still add a `patch`: an _empty_ changeset (`changeset add --empty`) does **not** satisfy the gate once package files have changed.
+Pick the affected packages, choose `patch` / `minor` / `major`, and write a few short sentences aimed at end users: lead with what they will notice, not how the code changed. Commit the generated file in `.changeset/`. For a change with no user-facing impact (an internal refactor, a test-only change), still add a `patch`: an _empty_ changeset (`changeset add --empty`) does **not** satisfy the gate once package files have changed.
 
 Start the entry with a label when the reader may need to act:
 
@@ -80,7 +65,7 @@ Fixes and additions take no label. In an entry with several paragraphs, label ea
 
 Only PRs confined to root-level files (root docs, CI config, the top-level `tests/` suite) can skip the changeset.
 
-A `chore: release` PR is opened automatically once changesets land on `main`. Merging it publishes both packages to npm.
+Once changesets land on `main`, the Release workflow opens (or updates) a `chore: release` PR that bumps the versions and updates each `CHANGELOG.md`. Merging it publishes both packages to npm.
 
 ## Reporting bugs / requesting features
 
@@ -88,4 +73,4 @@ Use the issue templates on GitHub. For bugs, please include the export mode (SCO
 
 ## Code of conduct
 
-Be kind and constructive. We follow the [Contributor Covenant](https://www.contributor-covenant.org/version/2/1/code_of_conduct/) v2.1.
+Be kind and constructive. See our [Code of Conduct](./CODE_OF_CONDUCT.md).

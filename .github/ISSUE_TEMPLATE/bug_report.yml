@@ -21,7 +21,7 @@ body:
   - type: input
     id: tessera-version
     attributes:
-      label: '@redmondd/tessera version'
+      label: tessera-learn version
     validations:
       required: true
   - type: input

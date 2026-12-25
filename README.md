@@ -82,7 +82,7 @@ Ask your assistant to update the framework. The authoring guide has it check the
 
 ## Contributing
 
-Want to contribute to Tessera itself (not author a course)? See [CONTRIBUTING.md](./CONTRIBUTING.md) for the repo layout, build commands, test setup, and release process.
+Want to contribute to Tessera itself (not author a course)? See [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, conventions, and the release process.
 
 ## License
 
