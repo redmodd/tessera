@@ -41,11 +41,15 @@ function reidentifyCourse(courseRoot: string): void {
 // Generated/build artifacts that should never travel with a verbatim copy. The
 // a11y throwaway build and Vite's cache live under node_modules, so they're
 // already pruned by the node_modules skip; the rest are belt-and-suspenders.
-const SKIP = new Set(['node_modules', 'dist', 'a11y-report.json', '.vite']);
+// Tessera only writes them directly inside the course folder: deeper down, the
+// same name is the author's own file (assets/widget/dist).
+const SKIP_IN_ROOT = new Set(['dist', 'a11y-report.json', '.vite']);
 
-function skip(srcPath: string): boolean {
+function skip(srcPath: string, courseRoot: string): boolean {
   const name = basename(srcPath);
-  return SKIP.has(name) || name.startsWith('.tessera');
+  if (name === 'node_modules') return true;
+  if (relative(courseRoot, srcPath) !== name) return false;
+  return SKIP_IN_ROOT.has(name) || name.startsWith('.tessera');
 }
 
 // `tessera duplicate <source> <new>`: copy an existing course verbatim within
@@ -77,7 +81,7 @@ export function runDuplicate(
 
   cpSync(srcDir, destDir, {
     recursive: true,
-    filter: (src) => src === srcDir || !skip(src),
+    filter: (src) => src === srcDir || !skip(src, srcDir),
   });
   reidentifyCourse(destDir);
 
