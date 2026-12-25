@@ -7,6 +7,6 @@
   },
   "devDependencies": {
     "svelte": "^5.60.2",
-    "vite": "^8.4.2"
+    "vite": "^8.4.4"
   }
 }
