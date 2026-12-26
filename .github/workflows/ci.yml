@@ -139,7 +139,9 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - run: pnpm changeset status --since=origin/main
+      - run: pnpm changeset status --since="origin/$BASE_REF"
+        env:
+          BASE_REF: ${{ github.base_ref }}
 
   # Required check: skipped matrix jobs never report their expanded names.
   ci:
