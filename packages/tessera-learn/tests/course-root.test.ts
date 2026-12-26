@@ -96,6 +96,28 @@ describe('resolveCourse', () => {
     });
   });
 
+  it('resolves the course a deeper folder belongs to (no name)', () => {
+    const courseRoot = join(ws, 'courses', 'getting-started');
+    const deep = join(courseRoot, 'pages', '01-intro');
+    mkdirSync(deep, { recursive: true });
+    for (const cwd of [join(courseRoot, 'pages'), deep]) {
+      expect(resolveCourse(cwd)).toEqual({
+        ok: true,
+        courseRoot,
+        workspaceRoot: ws,
+      });
+    }
+  });
+
+  it('still asks for a name in courses/ and in folders outside a course', () => {
+    const solo = makeWorkspace(['solo']);
+    for (const folder of ['courses', 'courses/notes', 'shared/images']) {
+      const cwd = join(solo, folder);
+      mkdirSync(cwd, { recursive: true });
+      expect(errorOf(resolveCourse(cwd))).toContain('No course specified.');
+    }
+  });
+
   it('resolves a named course from the workspace root', () => {
     const result = resolveCourse(ws, 'advanced');
     expect(result).toEqual({
