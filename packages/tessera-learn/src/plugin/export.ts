@@ -40,6 +40,14 @@ function slugify(text: string): string {
     .replace(/^-|-$/g, '');
 }
 
+/**
+ * Whether a course version can go in the zip name. It starts with a digit, so
+ * an author's own `<slug>-source.zip` is never taken for an earlier export.
+ */
+export function isZipVersion(version: unknown): boolean {
+  return typeof version === 'string' && /^\d[\w.+-]*$/.test(version);
+}
+
 // ---------- Types ----------
 
 type ExportConfig = Pick<
@@ -308,7 +316,12 @@ export async function createZip(
 /** Remove any previously built zips for this package to prevent accumulation. */
 function cleanOldZips(projectRoot: string, slug: string, keep: string): void {
   for (const f of readdirSync(projectRoot)) {
-    if (f !== keep && f.startsWith(`${slug}-`) && f.endsWith('.zip')) {
+    if (
+      f !== keep &&
+      f.startsWith(`${slug}-`) &&
+      f.endsWith('.zip') &&
+      isZipVersion(f.slice(slug.length + 1, -'.zip'.length))
+    ) {
       try {
         unlinkSync(resolve(projectRoot, f));
       } catch {}

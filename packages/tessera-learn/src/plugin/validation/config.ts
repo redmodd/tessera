@@ -29,6 +29,7 @@ import {
   type PercentageCompletion,
 } from '../../runtime/types.js';
 import { isCspOverrides } from '../csp.js';
+import { isZipVersion } from '../export.js';
 import {
   checkOneOf,
   checkTitle,
@@ -120,6 +121,13 @@ export function parseConfig(
   }
 
   checkTitle('"title"', config.title, d);
+
+  // An empty version falls back to the default, like a missing one.
+  if (config.version && !isZipVersion(config.version)) {
+    d.error(
+      `"version" (${formatValue(config.version)}) goes in the name of the exported zip, so it must be a string that starts with a digit and has only letters, digits, ".", "-", "+" and "_", such as "1.2.0" or "2026-12-25"`,
+    );
+  }
 
   if (config.branding !== undefined) {
     validateBranding(config.branding, projectRoot, d);

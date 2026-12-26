@@ -14,7 +14,7 @@ Part of the Tessera authoring guide. [`AGENTS.md`](../AGENTS.md) holds the rules
 | `cmi5`            | cmi5 package (AU + manifest)                | `<title>-<version>.zip`   |
 | `xapi`            | xAPI 1.0.3 "Tin Can" package (`tincan.xml`) | `<title>-<version>.zip`   |
 
-`<title>` is the slugified `title` and `<version>` the `version` from `course.config.js` (`my-course-1.0.0.zip`). The name carries no standard, and a packaged export that succeeds replaces every `<title>-*.zip` in the course folder. A failed export leaves the old zips in place.
+`<title>` is the slugified `title` and `<version>` the `version` from `course.config.js` (`my-course-1.0.0.zip`). The name carries no standard, and a packaged export that succeeds replaces the zips of the course's other versions in the course folder. `version` must start with a digit and may have letters, digits, `.`, `-`, `+` and `_`; validation reports any other. A zip of your own is kept when what follows `<title>-` is not such a version (`my-course-source.zip`). A failed export leaves the old zips in place.
 
 Upload the zip via your LMS's import flow; drop `dist/` (web) on any static host.
 

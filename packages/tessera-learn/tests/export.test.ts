@@ -623,6 +623,25 @@ describe('runExport', () => {
     ]);
   });
 
+  it("keeps the author's own zips that share the course's name", async () => {
+    const own = ['intro-source-assets.zip', 'intro-v2 notes.zip', 'intro-.zip'];
+    const older = ['intro-0.9.0.zip', 'intro-2025-12-01.zip'];
+    for (const f of [...own, ...older]) writeFileSync(resolve(testRoot, f), '');
+    await runExport(
+      testRoot,
+      createDistDir(testRoot),
+      mergeCourseConfig({ title: 'Intro', version: '1.0.0' }),
+      STANDARDS.scorm12,
+      true,
+    );
+
+    expect(
+      readdirSync(testRoot)
+        .filter((f) => f.endsWith('.zip'))
+        .sort(),
+    ).toEqual([...own, 'intro-1.0.0.zip'].sort());
+  });
+
   it('exports a title whose zip name nears the file name limit', async () => {
     const title = 'a'.repeat(244);
     await runExport(

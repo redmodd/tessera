@@ -538,6 +538,31 @@ describe('config validation', () => {
     );
   });
 
+  it('errors when "version" cannot go in the zip name', () => {
+    createValidProject(testRoot);
+    const versionErrors = (version: string) => {
+      writeConfig(
+        testRoot,
+        `export default { title: "Test", language: "en", version: ${version} };`,
+      );
+      return validateProject(testRoot).errors.filter((e) =>
+        e.includes('"version"'),
+      );
+    };
+    for (const bad of [
+      '"12/25/2026"',
+      '"1.0\\\\2"',
+      '"v2"',
+      '"1.0 beta"',
+      '3',
+    ]) {
+      expect(versionErrors(bad), bad).toHaveLength(1);
+    }
+    for (const good of ['"1.0.0"', '"2026-12-25"', '"1.2.0-beta.1+7"', '""']) {
+      expect(versionErrors(good), good).toEqual([]);
+    }
+  });
+
   it('warns only when a $assets branding.logo is missing from assets/', () => {
     createValidProject(testRoot);
     writeConfig(
