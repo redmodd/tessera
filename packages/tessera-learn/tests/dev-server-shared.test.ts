@@ -80,6 +80,8 @@ describe('dev server $shared serving (real buildInlineConfig)', () => {
     const server = await serve({ allow: [courseRoot] });
     const url = server.resolvedUrls!.local[0];
     const res = await fetch(new URL(sharedUrl, url));
-    expect(res.status).toBe(403);
+    // Not the status: on Windows, Vite answers with the course page instead of
+    // a 403 when the file is on another drive than the cwd.
+    expect(await res.text()).not.toContain('--shared-x');
   });
 });
