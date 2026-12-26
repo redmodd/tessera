@@ -12,14 +12,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import {
-  basename,
-  dirname,
-  isAbsolute,
-  join,
-  relative,
-  resolve,
-} from 'node:path';
+import { basename, dirname, isAbsolute, join, relative } from 'node:path';
 import { setDefaultExportProperty } from './ast.js';
 import { isInside } from './build-context.js';
 import { createCourseDir, isDir, resolveCourse } from './course-root.js';
@@ -77,19 +70,26 @@ function passesThrough(dir: string, path: string): boolean {
 }
 
 // Links are copied as written, so one can break, reach another file or lead back
-// to the source course. A link already broken in the source is left alone.
+// to the source course. A link broken in both places is left alone.
 function checkLink(
   src: string,
   dest: string,
   srcDir: string,
   destDir: string,
 ): void {
-  if (!existsSync(src)) return;
+  if (!existsSync(src)) {
+    if (!existsSync(dest)) return;
+    throw new Error(
+      `${src} is a broken link, but the same link in the copy would reach ${realpathSync.native(dest)}. Fix or remove it.`,
+    );
+  }
   const target = realpathSync.native(src);
   const expected = isInside(srcDir, target)
     ? join(destDir, relative(srcDir, target))
     : target;
-  const named = resolve(dirname(dest), readlinkSync(dest));
+  const text = readlinkSync(dest);
+  // Not normalized: `src/../shared` needs the source course to exist.
+  const named = isAbsolute(text) ? text : `${dirname(dest)}/${text}`;
   if (existsSync(dest) && !passesThrough(srcDir, named)) {
     const reached = realpathSync.native(dest);
     if (reached === expected) return;

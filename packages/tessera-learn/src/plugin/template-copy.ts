@@ -1,4 +1,5 @@
 import {
+  chmodSync,
   copyFileSync,
   mkdirSync,
   readFileSync,
@@ -44,6 +45,19 @@ export function copyTemplate(
   }
 }
 
+// Files can't be removed from a read-only folder, and a copy keeps the source's
+// modes.
+function removeDir(dir: string): void {
+  const unlock = (path: string): void => {
+    chmodSync(path, 0o700);
+    for (const entry of readdirSync(path, { withFileTypes: true })) {
+      if (entry.isDirectory()) unlock(join(path, entry.name));
+    }
+  };
+  unlock(dir);
+  rmSync(dir, { recursive: true, force: true });
+}
+
 /**
  * Makes `dir` and runs `create` to fill it. Returns false after printing the error
  * if that path is taken or `create` throws, which also removes the folder.
@@ -70,7 +84,7 @@ export function createDir(
     console.error(prefix + errorMessage(error));
   }
   try {
-    rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   } catch (error) {
     console.error(
       `${prefix}Could not remove ${dir}, delete it before you retry: ${errorMessage(error)}`,

@@ -19,6 +19,7 @@ import {
   renameSync,
   statSync,
   symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
@@ -362,6 +363,19 @@ describe('runDuplicate', () => {
     expectLinkRefused(src);
   });
 
+  itPosix.each([
+    ['an absolute', () => `${ws}/courses/src/../../shared`],
+    ['a relative', () => '../../src/../../shared'],
+  ])(
+    'refuses %s link that goes in and out of the source course',
+    (_, target) => {
+      const src = seedCourse('src');
+      mkdirSync(join(ws, 'shared'));
+      symlinkSync(target(), join(src, 'pages', 'link'));
+      expectLinkRefused(src);
+    },
+  );
+
   itDirSymlink.each([
     ['build output', 'dist'],
     ['a folder in node_modules', 'node_modules/dep'],
@@ -388,6 +402,17 @@ describe('runDuplicate', () => {
       expectLinkRefused(src);
     },
   );
+
+  itDirSymlink('refuses a broken link that would work in the copy', () => {
+    const real = join(ws, 'ext', 'real');
+    mkdirSync(join(ws, 'ext'));
+    const src = seedCourse('src');
+    renameSync(src, real);
+    symlinkSync(real, src, 'junction');
+    symlinkSync('../../shared', join(real, 'pages', 'link'), 'dir');
+    mkdirSync(join(ws, 'courses', 'shared'));
+    expectLinkRefused(src);
+  });
 
   itDirSymlink('keeps a link to a folder that is copied after it', () => {
     const src = seedCourse('src');
@@ -453,6 +478,29 @@ describe('runDuplicate', () => {
     expect(printed(err)).toContain('[tessera duplicate] ');
     expect(existsSync(copyPath())).toBe(false);
     expect(existsSync(src)).toBe(true);
+  });
+
+  itPosix('removes read-only folders when it fails after copying', () => {
+    const src = seedCourse('src');
+    const locked = join(src, 'assets', 'locked');
+    mkdirSync(locked, { recursive: true });
+    writeFileSync(join(locked, 'a.txt'), 'a');
+    chmodSync(locked, 0o555);
+    chmodSync(join(src, 'assets'), 0o555);
+    onTestFinished(() => {
+      for (const dir of [join(src, 'assets'), copyPath('assets')]) {
+        if (!existsSync(dir)) continue;
+        chmodSync(dir, 0o755);
+        chmodSync(join(dir, 'locked'), 0o755);
+      }
+    });
+    const link = join(src, 'pages', 'link');
+    symlinkSync(join(src, 'pages'), link);
+    expectLinkRefused(src);
+    expect(statSync(locked).mode & 0o777).toBe(0o555);
+
+    unlinkSync(link);
+    expect(runDuplicate('src', 'copy', ws)).toBe(0);
   });
 
   itPosix('keeps a private course folder private', () => {
