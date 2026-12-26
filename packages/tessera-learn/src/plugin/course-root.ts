@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { validateProjectName } from './project-name.js';
+import { COURSE_CONFIG_FILE } from './manifest.js';
+import { createDir } from './template-copy.js';
 
 export interface ResolvedCourse {
   ok: true;
@@ -10,7 +12,7 @@ export interface ResolvedCourse {
 
 export type ResolveResult = ResolvedCourse | { ok: false; error: string };
 
-function isDir(path: string): boolean {
+export function isDir(path: string): boolean {
   try {
     return statSync(path).isDirectory();
   } catch {
@@ -19,7 +21,7 @@ function isDir(path: string): boolean {
 }
 
 function isCourse(dir: string): boolean {
-  return existsSync(join(dir, 'course.config.js'));
+  return existsSync(join(dir, COURSE_CONFIG_FILE));
 }
 
 // A workspace is the nearest ancestor holding a courses/ directory. The walk
@@ -32,6 +34,21 @@ export function findWorkspaceRoot(cwd: string): string | null {
   }
 }
 
+/** `createDir` for `courses/<name>`. */
+export function createCourseDir(
+  command: string,
+  workspaceRoot: string,
+  name: string,
+  create: (courseDir: string) => void,
+): boolean {
+  return createDir(
+    join(workspaceRoot, 'courses', name),
+    `[tessera ${command}] `,
+    `Course "${name}" already exists.`,
+    create,
+  );
+}
+
 function scanCourses(workspaceRoot: string): {
   courses: string[];
   malformed: string[];
@@ -42,12 +59,11 @@ function scanCourses(workspaceRoot: string): {
   const malformed: string[] = [];
   const misnamed: string[] = [];
   try {
-    for (const e of readdirSync(coursesDir, { withFileTypes: true })) {
-      if (!e.isDirectory()) continue;
-      const dir = join(coursesDir, e.name);
+    for (const name of readdirSync(coursesDir)) {
+      const dir = join(coursesDir, name);
       if (isCourse(dir)) {
-        (validateProjectName(e.name) ? misnamed : courses).push(e.name);
-      } else if (isDir(join(dir, 'pages'))) malformed.push(e.name);
+        (validateProjectName(name) ? misnamed : courses).push(name);
+      } else if (isDir(join(dir, 'pages'))) malformed.push(name);
     }
   } catch {
     return { courses, malformed, misnamed };
