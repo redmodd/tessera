@@ -33,7 +33,7 @@ describe('tessera:layout virtual module', () => {
 
     const code = (makePlugin() as any).load.handler();
 
-    expect(code).toContain(`from '${normalizePath(layoutPath)}'`);
+    expect(code).toContain(`from ${JSON.stringify(normalizePath(layoutPath))}`);
     expect(code).toMatch(/export\s+\{\s*default\s*\}/);
   });
 });
@@ -45,7 +45,7 @@ describe('tessera:quiz virtual module', () => {
       QUIZ_OVERRIDE,
     );
     const code = (plugin as any).load.handler();
-    const path = /from '(.+)'/.exec(code)?.[1];
+    const path = /from "(.+)"/.exec(code)?.[1];
     expect(path).toMatch(/\/src\/components\/Quiz\.svelte$/);
     expect(existsSync(path!)).toBe(true);
   });

@@ -245,10 +245,10 @@ function userStylesheets(projectRoot: string): string[] {
 }
 
 function generateEntryScript(appPath: string, stylesheets: string[]): string {
-  return `${stylesheets.map((path) => `import '${path}';`).join('\n')}
+  return `${stylesheets.map((path) => `import ${JSON.stringify(path)};`).join('\n')}
 
 import { mount } from 'svelte';
-import App from '${appPath}';
+import App from ${JSON.stringify(appPath)};
 
 mount(App, {
   target: document.getElementById('tessera-root'),
