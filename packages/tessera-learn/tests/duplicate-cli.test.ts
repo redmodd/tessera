@@ -103,12 +103,6 @@ describe('runDuplicate', () => {
     );
   });
 
-  it('injects an id when the source course has none', () => {
-    seedCourse('src');
-    expect(runDuplicate('src', 'copy', ws)).toBe(0);
-    expect(readCopyConfig()).toMatch(/id: 'urn:uuid:[0-9a-f-]{36}'/);
-  });
-
   it('regenerates a backtick-quoted id', () => {
     seedCourse(
       'src',
@@ -119,17 +113,6 @@ describe('runDuplicate', () => {
 
     const copy = readCopyConfig();
     expect(copy).not.toContain('urn:uuid:original');
-    expect(copy).toMatch(/id: 'urn:uuid:[0-9a-f-]{36}'/);
-  });
-
-  it('replaces a non-string id in place rather than duplicating the key', () => {
-    seedCourse('src', "export default {\n  title: 'Src',\n  id: 123,\n};");
-
-    expect(runDuplicate('src', 'copy', ws)).toBe(0);
-
-    const copy = readCopyConfig();
-    expect(copy.match(/\bid\s*:/g)).toHaveLength(1);
-    expect(copy).not.toContain('id: 123');
     expect(copy).toMatch(/id: 'urn:uuid:[0-9a-f-]{36}'/);
   });
 
@@ -161,16 +144,6 @@ describe('runDuplicate', () => {
     expect(copy.match(/^\s*id\s*:/gm)).toHaveLength(1);
   });
 
-  it('injects an id when only a comment mentions id:', () => {
-    seedCourse(
-      'src',
-      '// set the id: below\nexport default {\n  title: "Src",\n};',
-    );
-
-    expect(runDuplicate('src', 'copy', ws)).toBe(0);
-    expect(readCopyConfig()).toMatch(/id: 'urn:uuid:[0-9a-f-]{36}'/);
-  });
-
   it.each([
     [
       'a one-line config',
@@ -200,7 +173,13 @@ describe('runDuplicate', () => {
       'a nested id',
       "export default {\n  branding: {\n    id: 'nested',\n  },\n  title: 'X',\n  id: 'urn:uuid:original',\n};",
     ],
+    ['a non-string id', "export default {\n  title: 'X',\n  id: 123,\n};"],
+    ['no id', "export default { title: 'X' };"],
     ['no id, and one in a string', "export default { title: 'X, id: 1' };"],
+    [
+      'no id, and one in a comment',
+      "// set the id: below\nexport default {\n  title: 'X',\n};",
+    ],
   ])('gives the copy its own id with %s', (_, config) => {
     seedCourse('src', config);
 

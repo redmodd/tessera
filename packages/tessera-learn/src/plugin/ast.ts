@@ -473,21 +473,17 @@ export function setDefaultExportProperty(
   const { root: program } = parseJsModule(jsSource);
   const object = program && defaultExportValue(program);
   if (object?.type !== 'ObjectExpression') return null;
-  const inserted = `\n  ${key}: ${value},`;
-  const at = object.start + 1;
-  let result: string | null =
-    jsSource.slice(0, at) + inserted + jsSource.slice(at);
   // The last property with a given key wins.
-  for (const property of object.properties as Node[]) {
-    const name = propertyKey(property);
-    if (name === null) {
-      result = null;
-    } else if (name === key) {
-      const { start, end } = property.key as Node;
-      result = `${jsSource.slice(0, property.start)}${jsSource.slice(start, end)}: ${value}${jsSource.slice(property.end)}`;
-    }
+  const last = (object.properties as Node[])
+    .filter((property) => [key, null].includes(propertyKey(property)))
+    .at(-1);
+  if (!last) {
+    const at = object.start + 1;
+    return `${jsSource.slice(0, at)}\n  ${key}: ${value},${jsSource.slice(at)}`;
   }
-  return result;
+  if (propertyKey(last) === null) return null;
+  const { start, end } = last.key as Node;
+  return `${jsSource.slice(0, last.start)}${jsSource.slice(start, end)}: ${value}${jsSource.slice(last.end)}`;
 }
 
 /**

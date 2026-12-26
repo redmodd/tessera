@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { validateProjectName } from './project-name.js';
+import { COURSE_CONFIG_FILE } from './manifest.js';
 
 export interface ResolvedCourse {
   ok: true;
@@ -19,7 +20,7 @@ function isDir(path: string): boolean {
 }
 
 function isCourse(dir: string): boolean {
-  return existsSync(join(dir, 'course.config.js'));
+  return existsSync(join(dir, COURSE_CONFIG_FILE));
 }
 
 // A workspace is the nearest ancestor holding a courses/ directory. The walk

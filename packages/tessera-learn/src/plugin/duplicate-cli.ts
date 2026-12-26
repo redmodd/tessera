@@ -3,12 +3,13 @@ import { randomUUID } from 'node:crypto';
 import { basename, dirname, join } from 'node:path';
 import { setDefaultExportProperty } from './ast.js';
 import { resolveCourse } from './course-root.js';
+import { COURSE_CONFIG_FILE } from './manifest.js';
 import { validateProjectName } from './project-name.js';
 
 // A verbatim copy inherits the source's `id`; mint a fresh one so the duplicate
 // is a distinct course (own storage key + LRS activity id).
 function reidentifyCourse(courseRoot: string): void {
-  const configPath = join(courseRoot, 'course.config.js');
+  const configPath = join(courseRoot, COURSE_CONFIG_FILE);
   if (!existsSync(configPath)) return;
   const text = setDefaultExportProperty(
     readFileSync(configPath, 'utf-8'),
