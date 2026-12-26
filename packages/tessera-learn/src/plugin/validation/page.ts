@@ -240,8 +240,10 @@ export function validatePages(
 
   if (!existsSync(pagesDir)) return noPages();
 
-  const within = <T>(path: string, check: () => T): T =>
-    d.within(relativePath(projectRoot, path), check);
+  const within = <T>(path: string, check: (fileRel: string) => T): T => {
+    const fileRel = relativePath(projectRoot, path);
+    return d.within(fileRel, () => check(fileRel));
+  };
   const validateMeta = (metaPath: string) =>
     within(metaPath, () => validateMetaFile(metaPath, d));
   const warnAbout = (path: string, message: string) =>
@@ -282,8 +284,7 @@ export function validatePages(
       // Same ordering as generateManifest.
       for (const fileName of orderPageFiles(lesson.files, meta?.pages)) {
         const filePath = resolve(lesson.dir, fileName);
-        const fileRel = relativePath(projectRoot, filePath);
-        const { page, parseError } = d.within(fileRel, () =>
+        const { page, parseError } = within(filePath, (fileRel) =>
           validatePageFile(filePath, fileRel, ctx),
         );
         hasParseErrors ||= parseError;

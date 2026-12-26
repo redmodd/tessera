@@ -260,10 +260,8 @@ describe('runDuplicate', () => {
   it('names both course folders with / separators', () => {
     seedCourse('src');
     expect(runDuplicate('src', 'copy', ws)).toBe(0);
-    expect(console.log).toHaveBeenCalledWith(
-      expect.stringContaining(
-        'Created courses/copy (duplicated from courses/src).',
-      ),
+    expect(printed(vi.mocked(console.log))).toContain(
+      'Created courses/copy (duplicated from courses/src).',
     );
   });
 });

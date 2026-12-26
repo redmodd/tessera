@@ -28,8 +28,8 @@ describe('runNew', () => {
 
   it('names the course folder with / separators', () => {
     runNew('my-lesson', ws);
-    expect(console.log).toHaveBeenCalledWith(
-      expect.stringContaining('Created courses/my-lesson.'),
+    expect(printed(vi.mocked(console.log))).toContain(
+      'Created courses/my-lesson.',
     );
   });
 
