@@ -11,3 +11,5 @@ An existing workspace keeps its `.gitignore`. To update it, replace the lines `d
 /courses/*/a11y-report.json
 /courses/*/*.zip
 ```
+
+Thanks @karabarez!
