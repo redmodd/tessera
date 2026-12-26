@@ -132,6 +132,18 @@ describe('create-tessera workspace scaffold', () => {
     expect(exitCode, output).toBe(0);
   });
 
+  it('prints a short error and removes the workspace when it fails part way', () => {
+    const cli = join(testDir, 'cli');
+    for (const path of ['dist/index.js', 'templates', 'package.json']) {
+      cpSync(join(PKG_ROOT, path), join(cli, path), { recursive: true });
+    }
+
+    const { stderr, exitCode } = runCLI(['ws'], join(cli, 'dist', 'index.js'));
+    expect(exitCode).toBe(1);
+    expect(stderr).toMatch(/^Error: ENOENT.*\n$/);
+    expect(existsSync(join(testDir, 'ws'))).toBe(false);
+  });
+
   it('scaffolds AGENTS.md as a root pointer, not a copy of the guide', () => {
     runCLI(['my-courses']);
     const ws = resolve(testDir, 'my-courses');

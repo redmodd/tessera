@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
@@ -36,6 +36,16 @@ describe('findWorkspaceRoot', () => {
 
 describe('the course list hint', () => {
   it('lists sorted course names that contain a course.config.js', () => {
+    expect(errorOf(resolveCourse(ws))).toContain(
+      'Available courses:\n  advanced\n  getting-started',
+    );
+  });
+
+  it('lists a course whose folder is a symlink', () => {
+    const real = join(ws, 'real');
+    const course = join(ws, 'courses', 'advanced');
+    renameSync(course, real);
+    symlinkSync(real, course, 'junction');
     expect(errorOf(resolveCourse(ws))).toContain(
       'Available courses:\n  advanced\n  getting-started',
     );

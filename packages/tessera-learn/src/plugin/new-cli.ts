@@ -1,7 +1,6 @@
-import { existsSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { join, resolve } from 'node:path';
-import { findWorkspaceRoot } from './course-root.js';
+import { join } from 'node:path';
+import { createCourseDir, findWorkspaceRoot } from './course-root.js';
 import { validateProjectName, toTitleCase } from './project-name.js';
 import { copyTemplate } from './template-copy.js';
 import { PACKAGE_ROOT } from './package-root.js';
@@ -15,7 +14,7 @@ export function runNew(name: string, cwd: string): number {
     return 1;
   }
 
-  const workspaceRoot = findWorkspaceRoot(resolve(cwd));
+  const workspaceRoot = findWorkspaceRoot(cwd);
   if (!workspaceRoot) {
     console.error(
       '[tessera new] Not inside a Tessera workspace. Run this from a workspace (a directory with a `courses/` folder).',
@@ -23,17 +22,14 @@ export function runNew(name: string, cwd: string): number {
     return 1;
   }
 
-  const courseDir = join(workspaceRoot, 'courses', name);
-  if (existsSync(courseDir)) {
-    console.error(`[tessera new] Course "${name}" already exists.`);
-    return 1;
-  }
-
   const templateDir = join(PACKAGE_ROOT, 'templates', 'course');
-  copyTemplate(templateDir, courseDir, {
-    PROJECT_TITLE: toTitleCase(name),
-    COURSE_ID: `urn:uuid:${randomUUID()}`,
-  });
+  const created = createCourseDir('new', workspaceRoot, name, (courseDir) =>
+    copyTemplate(templateDir, courseDir, {
+      PROJECT_TITLE: toTitleCase(name),
+      COURSE_ID: `urn:uuid:${randomUUID()}`,
+    }),
+  );
+  if (!created) return 1;
 
   console.log(
     `\nCreated courses/${name}.\n\nNext steps:\n  pnpm dev ${name}\n`,
