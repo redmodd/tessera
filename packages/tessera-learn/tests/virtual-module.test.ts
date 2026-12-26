@@ -124,7 +124,7 @@ describe('override plugin dev reload', () => {
 });
 
 describe('entry plugin', () => {
-  it('imports framework then sorted project stylesheets', () => {
+  it('imports framework then sorted project stylesheets, and the app', () => {
     mkdirSync(resolve(projectRoot, 'styles'));
     writeFileSync(resolve(projectRoot, 'styles', 'b.css'), '');
     writeFileSync(resolve(projectRoot, 'styles', 'a.css'), '');
@@ -141,6 +141,7 @@ describe('entry plugin', () => {
       'a.css',
       'b.css',
     ]);
+    expect(code).toMatch(/import App from ".+\/App\.svelte";/);
   });
 
   it('reloads when a stylesheet is added to or removed from styles/', () => {
