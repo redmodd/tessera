@@ -52,20 +52,27 @@ export function createCourseDir(
 function scanCourses(workspaceRoot: string): {
   courses: string[];
   malformed: string[];
+  misnamed: string[];
 } {
   const coursesDir = join(workspaceRoot, 'courses');
   const courses: string[] = [];
   const malformed: string[] = [];
+  const misnamed: string[] = [];
   try {
     for (const name of readdirSync(coursesDir)) {
       const dir = join(coursesDir, name);
-      if (isCourse(dir)) courses.push(name);
-      else if (isDir(join(dir, 'pages'))) malformed.push(name);
+      if (isCourse(dir)) {
+        (validateProjectName(name) ? misnamed : courses).push(name);
+      } else if (isDir(join(dir, 'pages'))) malformed.push(name);
     }
   } catch {
-    return { courses, malformed };
+    return { courses, malformed, misnamed };
   }
-  return { courses: courses.sort(), malformed: malformed.sort() };
+  return {
+    courses: courses.sort(),
+    malformed: malformed.sort(),
+    misnamed: misnamed.sort(),
+  };
 }
 
 const NOT_A_WORKSPACE =
@@ -79,21 +86,32 @@ function malformedHint(malformed: string[]): string {
   );
 }
 
+function misnamedHint(misnamed: string[]): string {
+  if (misnamed.length === 0) return '';
+  return (
+    `\nSkipped (rename the folder to use it as a course name):\n` +
+    misnamed
+      .map((c) => `  courses/${c}: ${validateProjectName(c, 'the name')}`)
+      .join('\n')
+  );
+}
+
 function listHint(workspaceRoot: string, howToName = ''): string {
-  const { courses, malformed } = scanCourses(workspaceRoot);
+  const { courses, malformed, misnamed } = scanCourses(workspaceRoot);
+  const skipped = malformedHint(malformed) + misnamedHint(misnamed);
   if (courses.length === 0) {
     return (
-      '\nNo courses found. Create one with `pnpm tessera new <name>`.' +
-      malformedHint(malformed)
+      '\nNo courses found. Create one with `pnpm tessera new <name>`.' + skipped
     );
   }
   return (
     `${howToName}\nAvailable courses:\n${courses.map((c) => `  ${c}`).join('\n')}` +
-    malformedHint(malformed)
+    skipped
   );
 }
 
-// A name argument always wins; otherwise the cwd must itself be a course. There
+// A name argument always wins; otherwise the cwd must be a course or lie inside
+// one. At the workspace root and in courses/ the command asks for a name: there
 // is deliberately no "single course → use it implicitly" rule, so a bare command
 // never changes meaning when a second course is added.
 export function resolveCourse(cwd: string, name?: string): ResolveResult {
@@ -119,12 +137,21 @@ export function resolveCourse(cwd: string, name?: string): ResolveResult {
     return { ok: true, courseRoot, workspaceRoot };
   }
 
-  if (isCourse(here)) {
-    const workspaceRoot = findWorkspaceRoot(here) ?? dirname(dirname(here));
-    return { ok: true, courseRoot: here, workspaceRoot };
+  const workspaceRoot = findWorkspaceRoot(here);
+  for (let dir = here; ; dir = dirname(dir)) {
+    if (isCourse(dir)) {
+      return {
+        ok: true,
+        courseRoot: dir,
+        workspaceRoot: workspaceRoot ?? dirname(dirname(dir)),
+      };
+    }
+    const parent = dirname(dir);
+    if (dir === workspaceRoot || parent === workspaceRoot || parent === dir) {
+      break;
+    }
   }
 
-  const workspaceRoot = findWorkspaceRoot(here);
   if (!workspaceRoot) return { ok: false, error: NOT_A_WORKSPACE };
   return {
     ok: false,

@@ -159,6 +159,15 @@ jobs:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
 
+      # needs.*.result misses a matrix job cancelled because no runner picked it up.
+      - name: Every job passed or was skipped
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bad=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" \
+            --jq '.jobs[] | select(.status == "completed" and .conclusion != "success" and .conclusion != "skipped") | "::error::\(.name): \(.conclusion)"')
+          [[ -z "$bad" ]] || { echo "$bad"; exit 1; }
+
       - name: Main's CI passed on the release PR's base
         if: github.event.pull_request.head.label == 'redmodd:changeset-release/main'
         env:

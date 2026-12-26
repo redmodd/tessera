@@ -68,6 +68,31 @@ describe('the course list hint', () => {
     );
     expect(error).not.toContain('  half-built\n');
   });
+
+  it('lists a course whose folder name cannot be used apart, with the reason', () => {
+    const mixed = makeWorkspace(['Intro', 'my course', 'advanced']);
+    const error = errorOf(resolveCourse(mixed));
+    expect(error).toContain('Available courses:\n  advanced\nSkipped');
+    expect(error).toContain('  courses/Intro: the name must be lowercase');
+    expect(error).toContain('  courses/my course: the name may only contain');
+  });
+
+  it('offers only names that resolveCourse accepts', () => {
+    const mixed = makeWorkspace(['Intro', '_draft', 'advanced', 'v1.2']);
+    const listed = errorOf(resolveCourse(mixed))
+      .split('Available courses:\n')[1]
+      .split('\nSkipped')[0]
+      .split('\n')
+      .map((line) => line.trim());
+    expect(listed).toEqual(['advanced', 'v1.2']);
+    for (const name of listed) expect(resolveCourse(mixed, name).ok).toBe(true);
+  });
+
+  it('gives the reason when no course has a usable name', () => {
+    const error = errorOf(resolveCourse(makeWorkspace(['Intro'])));
+    expect(error).toContain('No courses found.');
+    expect(error).toContain('courses/Intro: the name must be lowercase');
+  });
 });
 
 describe('resolveCourse', () => {
@@ -79,6 +104,28 @@ describe('resolveCourse', () => {
       courseRoot: cwd,
       workspaceRoot: ws,
     });
+  });
+
+  it('resolves the course a deeper folder belongs to (no name)', () => {
+    const courseRoot = join(ws, 'courses', 'getting-started');
+    const deep = join(courseRoot, 'pages', '01-intro');
+    mkdirSync(deep, { recursive: true });
+    for (const cwd of [join(courseRoot, 'pages'), deep]) {
+      expect(resolveCourse(cwd)).toEqual({
+        ok: true,
+        courseRoot,
+        workspaceRoot: ws,
+      });
+    }
+  });
+
+  it('still asks for a name in courses/ and in folders outside a course', () => {
+    const solo = makeWorkspace(['solo']);
+    for (const folder of ['courses', 'courses/notes', 'shared/images']) {
+      const cwd = join(solo, folder);
+      mkdirSync(cwd, { recursive: true });
+      expect(errorOf(resolveCourse(cwd))).toContain('No course specified.');
+    }
   });
 
   it('resolves a named course from the workspace root', () => {
