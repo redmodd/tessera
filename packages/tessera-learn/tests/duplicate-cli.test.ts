@@ -227,4 +227,14 @@ describe('runDuplicate', () => {
     expect(existsSync(join(dest, 'course.config.js'))).toBe(true);
     expect(existsSync(join(dest, 'pages', 'index.svelte'))).toBe(true);
   });
+
+  it('names both course folders with / separators', () => {
+    seedCourse('src');
+    expect(runDuplicate('src', 'copy', ws)).toBe(0);
+    expect(console.log).toHaveBeenCalledWith(
+      expect.stringContaining(
+        'Created courses/copy (duplicated from courses/src).',
+      ),
+    );
+  });
 });

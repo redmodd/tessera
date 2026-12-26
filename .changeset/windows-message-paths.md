@@ -2,4 +2,4 @@
 'tessera-learn': patch
 ---
 
-On Windows, paths in validation, build and export messages now use `/`, as on macOS and Linux.
+On Windows, paths in Tessera's messages now use `/`, as on macOS and Linux.
