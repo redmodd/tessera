@@ -1,8 +1,18 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { mkdirSync, existsSync, writeFileSync, readFileSync } from 'node:fs';
+import { assert, describe, it, expect, beforeEach, vi } from 'vitest';
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { runDuplicate } from '../src/plugin/duplicate-cli.js';
+import { readCourseConfig } from '../src/plugin/manifest.js';
 import { makeWorkspace, printed } from './helpers.js';
 
 let ws: string;
@@ -102,12 +112,6 @@ describe('runDuplicate', () => {
     );
   });
 
-  it('injects an id when the source course has none', () => {
-    seedCourse('src');
-    expect(runDuplicate('src', 'copy', ws)).toBe(0);
-    expect(readCopyConfig()).toMatch(/id: 'urn:uuid:[0-9a-f-]{36}'/);
-  });
-
   it('regenerates a backtick-quoted id', () => {
     seedCourse(
       'src',
@@ -118,17 +122,6 @@ describe('runDuplicate', () => {
 
     const copy = readCopyConfig();
     expect(copy).not.toContain('urn:uuid:original');
-    expect(copy).toMatch(/id: 'urn:uuid:[0-9a-f-]{36}'/);
-  });
-
-  it('replaces a non-string id in place rather than duplicating the key', () => {
-    seedCourse('src', "export default {\n  title: 'Src',\n  id: 123,\n};");
-
-    expect(runDuplicate('src', 'copy', ws)).toBe(0);
-
-    const copy = readCopyConfig();
-    expect(copy.match(/\bid\s*:/g)).toHaveLength(1);
-    expect(copy).not.toContain('id: 123');
     expect(copy).toMatch(/id: 'urn:uuid:[0-9a-f-]{36}'/);
   });
 
@@ -160,52 +153,158 @@ describe('runDuplicate', () => {
     expect(copy.match(/^\s*id\s*:/gm)).toHaveLength(1);
   });
 
-  it('injects an id when only a comment mentions id:', () => {
-    seedCourse(
-      'src',
-      '// set the id: below\nexport default {\n  title: "Src",\n};',
-    );
+  it.each([
+    [
+      'a one-line config',
+      "export default { id: 'urn:uuid:original', title: 'X' };",
+    ],
+    [
+      'a one-line config with id last',
+      "export default { title: 'X', id: 'urn:uuid:original' };",
+    ],
+    [
+      'a double-quoted key',
+      'export default {\n  "title": "X",\n  "id": "urn:uuid:original"\n};',
+    ],
+    [
+      'a value on the line after the key',
+      "export default {\n  title: 'X',\n  id:\n    'urn:uuid:original',\n};",
+    ],
+    [
+      'a repeated key',
+      "export default {\n  id: 'first',\n  title: 'X',\n  id: 'urn:uuid:original',\n};",
+    ],
+    [
+      'an id: line in a block comment',
+      "/*\nid: 'example'\n*/\nexport default {\n  title: 'X',\n  id: 'urn:uuid:original',\n};",
+    ],
+    [
+      'a nested id',
+      "export default {\n  branding: {\n    id: 'nested',\n  },\n  title: 'X',\n  id: 'urn:uuid:original',\n};",
+    ],
+    ['a non-string id', "export default {\n  title: 'X',\n  id: 123,\n};"],
+    ['no id', "export default { title: 'X' };"],
+    ['no id, and one in a string', "export default { title: 'X, id: 1' };"],
+    [
+      'no id, and one in a comment',
+      "// set the id: below\nexport default {\n  title: 'X',\n};",
+    ],
+  ])('gives the copy its own id with %s', (_, config) => {
+    seedCourse('src', config);
 
     expect(runDuplicate('src', 'copy', ws)).toBe(0);
-    expect(readCopyConfig()).toMatch(/id: 'urn:uuid:[0-9a-f-]{36}'/);
+
+    const source = readCourseConfig(join(ws, 'courses', 'src'));
+    const copy = readCourseConfig(join(ws, 'courses', 'copy'));
+    assert(source.ok && copy.ok);
+    expect(copy.config).toEqual({
+      ...source.config,
+      id: expect.stringMatching(/^urn:uuid:[0-9a-f-]{36}$/),
+    });
+    expect(readCopyConfig()).not.toContain('urn:uuid:original');
   });
 
-  it('regenerates the id of an indirectly exported config', () => {
-    seedCourse(
-      'src',
-      "const config = {\n  title: 'X',\n  id: 'urn:uuid:original',\n};\nexport default config;",
-    );
-
-    expect(runDuplicate('src', 'copy', ws)).toBe(0);
-
-    const copy = readCopyConfig();
-    expect(copy).not.toContain('urn:uuid:original');
-    expect(copy).toMatch(/id: 'urn:uuid:[0-9a-f-]{36}'/);
-  });
-
-  it('regenerates the id of a wrapped (call-form) export', () => {
-    seedCourse(
-      'src',
-      "export default defineConfig({\n  title: 'Src',\n  id: 'urn:uuid:original',\n});",
-    );
-
-    expect(runDuplicate('src', 'copy', ws)).toBe(0);
-
-    const copy = readCopyConfig();
-    expect(copy).not.toContain('urn:uuid:original');
-    expect(copy).toContain('defineConfig(');
-    expect(copy).toMatch(/id: 'urn:uuid:[0-9a-f-]{36}'/);
-  });
-
-  it('warns and leaves identity unset when no id-bearing object is found', () => {
-    seedCourse('src', "export default makeConfig('src');");
+  it.each([
+    ['a call', "export default makeConfig('src');"],
+    [
+      'a variable',
+      "const config = {\n  id: 'urn:uuid:original',\n};\nexport default config;",
+    ],
+    [
+      'a spread that may set the id',
+      "export default { id: 'urn:uuid:original', ...base };",
+    ],
+    ['a syntax error', "export default { id: 'urn:uuid:original', title: };"],
+  ])('warns and leaves the config alone when it exports %s', (_, config) => {
+    seedCourse('src', config);
 
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(runDuplicate('src', 'copy', ws)).toBe(0);
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining('Could not set a unique id'),
     );
-    expect(readCopyConfig()).toContain("makeConfig('src')");
+    expect(readCopyConfig()).toBe(config);
+  });
+
+  it.skipIf(process.platform === 'win32').each([
+    ['an id', "export default { id: 'urn:uuid:original' };"],
+    ['an id it cannot set', 'export default makeConfig();'],
+  ])(
+    'gives the copy its own file for a symlinked config with %s',
+    (_, text) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const src = seedCourse('src', text);
+      const shared = join(ws, 'shared.config.js');
+      renameSync(join(src, 'course.config.js'), shared);
+      symlinkSync(shared, join(src, 'course.config.js'));
+
+      expect(runDuplicate('src', 'copy', ws)).toBe(0);
+
+      const copy = join(ws, 'courses', 'copy', 'course.config.js');
+      expect(lstatSync(copy).isSymbolicLink()).toBe(false);
+      expect(readFileSync(shared, 'utf-8')).toBe(text);
+      expect(readCopyConfig()).not.toContain('urn:uuid:original');
+    },
+  );
+
+  it('copies the contents of a symlinked course folder', () => {
+    const config = "export default { id: 'urn:uuid:original' };";
+    const real = seedCourse('real', config);
+    mkdirSync(join(real, 'dist'));
+    symlinkSync(real, join(ws, 'courses', 'src'), 'junction');
+
+    expect(runDuplicate('src', 'copy', ws)).toBe(0);
+
+    const dest = join(ws, 'courses', 'copy');
+    expect(lstatSync(dest).isSymbolicLink()).toBe(false);
+    expect(existsSync(join(dest, 'pages', 'index.svelte'))).toBe(true);
+    expect(existsSync(join(dest, 'dist'))).toBe(false);
+    expect(readFileSync(join(real, 'course.config.js'), 'utf-8')).toBe(config);
+    expect(readCopyConfig()).not.toContain('urn:uuid:original');
+  });
+
+  it('gives the copy its own id when the config is read-only', () => {
+    const src = seedCourse(
+      'src',
+      "export default { id: 'urn:uuid:original' };",
+    );
+    chmodSync(join(src, 'course.config.js'), 0o444);
+
+    expect(runDuplicate('src', 'copy', ws)).toBe(0);
+    expect(readCopyConfig()).not.toContain('urn:uuid:original');
+  });
+
+  it('removes the new folder when it fails after copying', () => {
+    const src = join(ws, 'courses', 'src');
+    // A folder in place of the config copies, then can't be read.
+    mkdirSync(join(src, 'course.config.js'), { recursive: true });
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    expect(runDuplicate('src', 'copy', ws)).toBe(1);
+    expect(printed(err)).toContain('[tessera duplicate] EISDIR');
+    expect(existsSync(join(ws, 'courses', 'copy'))).toBe(false);
+    expect(existsSync(src)).toBe(true);
+  });
+
+  it('keeps Windows line endings when it adds an id', () => {
+    seedCourse('src', "export default {\r\n  title: 'X',\r\n};\r\n");
+
+    expect(runDuplicate('src', 'copy', ws)).toBe(0);
+    expect(readCopyConfig()).toMatch(/id: 'urn:uuid/);
+    expect(readCopyConfig()).not.toMatch(/(?<!\r)\n/);
+  });
+
+  it.each([
+    [
+      'the xapi activityId when there is one',
+      "export default { xapi: { activityId: 'https://example.com/a' } };",
+      'update the title and the xapi activityId in',
+    ],
+    ['only the title otherwise', 'export default {};', 'update the title in'],
+  ])('reminds the author to update %s', (_, config, reminder) => {
+    seedCourse('src', config);
+    expect(runDuplicate('src', 'copy', ws)).toBe(0);
+    expect(printed(vi.mocked(console.log))).toContain(reminder);
   });
 
   it('rejects an invalid <new> name', () => {
