@@ -461,6 +461,36 @@ function defaultExportValue(program: Node): Node | null | undefined {
 }
 
 /**
+ * The source with `key` in its `export default { ... }` literal set to `value`
+ * (JS source text), added if missing. Null when the export is not an object
+ * literal, or a later spread or computed key could override the result.
+ */
+export function setDefaultExportProperty(
+  jsSource: string,
+  key: string,
+  value: string,
+): string | null {
+  const { root: program } = parseJsModule(jsSource);
+  const object = program && defaultExportValue(program);
+  if (object?.type !== 'ObjectExpression') return null;
+  const inserted = `\n  ${key}: ${value},`;
+  const at = object.start + 1;
+  let result: string | null =
+    jsSource.slice(0, at) + inserted + jsSource.slice(at);
+  // The last property with a given key wins.
+  for (const property of object.properties as Node[]) {
+    const name = propertyKey(property);
+    if (name === null) {
+      result = null;
+    } else if (name === key) {
+      const { start, end } = property.key as Node;
+      result = `${jsSource.slice(0, property.start)}${jsSource.slice(start, end)}: ${value}${jsSource.slice(property.end)}`;
+    }
+  }
+  return result;
+}
+
+/**
  * Paths (e.g. `xapi[0].auth`) of function values inside the `export default`
  * object literal, plus the literal's text with each function replaced by
  * `null` (null when the default export is not an object literal). JSON5 can't

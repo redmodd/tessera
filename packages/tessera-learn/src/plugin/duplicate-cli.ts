@@ -1,36 +1,22 @@
 import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { basename, dirname, join } from 'node:path';
+import { setDefaultExportProperty } from './ast.js';
 import { resolveCourse } from './course-root.js';
 import { validateProjectName } from './project-name.js';
-
-// The top-level `id` property as scaffolders write it: the key (bare or quoted)
-// first on its own line, then its value. Anchoring to line start keeps `id:`
-// inside a comment or a string value from matching, and CourseConfig has no
-// nested `id`, so the first match is always the course identity.
-const ID_LINE =
-  /^([ \t]*'?id'?[ \t]*:[ \t]*)('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`|[^\n,}]*)/m;
-const DEFAULT_OBJECT = /export\s+default\s*\{/;
 
 // A verbatim copy inherits the source's `id`; mint a fresh one so the duplicate
 // is a distinct course (own storage key + LRS activity id).
 function reidentifyCourse(courseRoot: string): void {
   const configPath = join(courseRoot, 'course.config.js');
   if (!existsSync(configPath)) return;
-  const text = readFileSync(configPath, 'utf-8');
-  const newId = `'urn:uuid:${randomUUID()}'`;
-
-  if (ID_LINE.test(text)) {
-    writeFileSync(configPath, text.replace(ID_LINE, `$1${newId}`));
-    return;
-  }
-  const obj = DEFAULT_OBJECT.exec(text);
-  if (obj) {
-    const at = obj.index + obj[0].length;
-    writeFileSync(
-      configPath,
-      `${text.slice(0, at)}\n  id: ${newId},${text.slice(at)}`,
-    );
+  const text = setDefaultExportProperty(
+    readFileSync(configPath, 'utf-8'),
+    'id',
+    `'urn:uuid:${randomUUID()}'`,
+  );
+  if (text !== null) {
+    writeFileSync(configPath, text);
     return;
   }
   console.warn(
