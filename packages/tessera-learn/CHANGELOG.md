@@ -1,5 +1,35 @@
 # tessera-learn
 
+## 0.16.1
+
+### Patch Changes
+
+- 2c82720: Fix `tessera export` writing no LMS package when the `TESSERA_A11Y_AUDIT` environment variable was set.
+- 72f4b33: A course now runs and builds when its path, or the name of a file in `styles/`, contains an apostrophe.
+- 783a78a: A page saved as UTF-8 with a byte order mark no longer fails validation with a `pageConfig` error.
+- 8b2c96d: - `playwright` 1.66.0 → 1.66.1
+  - `svelte-check` 4.8.0 → 4.8.1
+  - `svelte` 5.60.2 → 5.61.1
+- aaaf7df: - `vite` 8.4.2 → 8.4.4
+- 726eb3d: Internal: a dev server test no longer fails at random. No change for course authors.
+- 907b633: Internal documentation updates. No change for course authors.
+- 64c580a: `tessera duplicate` now copies files and folders named `dist`, `.vite`, `a11y-report.json` or `.tessera*` when they are inside a subfolder of the course, such as a prebuilt widget in `assets/widget/dist/`. Only the build output directly in the course folder is left out.
+  
+  Thanks @karabarez for their first contribution!
+- b0760d3: Importing `tessera-learn` in a TypeScript project that doesn't load `vite/client` no longer reports `Property 'env' does not exist on type 'ImportMeta'`.
+  
+  The main entry now loads `vite/client`. If your project has its own declarations for `import.meta.env` or for asset imports such as `*.svg`, remove any that conflict. If it also loads `vite/client` with `skipLibCheck` off, use the same Vite version as `tessera-learn`.
+- a491474: The error shown when an LMS export is opened outside an LMS, and the hints the `tessera` CLI prints, suggest commands that work from the workspace root.
+- fe15141: A custom quiz question that clears its answer with `setAnswer(undefined)` now counts as unanswered, and clearing a locked question does nothing. `revealFeedback()` does nothing until the question's answer is complete.
+- bc999d7: `useQuiz()` methods can now be destructured or passed as callbacks.
+- 2f22bd4: Internal cleanup. `tessera-learn/plugin` no longer exports the unused types `AuditOptions` and `ImpactLevel`.
+- 67bfa91: `tessera dev` finds the third-party packages a course uses when it starts, so the page no longer reloads by itself when one first loads. Each course keeps its own Vite cache in its `node_modules/.vite`, so starting one course's dev server can't remove the packages another is using.
+- 9d6689b: A SCORM course shows the "This course couldn't start" screen when the LMS refuses `Initialize`, instead of running without recording anything. If the session is already open, the course starts and loads its saved state.
+- 32b23f6: Internal cleanup of the SCORM adapters. No change to what they send to the LMS.
+- 4432596: A syntax error in `course.config.js`, `_meta.js`, `course.runtime.js` or a page now reports what is wrong with its line and column, such as `could not parse, Unexpected token (3:2)`.
+- ea4a31f: Internal test cleanup.
+- c785947: On Windows, relative paths in Tessera's messages now use `/`, as on macOS and Linux.
+
 ## 0.16.0
 
 ### Minor Changes
