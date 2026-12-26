@@ -84,6 +84,33 @@ describe('create-tessera workspace scaffold', () => {
     expect(existsSync(resolve(ws, 'pages'))).toBe(false);
   });
 
+  it('ignores build output without hiding course files', () => {
+    runCLI(['my-courses']);
+    const ws = resolve(testDir, 'my-courses');
+    const git = (args: string[], input?: string) =>
+      spawnSync('git', args, { cwd: ws, encoding: 'utf-8', input });
+    expect(git(['init', '-q']).status).toBe(0);
+
+    const ignored = [
+      `${SEED}/dist/index.html`,
+      `${SEED}/a11y-report.json`,
+      `${SEED}/starter-course-1.0.0.zip`,
+      'node_modules/vite/package.json',
+      '.env',
+    ];
+    const kept = [
+      `${SEED}/course.config.js`,
+      `${SEED}/assets/handout.zip`,
+      `${SEED}/assets/dist/diagram.png`,
+      'shared/files/template.zip',
+    ];
+    const { stdout } = git(
+      ['check-ignore', '--no-index', '--stdin'],
+      [...ignored, ...kept].join('\n'),
+    );
+    expect(stdout.trim().split(/\r?\n/)).toEqual(ignored);
+  });
+
   it('lands the first course under courses/starter-course', () => {
     runCLI(['my-courses']);
     const ws = resolve(testDir, 'my-courses');

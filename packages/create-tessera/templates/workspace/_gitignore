@@ -1,8 +1,8 @@
 node_modules
-dist
-a11y-report.json
+/courses/*/dist
+/courses/*/a11y-report.json
+/courses/*/*.zip
 .DS_Store
 *.log
 .env
 .env.local
-*.zip
