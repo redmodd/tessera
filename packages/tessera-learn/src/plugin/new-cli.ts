@@ -5,7 +5,6 @@ import { findWorkspaceRoot } from './course-root.js';
 import { validateProjectName, toTitleCase } from './project-name.js';
 import { copyTemplate } from './template-copy.js';
 import { PACKAGE_ROOT } from './package-root.js';
-import { relativePath } from './relative-path.js';
 
 // `tessera new <name>`: stamp a new course into courses/<name> inside the
 // current workspace. No install step: the workspace already owns the deps.
@@ -36,7 +35,8 @@ export function runNew(name: string, cwd: string): number {
     COURSE_ID: `urn:uuid:${randomUUID()}`,
   });
 
-  const rel = relativePath(workspaceRoot, courseDir);
-  console.log(`\nCreated ${rel}.\n\nNext steps:\n  pnpm dev ${name}\n`);
+  console.log(
+    `\nCreated courses/${name}.\n\nNext steps:\n  pnpm dev ${name}\n`,
+  );
   return 0;
 }

@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { basename, join } from 'node:path';
 import { resolveCourse } from './course-root.js';
 import { validateProjectName } from './project-name.js';
-import { relativePath } from './relative-path.js';
 
 // The top-level `id` property as scaffolders write it: the key (bare or quoted)
 // first on its own line, then its value. Anchoring to line start keeps `id:`
@@ -82,8 +81,8 @@ export function runDuplicate(
   });
   reidentifyCourse(destDir);
 
-  const rel = relativePath(workspaceRoot, destDir);
-  const srcRel = relativePath(workspaceRoot, srcDir);
+  const rel = `courses/${target}`;
+  const srcRel = `courses/${basename(srcDir)}`;
   console.log(
     `\nCreated ${rel} (duplicated from ${srcRel}).\n\n` +
       `Remember to update the title in ${rel}/course.config.js.\n\n` +

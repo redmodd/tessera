@@ -63,7 +63,6 @@ export interface PagesValidationResult {
 }
 
 interface PageContext {
-  projectRoot: string;
   d: Diagnostics;
   profile: StandardProfile | undefined;
   assetsDir: string;
@@ -78,9 +77,9 @@ interface PageContext {
  */
 function validatePageFile(
   filePath: string,
-  { projectRoot, d, profile, assetsDir, assetExistsCache }: PageContext,
+  fileRel: string,
+  { d, profile, assetsDir, assetExistsCache }: PageContext,
 ): { page: PageInfo; parseError: boolean } {
-  const fileRel = relativePath(projectRoot, filePath);
   const content = readFileSync(filePath, 'utf-8');
 
   const parseError = getParseError(content);
@@ -223,7 +222,6 @@ export function validatePages(
   profile: StandardProfile | undefined,
 ): PagesValidationResult {
   const ctx: PageContext = {
-    projectRoot,
     d,
     profile,
     assetsDir: resolve(projectRoot, 'assets'),
@@ -242,12 +240,14 @@ export function validatePages(
 
   if (!existsSync(pagesDir)) return noPages();
 
+  const within = <T>(path: string, check: (fileRel: string) => T): T => {
+    const fileRel = relativePath(projectRoot, path);
+    return d.within(fileRel, () => check(fileRel));
+  };
   const validateMeta = (metaPath: string) =>
-    d.within(relativePath(projectRoot, metaPath), () =>
-      validateMetaFile(metaPath, d),
-    );
+    within(metaPath, () => validateMetaFile(metaPath, d));
   const warnAbout = (path: string, message: string) =>
-    d.within(relativePath(projectRoot, path), () => d.warn(message));
+    within(path, () => d.warn(message));
 
   const course = walkPages(pagesDir);
   for (const entry of course.strayFiles) {
@@ -279,16 +279,13 @@ export function validatePages(
       // Flat lesson uses the section _meta, already validated above.
       const meta =
         lesson.name === null ? sectionMeta : validateMeta(lesson.metaPath);
-      d.within(relativePath(projectRoot, lesson.metaPath), () =>
-        validatePageList(lesson, meta?.pages, d),
-      );
+      within(lesson.metaPath, () => validatePageList(lesson, meta?.pages, d));
 
       // Same ordering as generateManifest.
       for (const fileName of orderPageFiles(lesson.files, meta?.pages)) {
         const filePath = resolve(lesson.dir, fileName);
-        const { page, parseError } = d.within(
-          relativePath(projectRoot, filePath),
-          () => validatePageFile(filePath, ctx),
+        const { page, parseError } = within(filePath, (fileRel) =>
+          validatePageFile(filePath, fileRel, ctx),
         );
         hasParseErrors ||= parseError;
         pages.push(page);
