@@ -35,21 +35,28 @@ export function findWorkspaceRoot(cwd: string): string | null {
 function scanCourses(workspaceRoot: string): {
   courses: string[];
   malformed: string[];
+  misnamed: string[];
 } {
   const coursesDir = join(workspaceRoot, 'courses');
   const courses: string[] = [];
   const malformed: string[] = [];
+  const misnamed: string[] = [];
   try {
     for (const e of readdirSync(coursesDir, { withFileTypes: true })) {
       if (!e.isDirectory()) continue;
       const dir = join(coursesDir, e.name);
-      if (isCourse(dir)) courses.push(e.name);
-      else if (isDir(join(dir, 'pages'))) malformed.push(e.name);
+      if (isCourse(dir)) {
+        (validateProjectName(e.name) ? misnamed : courses).push(e.name);
+      } else if (isDir(join(dir, 'pages'))) malformed.push(e.name);
     }
   } catch {
-    return { courses, malformed };
+    return { courses, malformed, misnamed };
   }
-  return { courses: courses.sort(), malformed: malformed.sort() };
+  return {
+    courses: courses.sort(),
+    malformed: malformed.sort(),
+    misnamed: misnamed.sort(),
+  };
 }
 
 const NOT_A_WORKSPACE =
@@ -63,17 +70,27 @@ function malformedHint(malformed: string[]): string {
   );
 }
 
+function misnamedHint(misnamed: string[]): string {
+  if (misnamed.length === 0) return '';
+  return (
+    `\nSkipped (rename the folder to use it as a course name):\n` +
+    misnamed
+      .map((c) => `  courses/${c}: ${validateProjectName(c, 'the name')}`)
+      .join('\n')
+  );
+}
+
 function listHint(workspaceRoot: string, howToName = ''): string {
-  const { courses, malformed } = scanCourses(workspaceRoot);
+  const { courses, malformed, misnamed } = scanCourses(workspaceRoot);
+  const skipped = malformedHint(malformed) + misnamedHint(misnamed);
   if (courses.length === 0) {
     return (
-      '\nNo courses found. Create one with `pnpm tessera new <name>`.' +
-      malformedHint(malformed)
+      '\nNo courses found. Create one with `pnpm tessera new <name>`.' + skipped
     );
   }
   return (
     `${howToName}\nAvailable courses:\n${courses.map((c) => `  ${c}`).join('\n')}` +
-    malformedHint(malformed)
+    skipped
   );
 }
 

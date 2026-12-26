@@ -58,6 +58,31 @@ describe('the course list hint', () => {
     );
     expect(error).not.toContain('  half-built\n');
   });
+
+  it('lists a course whose folder name cannot be used apart, with the reason', () => {
+    const mixed = makeWorkspace(['Intro', 'my course', 'advanced']);
+    const error = errorOf(resolveCourse(mixed));
+    expect(error).toContain('Available courses:\n  advanced\nSkipped');
+    expect(error).toContain('  courses/Intro: the name must be lowercase');
+    expect(error).toContain('  courses/my course: the name may only contain');
+  });
+
+  it('offers only names that resolveCourse accepts', () => {
+    const mixed = makeWorkspace(['Intro', '_draft', 'advanced', 'v1.2']);
+    const listed = errorOf(resolveCourse(mixed))
+      .split('Available courses:\n')[1]
+      .split('\nSkipped')[0]
+      .split('\n')
+      .map((line) => line.trim());
+    expect(listed).toEqual(['advanced', 'v1.2']);
+    for (const name of listed) expect(resolveCourse(mixed, name).ok).toBe(true);
+  });
+
+  it('gives the reason when no course has a usable name', () => {
+    const error = errorOf(resolveCourse(makeWorkspace(['Intro'])));
+    expect(error).toContain('No courses found.');
+    expect(error).toContain('courses/Intro: the name must be lowercase');
+  });
 });
 
 describe('resolveCourse', () => {
