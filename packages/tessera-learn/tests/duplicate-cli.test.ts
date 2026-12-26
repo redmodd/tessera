@@ -409,8 +409,10 @@ describe('runDuplicate', () => {
     const src = seedCourse('src');
     renameSync(src, real);
     symlinkSync(real, src, 'junction');
-    symlinkSync('../../shared', join(real, 'pages', 'link'), 'dir');
-    mkdirSync(join(ws, 'courses', 'shared'));
+    // To a file: on Windows a broken link is copied as a file link, which can't
+    // reach a folder.
+    symlinkSync('../../shared.js', join(real, 'pages', 'link'), 'file');
+    writeFileSync(join(ws, 'courses', 'shared.js'), '');
     expectLinkRefused(src);
   });
 
