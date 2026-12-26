@@ -4,7 +4,7 @@ Thanks for your interest in contributing. This document covers how to get the re
 
 ## Prerequisites
 
-- Node.js >= 24.15 (CI tests Node 24 and 26)
+- Node.js >= 24.15 (CI tests Node 24 and 26 on Linux, Windows and macOS)
 - [pnpm](https://pnpm.io/) (the repo is a pnpm workspace; `package.json` pins the version in `packageManager`)
 
 ## Getting set up
@@ -45,7 +45,7 @@ Tessera supports five delivery modes: SCORM 1.2, SCORM 2004 4th Edition, cmi5, x
 
 ## Releases
 
-Releases are managed by [changesets](https://github.com/changesets/changesets). CI gates every PR on `pnpm changeset status --since=origin/main`, so any PR that changes a file under a published package (`packages/tessera-learn/` or `packages/create-tessera/`, including tests and in-package docs) needs a changeset:
+Releases are managed by [changesets](https://github.com/changesets/changesets). CI gates every PR on `pnpm changeset status --since=origin/<base branch>`, so any PR that changes a file under a published package (`packages/tessera-learn/` or `packages/create-tessera/`, including tests and in-package docs) needs a changeset:
 
 ```bash
 pnpm changeset

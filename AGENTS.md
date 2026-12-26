@@ -78,7 +78,7 @@ The directory tree is discoverable with `ls`; these are the facts that aren't.
 `.github/workflows/ci.yml` runs these jobs. Install steps live in `.github/actions/setup`; only `release.yml` keeps its own copy, because it also sets the npm registry.
 
 - **static**: build → `pnpm check`.
-- **test** (Node 24 and 26): build → `test:coverage`.
+- **test** (Node 24 and 26, each on Linux, Windows and macOS): build → `test:coverage`.
 - **e2e** (Chromium, Firefox and WebKit): runs in the `mcr.microsoft.com/playwright` image, which ships the browsers. A `playwright-version` job reads the image tag from `playwright-core` in `pnpm-lock.yaml` and fails if more than one version is locked. Build → `test:e2e`. Each entry sets `E2E_BROWSER`; Firefox and WebKit run only the navigation, components and quiz specs, plus mobile under WebKit.
 - **templates-e2e**: `pnpm --filter create-tessera test:templates` scaffolds a workspace and builds it under every export standard.
 - **changeset**: the `pnpm changeset status` gate, skipped for Dependabot and the release PR.
@@ -86,4 +86,4 @@ The directory tree is discoverable with `ls`; these are the facts that aren't.
 
 On the release PR (`changeset-release/main`), which only bumps versions over a `main` commit, every job except **CI** skips, as does the screen reader check. **CI** there waits for that commit's push run and fails unless it passed. A new push to a PR cancels its running CI; every push to `main` gets its own run.
 
-`dependabot-changeset.yml` commits a `patch` changeset listing the version bumps to each Dependabot npm PR that bumps a dependency of a published package. `release.yml` runs changesets on `main`. `screen-reader.yml` runs the screen reader check, NVDA on `windows-latest` and VoiceOver on `macos-15`, by hand or on PRs that touch its `paths`. CI uploads `coverage-<node>` on every run, `playwright-test-results-<browser>` when e2e fails and `<reader>-phrases-<browser>` on every screen reader run; see [TESTING.md](./TESTING.md#debugging-a-failing-ci-run).
+`dependabot-changeset.yml` commits a `patch` changeset listing the version bumps to each Dependabot npm PR that bumps a dependency of a published package. `release.yml` runs changesets on `main`. `screen-reader.yml` runs the screen reader check, NVDA on `windows-latest` and VoiceOver on `macos-15`, by hand or on PRs that touch its `paths`. CI uploads `coverage-<os>-<node>` on every run, `playwright-test-results-<browser>` when e2e fails and `<reader>-phrases-<browser>` on every screen reader run; see [TESTING.md](./TESTING.md#debugging-a-failing-ci-run).
