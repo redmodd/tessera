@@ -131,7 +131,7 @@ describe('entry plugin', () => {
     writeFileSync(resolve(projectRoot, 'styles', 'notes.txt'), '');
 
     const code = loadModule(tesseraSubPlugin('tessera:entry'));
-    const stylesheets = [...code.matchAll(/import '(.+)';/g)].map((m) =>
+    const stylesheets = [...code.matchAll(/import "(.+)";/g)].map((m) =>
       m[1].split('/').pop(),
     );
     expect(stylesheets).toEqual([
