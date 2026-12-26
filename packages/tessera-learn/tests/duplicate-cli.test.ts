@@ -56,6 +56,35 @@ describe('runDuplicate', () => {
     expect(existsSync(join(src, 'a11y-report.json'))).toBe(true);
   });
 
+  it('copies nested files that share a name with build output', () => {
+    const src = seedCourse('src');
+    const nested = [
+      ['assets', 'widget', 'dist', 'index.js'],
+      ['assets', 'widget', '.vite', 'manifest.json'],
+      ['assets', 'widget', 'a11y-report.json'],
+      ['assets', 'widget', '.tessera-notes'],
+    ];
+    const pruned = [
+      ['.tessera-cache', 'x.txt'],
+      ['.vite', 'x.txt'],
+      ['assets', 'widget', 'node_modules', 'dep', 'index.js'],
+    ];
+    for (const file of [...nested, ...pruned]) {
+      mkdirSync(join(src, ...file.slice(0, -1)), { recursive: true });
+      writeFileSync(join(src, ...file), 'x');
+    }
+
+    expect(runDuplicate('src', 'copy', ws)).toBe(0);
+
+    const dest = join(ws, 'courses', 'copy');
+    for (const file of nested) {
+      expect(existsSync(join(dest, ...file)), file.join('/')).toBe(true);
+    }
+    for (const file of pruned) {
+      expect(existsSync(join(dest, ...file)), file.join('/')).toBe(false);
+    }
+  });
+
   it('regenerates the course id so the copy is a distinct course', () => {
     const src = seedCourse(
       'src',
