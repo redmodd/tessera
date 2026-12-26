@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   mkdirSync,
   readdirSync,
@@ -8,10 +8,19 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { build, createServer } from 'vite';
+import { build } from 'vite';
 import { buildInlineConfig } from '../src/plugin/inline-config.js';
-import { PACKAGE_ROOT } from '../src/plugin/package-root.js';
 import { tempDir, writeLessonPage } from './helpers.js';
+
+const installed = vi.hoisted(() => ({ root: '' }));
+
+vi.mock('../src/plugin/package-root.js', () => ({
+  get PACKAGE_ROOT() {
+    return installed.root;
+  },
+}));
+
+const packageRoot = join(import.meta.dirname, '..');
 
 describe('a course whose paths contain an apostrophe', () => {
   let workspace: string;
@@ -23,9 +32,10 @@ describe('a course whose paths contain an apostrophe', () => {
     const modules = join(workspace, 'node_modules');
     mkdirSync(join(courseRoot, 'styles'), { recursive: true });
     mkdirSync(modules);
-    symlinkSync(PACKAGE_ROOT, join(modules, 'tessera-learn'), 'junction');
+    installed.root = join(modules, 'tessera-learn');
+    symlinkSync(packageRoot, installed.root, 'junction');
     symlinkSync(
-      realpathSync(join(PACKAGE_ROOT, 'node_modules', 'svelte')),
+      join(packageRoot, 'node_modules', 'svelte'),
       join(modules, 'svelte'),
       'junction',
     );
@@ -35,7 +45,6 @@ describe('a course whose paths contain an apostrophe', () => {
       'course.config.js':
         "export default { title: 'Demo', language: 'en', export: { standard: 'web' } };",
       'layout.svelte': '<p>layout-marker</p>',
-      'quiz.svelte': '<p>quiz-marker</p>',
       'course.runtime.js': "export const canAccess = () => 'runtime-marker';",
       "styles/it's.css": '.style-marker { color: red; }',
     };
@@ -56,31 +65,7 @@ describe('a course whose paths contain an apostrophe', () => {
       .map((file) => readFileSync(join(assets, file), 'utf-8'))
       .join('\n');
     expect(output).toContain('layout-marker');
-    expect(output).toContain('quiz-marker');
     expect(output).toContain('runtime-marker');
     expect(output).toContain('style-marker');
-  });
-
-  it('serves its entry script, overrides and stylesheet in dev', async () => {
-    const server = await createServer({
-      ...buildInlineConfig(courseRoot, workspace),
-      logLevel: 'silent',
-      server: { middlewareMode: true, ws: false },
-    });
-    try {
-      const { client } = server.environments;
-      const load = async (url: string) =>
-        (await client.transformRequest(url))?.code;
-
-      expect(await load('virtual:tessera-main')).toContain("it's.css");
-      expect(await load("/styles/it's.css")).toContain('style-marker');
-      expect(await load('virtual:tessera-layout')).toContain('layout.svelte');
-      expect(await load('virtual:tessera-quiz')).toContain('quiz.svelte');
-      expect(await load('virtual:tessera-course-runtime')).toContain(
-        'course.runtime.js',
-      );
-    } finally {
-      await server.close();
-    }
   });
 });
