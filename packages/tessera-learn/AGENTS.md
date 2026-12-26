@@ -85,7 +85,7 @@ cd courses/<name> && npx tessera dev    # inside a course: npx, not pnpm, and om
 - Course names: lowercase letters, digits, `-`, `_` and `.`, starting with a letter or digit.
 - `new` / `dev` / `export` / `validate` / `a11y` / `check` are **reserved script names** aliasing the `tessera` subcommands. Don't repurpose them. `duplicate` has no script: run it as `pnpm tessera duplicate`.
 - `dev` hot-reloads pages, layouts, components and `course.config.js`. It stores progress in `localStorage` whatever `export.standard` is, so clear site data to restart as a new learner.
-- After `duplicate`, update the copy's `title` in `course.config.js` (and the heading in its `layout.svelte`, if it kept the scaffolded one).
+- After `duplicate`, update the copy's `title` and any `xapi` `activityId` in `course.config.js` (and the heading in its `layout.svelte`, if it kept the scaffolded one).
 
 ### What `new` scaffolds
 

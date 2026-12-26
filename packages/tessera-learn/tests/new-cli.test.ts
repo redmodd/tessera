@@ -3,7 +3,10 @@ import { mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { runNew } from '../src/plugin/new-cli.js';
+import * as templateCopy from '../src/plugin/template-copy.js';
 import { makeWorkspace, printed } from './helpers.js';
+
+vi.mock('../src/plugin/template-copy.js', { spy: true });
 
 let ws: string;
 
@@ -60,6 +63,18 @@ describe('runNew', () => {
     const code = runNew('dup', ws);
     expect(code).toBe(1);
     expect(printed(err)).toContain('already exists');
+  });
+
+  it('removes the new folder when it fails part way', () => {
+    vi.mocked(templateCopy.copyTemplate).mockImplementationOnce((_, dest) => {
+      mkdirSync(join(dest, 'pages'), { recursive: true });
+      throw new Error('disk full');
+    });
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    expect(runNew('my-lesson', ws)).toBe(1);
+    expect(printed(err)).toContain('[tessera new] disk full');
+    expect(existsSync(join(ws, 'courses', 'my-lesson'))).toBe(false);
   });
 
   it('errors when run outside a workspace', () => {

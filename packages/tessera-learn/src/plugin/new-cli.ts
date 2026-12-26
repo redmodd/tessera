@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
-import { findWorkspaceRoot } from './course-root.js';
+import { createCourseDir, findWorkspaceRoot } from './course-root.js';
 import { validateProjectName, toTitleCase } from './project-name.js';
 import { copyTemplate } from './template-copy.js';
 import { PACKAGE_ROOT } from './package-root.js';
@@ -30,10 +30,13 @@ export function runNew(name: string, cwd: string): number {
   }
 
   const templateDir = join(PACKAGE_ROOT, 'templates', 'course');
-  copyTemplate(templateDir, courseDir, {
-    PROJECT_TITLE: toTitleCase(name),
-    COURSE_ID: `urn:uuid:${randomUUID()}`,
-  });
+  const created = createCourseDir('new', courseDir, () =>
+    copyTemplate(templateDir, courseDir, {
+      PROJECT_TITLE: toTitleCase(name),
+      COURSE_ID: `urn:uuid:${randomUUID()}`,
+    }),
+  );
+  if (!created) return 1;
 
   console.log(
     `\nCreated courses/${name}.\n\nNext steps:\n  pnpm dev ${name}\n`,

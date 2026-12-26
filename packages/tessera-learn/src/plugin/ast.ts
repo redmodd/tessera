@@ -479,7 +479,8 @@ export function setDefaultExportProperty(
     .at(-1);
   if (!last) {
     const at = object.start + 1;
-    return `${jsSource.slice(0, at)}\n  ${key}: ${value},${jsSource.slice(at)}`;
+    const newline = jsSource.includes('\r\n') ? '\r\n' : '\n';
+    return `${jsSource.slice(0, at)}${newline}  ${key}: ${value},${jsSource.slice(at)}`;
   }
   if (propertyKey(last) === null) return null;
   const { start, end } = last.key as Node;

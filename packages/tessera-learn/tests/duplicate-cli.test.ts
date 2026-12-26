@@ -1,5 +1,14 @@
 import { assert, describe, it, expect, beforeEach, vi } from 'vitest';
-import { mkdirSync, existsSync, writeFileSync, readFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { runDuplicate } from '../src/plugin/duplicate-cli.js';
@@ -215,6 +224,87 @@ describe('runDuplicate', () => {
       expect.stringContaining('Could not set a unique id'),
     );
     expect(readCopyConfig()).toBe(config);
+  });
+
+  it.skipIf(process.platform === 'win32').each([
+    ['an id', "export default { id: 'urn:uuid:original' };"],
+    ['an id it cannot set', 'export default makeConfig();'],
+  ])(
+    'gives the copy its own file for a symlinked config with %s',
+    (_, text) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const src = seedCourse('src', text);
+      const shared = join(ws, 'shared.config.js');
+      renameSync(join(src, 'course.config.js'), shared);
+      symlinkSync(shared, join(src, 'course.config.js'));
+
+      expect(runDuplicate('src', 'copy', ws)).toBe(0);
+
+      const copy = join(ws, 'courses', 'copy', 'course.config.js');
+      expect(lstatSync(copy).isSymbolicLink()).toBe(false);
+      expect(readFileSync(shared, 'utf-8')).toBe(text);
+      expect(readCopyConfig()).not.toContain('urn:uuid:original');
+    },
+  );
+
+  it('copies the contents of a symlinked course folder', () => {
+    const config = "export default { id: 'urn:uuid:original' };";
+    const real = seedCourse('real', config);
+    mkdirSync(join(real, 'dist'));
+    symlinkSync(real, join(ws, 'courses', 'src'), 'junction');
+
+    expect(runDuplicate('src', 'copy', ws)).toBe(0);
+
+    const dest = join(ws, 'courses', 'copy');
+    expect(lstatSync(dest).isSymbolicLink()).toBe(false);
+    expect(existsSync(join(dest, 'pages', 'index.svelte'))).toBe(true);
+    expect(existsSync(join(dest, 'dist'))).toBe(false);
+    expect(readFileSync(join(real, 'course.config.js'), 'utf-8')).toBe(config);
+    expect(readCopyConfig()).not.toContain('urn:uuid:original');
+  });
+
+  it('gives the copy its own id when the config is read-only', () => {
+    const src = seedCourse(
+      'src',
+      "export default { id: 'urn:uuid:original' };",
+    );
+    chmodSync(join(src, 'course.config.js'), 0o444);
+
+    expect(runDuplicate('src', 'copy', ws)).toBe(0);
+    expect(readCopyConfig()).not.toContain('urn:uuid:original');
+  });
+
+  it('removes the new folder when it fails after copying', () => {
+    const src = join(ws, 'courses', 'src');
+    // A folder in place of the config copies, then can't be read.
+    mkdirSync(join(src, 'course.config.js'), { recursive: true });
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    expect(runDuplicate('src', 'copy', ws)).toBe(1);
+    expect(printed(err)).toContain('[tessera duplicate] EISDIR');
+    expect(existsSync(join(ws, 'courses', 'copy'))).toBe(false);
+    expect(existsSync(src)).toBe(true);
+  });
+
+  it('keeps Windows line endings when it adds an id', () => {
+    seedCourse('src', "export default {\r\n  title: 'X',\r\n};\r\n");
+
+    expect(runDuplicate('src', 'copy', ws)).toBe(0);
+    expect(readCopyConfig()).toMatch(/id: 'urn:uuid/);
+    expect(readCopyConfig()).not.toMatch(/(?<!\r)\n/);
+  });
+
+  it.each([
+    [
+      'the xapi activityId when there is one',
+      "export default { xapi: { activityId: 'https://example.com/a' } };",
+      'update the title and the xapi activityId in',
+    ],
+    ['only the title otherwise', 'export default {};', 'update the title in'],
+  ])('reminds the author to update %s', (_, config, reminder) => {
+    seedCourse('src', config);
+    expect(runDuplicate('src', 'copy', ws)).toBe(0);
+    expect(printed(vi.mocked(console.log))).toContain(reminder);
   });
 
   it('rejects an invalid <new> name', () => {

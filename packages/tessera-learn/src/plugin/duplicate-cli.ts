@@ -1,28 +1,40 @@
-import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { basename, dirname, join } from 'node:path';
 import { setDefaultExportProperty } from './ast.js';
-import { resolveCourse } from './course-root.js';
+import { createCourseDir, resolveCourse } from './course-root.js';
 import { COURSE_CONFIG_FILE } from './manifest.js';
 import { validateProjectName } from './project-name.js';
 
 // A verbatim copy inherits the source's `id`; mint a fresh one so the duplicate
-// is a distinct course (own storage key + LRS activity id).
-function reidentifyCourse(courseRoot: string): void {
+// is a distinct course (own storage key + LRS activity id). Returns the config
+// text the copy ends up with.
+function reidentifyCourse(courseRoot: string): string {
   const configPath = join(courseRoot, COURSE_CONFIG_FILE);
-  if (!existsSync(configPath)) return;
-  const text = setDefaultExportProperty(
-    readFileSync(configPath, 'utf-8'),
+  const source = readFileSync(configPath, 'utf-8');
+  const updated = setDefaultExportProperty(
+    source,
     'id',
     `'urn:uuid:${randomUUID()}'`,
   );
-  if (text !== null) {
-    writeFileSync(configPath, text);
-    return;
+  const text = updated ?? source;
+  // A symlinked config is copied as a link: writing through it would change the
+  // source course.
+  rmSync(configPath);
+  writeFileSync(configPath, text);
+  if (updated === null) {
+    console.warn(
+      `[tessera duplicate] Could not set a unique id in ${configPath}, so the copy shares the source's identity. Set a unique "id" in it manually.`,
+    );
   }
-  console.warn(
-    `[tessera duplicate] Could not set a unique id in ${configPath}, so the copy shares the source's identity. Add a unique "id" manually.`,
-  );
+  return text;
 }
 
 // Generated/build artifacts that should never travel with a verbatim copy. The
@@ -66,17 +78,26 @@ export function runDuplicate(
     return 1;
   }
 
-  cpSync(srcDir, destDir, {
-    recursive: true,
-    filter: (src) => src === srcDir || !skip(src, srcDir),
+  let config = '';
+  const created = createCourseDir('duplicate', destDir, () => {
+    // cpSync copies a symlinked course folder as a link to the source.
+    const realSrcDir = realpathSync(srcDir);
+    cpSync(realSrcDir, destDir, {
+      recursive: true,
+      filter: (src) => src === realSrcDir || !skip(src, realSrcDir),
+    });
+    config = reidentifyCourse(destDir);
   });
-  reidentifyCourse(destDir);
+  if (!created) return 1;
 
   const rel = `courses/${target}`;
   const srcRel = `courses/${basename(srcDir)}`;
+  const toUpdate = /\bactivityId\b/.test(config)
+    ? 'title and the xapi activityId'
+    : 'title';
   console.log(
     `\nCreated ${rel} (duplicated from ${srcRel}).\n\n` +
-      `Remember to update the title in ${rel}/course.config.js.\n\n` +
+      `Remember to update the ${toUpdate} in ${rel}/course.config.js.\n\n` +
       `Next steps:\n  pnpm dev ${target}\n`,
   );
   return 0;

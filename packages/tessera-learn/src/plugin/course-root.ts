@@ -1,7 +1,8 @@
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { validateProjectName } from './project-name.js';
 import { COURSE_CONFIG_FILE } from './manifest.js';
+import { errorMessage } from '../runtime/errors.js';
 
 export interface ResolvedCourse {
   ok: true;
@@ -30,6 +31,22 @@ export function findWorkspaceRoot(cwd: string): string | null {
     if (isDir(join(dir, 'courses'))) return dir;
     const parent = dirname(dir);
     if (parent === dir) return null;
+  }
+}
+
+/** Runs `create`; if it throws, removes the partial `courseDir`, prints the error and returns false. */
+export function createCourseDir(
+  command: string,
+  courseDir: string,
+  create: () => void,
+): boolean {
+  try {
+    create();
+    return true;
+  } catch (error) {
+    rmSync(courseDir, { recursive: true, force: true });
+    console.error(`[tessera ${command}] ${errorMessage(error)}`);
+    return false;
   }
 }
 
