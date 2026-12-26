@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { join, relative, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { findWorkspaceRoot } from './course-root.js';
 import { validateProjectName, toTitleCase } from './project-name.js';
 import { copyTemplate } from './template-copy.js';
@@ -35,7 +35,8 @@ export function runNew(name: string, cwd: string): number {
     COURSE_ID: `urn:uuid:${randomUUID()}`,
   });
 
-  const rel = relative(workspaceRoot, courseDir);
-  console.log(`\nCreated ${rel}.\n\nNext steps:\n  pnpm dev ${name}\n`);
+  console.log(
+    `\nCreated courses/${name}.\n\nNext steps:\n  pnpm dev ${name}\n`,
+  );
   return 0;
 }

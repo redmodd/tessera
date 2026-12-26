@@ -1225,7 +1225,11 @@ describe('dev revalidation', () => {
       'symlink does not resolve',
       `${lessonDir}/page.svelte`,
       () =>
-        symlinkSync('missing', resolve(projectRoot, lessonDir, 'gone.svelte')),
+        symlinkSync(
+          'missing',
+          resolve(projectRoot, lessonDir, 'gone.svelte'),
+          'junction',
+        ),
       () => rmSync(resolve(projectRoot, lessonDir, 'gone.svelte')),
     ],
     [

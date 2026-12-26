@@ -456,7 +456,7 @@ describe('createZip', () => {
 
   it('zips a symlink that loops back to a parent folder once', async () => {
     const distDir = createDistDir(testRoot);
-    symlinkSync('..', resolve(distDir, 'assets', 'media'));
+    symlinkSync('..', resolve(distDir, 'assets', 'media'), 'junction');
     const zipPath = resolve(testRoot, 'output.zip');
     await createZip(distDir, zipPath);
 
@@ -467,7 +467,7 @@ describe('createZip', () => {
 
   it('leaves out a symlink that does not resolve', async () => {
     const distDir = createDistDir(testRoot);
-    symlinkSync('gone.png', resolve(distDir, 'assets', 'old.png'));
+    symlinkSync('gone.png', resolve(distDir, 'assets', 'old.png'), 'junction');
     const zipPath = resolve(testRoot, 'output.zip');
     await createZip(distDir, zipPath);
 

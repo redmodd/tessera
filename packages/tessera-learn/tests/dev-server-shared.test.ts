@@ -1,7 +1,7 @@
 import { describe, it, expect, onTestFinished } from 'vitest';
 import { mkdirSync, writeFileSync, realpathSync } from 'node:fs';
-import { join } from 'node:path';
-import { createServer, type ViteDevServer } from 'vite';
+import { join, posix } from 'node:path';
+import { createServer, normalizePath, type ViteDevServer } from 'vite';
 import { buildInlineConfig } from '../src/plugin/inline-config.js';
 import { tempDir, titledPage } from './helpers.js';
 
@@ -12,7 +12,7 @@ import { tempDir, titledPage } from './helpers.js';
 
 let ws: string;
 let courseRoot: string;
-let sharedCss: string;
+let sharedUrl: string;
 
 function write(path: string, content: string): void {
   mkdirSync(join(path, '..'), { recursive: true });
@@ -21,12 +21,14 @@ function write(path: string, content: string): void {
 
 function setupWorkspace(): void {
   // Vite canonicalizes its root, so fs.allow (workspaceRoot) must be canonical
-  // too, otherwise /tmp vs /private/tmp on macOS trips the fs gate.
-  ws = realpathSync(tempDir());
+  // too, otherwise /tmp vs /private/tmp on macOS, or a short name such as
+  // RUNNER~1 on Windows, trips the fs gate.
+  ws = realpathSync.native(tempDir());
   courseRoot = join(ws, 'courses', 'demo');
   mkdirSync(courseRoot, { recursive: true });
 
-  sharedCss = join(ws, 'shared', 'tokens.css');
+  const sharedCss = join(ws, 'shared', 'tokens.css');
+  sharedUrl = posix.join('/@fs', normalizePath(sharedCss));
   write(sharedCss, ':root{--shared-x:1}');
 
   // tesseraPlugin validates the course at config time, so the tree must be valid
@@ -66,7 +68,7 @@ describe('dev server $shared serving (real buildInlineConfig)', () => {
     setupWorkspace();
     const server = await serve();
     const url = server.resolvedUrls!.local[0];
-    const res = await fetch(new URL(`/@fs${sharedCss}`, url));
+    const res = await fetch(new URL(sharedUrl, url));
     expect(res.status).toBe(200);
     expect(await res.text()).toContain('--shared-x');
   });
@@ -77,7 +79,10 @@ describe('dev server $shared serving (real buildInlineConfig)', () => {
     // allowance, not Vite's own detection, that opens the file.
     const server = await serve({ allow: [courseRoot] });
     const url = server.resolvedUrls!.local[0];
-    const res = await fetch(new URL(`/@fs${sharedCss}`, url));
-    expect(res.status).toBe(403);
+    const res = await fetch(new URL(sharedUrl, url));
+    // On Windows, Vite answers with the course page instead of a 403 when the
+    // file is on another drive than the cwd.
+    if (process.platform !== 'win32') expect(res.status).toBe(403);
+    expect(await res.text()).not.toContain('--shared-x');
   });
 });

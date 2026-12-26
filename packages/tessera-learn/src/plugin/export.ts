@@ -8,7 +8,7 @@ import {
   unlinkSync,
 } from 'node:fs';
 import { rename, rm, stat, writeFile } from 'node:fs/promises';
-import { dirname, relative, resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { Zip, ZipDeflate } from 'fflate';
 import {
@@ -24,6 +24,7 @@ import {
 import { formatReal107, toScaled } from '../runtime/adapters/format.js';
 import { latin } from '../runtime/interaction-format.js';
 import { entryStat } from './manifest.js';
+import { relativePath } from './relative-path.js';
 
 function slugify(text: string): string {
   return text
@@ -401,7 +402,7 @@ export async function runExport(
     let totalSize = 0;
     for (const f of files) totalSize += statSync(resolve(outDir, f)).size;
     console.log(
-      `✓ Web export: ${relative(projectRoot, outDir)}/ (${formatSize(totalSize)})`,
+      `✓ Web export: ${relativePath(projectRoot, outDir)}/ (${formatSize(totalSize)})`,
     );
     return;
   }

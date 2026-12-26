@@ -1,6 +1,6 @@
 import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { basename, join, relative } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { resolveCourse } from './course-root.js';
 import { validateProjectName } from './project-name.js';
 
@@ -48,7 +48,7 @@ const SKIP_IN_ROOT = new Set(['dist', 'a11y-report.json', '.vite']);
 function skip(srcPath: string, courseRoot: string): boolean {
   const name = basename(srcPath);
   if (name === 'node_modules') return true;
-  if (relative(courseRoot, srcPath) !== name) return false;
+  if (dirname(srcPath) !== courseRoot) return false;
   return SKIP_IN_ROOT.has(name) || name.startsWith('.tessera');
 }
 
@@ -85,8 +85,8 @@ export function runDuplicate(
   });
   reidentifyCourse(destDir);
 
-  const rel = relative(workspaceRoot, destDir);
-  const srcRel = relative(workspaceRoot, srcDir);
+  const rel = `courses/${target}`;
+  const srcRel = `courses/${basename(srcDir)}`;
   console.log(
     `\nCreated ${rel} (duplicated from ${srcRel}).\n\n` +
       `Remember to update the title in ${rel}/course.config.js.\n\n` +

@@ -26,6 +26,13 @@ describe('runNew', () => {
     expect(existsSync(join(dir, 'styles'))).toBe(true);
   });
 
+  it('names the course folder with / separators', () => {
+    runNew('my-lesson', ws);
+    expect(printed(vi.mocked(console.log))).toContain(
+      'Created courses/my-lesson.',
+    );
+  });
+
   it('substitutes the course title from the name', () => {
     runNew('my-lesson', ws);
     const config = readConfig('my-lesson');
