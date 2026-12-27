@@ -86,10 +86,10 @@ export class BuildContext {
         `build.outDir (${this.outDir}) must not be or contain the project root.`,
       );
     }
-    // The zip would be written into the folder it packages.
+    // The build would empty the folder, then write the zip into what it packages.
     if (this.isBuild && isExportsDir(this.outDir, this.root)) {
       throw new Error(
-        `build.outDir (${this.outDir}) must not be the course's ${EXPORTS_DIR} folder, which holds the exported zip.`,
+        `build.outDir (${this.outDir}) must not be the course's ${EXPORTS_DIR} folder, which holds the exported zips.`,
       );
     }
   }

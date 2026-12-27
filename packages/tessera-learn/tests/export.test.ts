@@ -620,9 +620,10 @@ describe('runExport', () => {
     ).toBe(true);
   });
 
-  it('replaces every earlier zip in exports/ once the new zip is written', async () => {
-    seedExport('test-course-0.9.0.zip');
-    seedExport('earlier-title-1.0.0.zip');
+  it('replaces a zip of the same name and leaves the rest of exports/ alone', async () => {
+    const others = ['earlier-title-1.0.0.zip', 'test-course-0.9.0.zip'];
+    for (const f of others) seedExport(f);
+    const zipPath = seedExport('test-course-1.0.0.zip');
     await runExport(
       testRoot,
       createDistDir(testRoot),
@@ -631,9 +632,13 @@ describe('runExport', () => {
       true,
     );
 
-    expect(readdirSync(resolve(testRoot, 'exports'))).toEqual([
+    expect(readdirSync(resolve(testRoot, 'exports')).sort()).toEqual([
+      ...others,
       'test-course-1.0.0.zip',
     ]);
+    expect(Object.keys(unzipSync(readFileSync(zipPath)))).toContain(
+      'imsmanifest.xml',
+    );
   });
 
   it('leaves zips outside exports/ alone', async () => {
@@ -648,24 +653,6 @@ describe('runExport', () => {
     );
 
     expect(readdirSync(testRoot).sort()).toEqual(['dist', 'exports', ...own]);
-  });
-
-  it('deletes no zips when exports/ links to another folder', async () => {
-    const shared = tempDir();
-    writeFileSync(resolve(shared, 'other-course-1.0.0.zip'), 'other');
-    symlinkSync(shared, resolve(testRoot, 'exports'), 'junction');
-    await runExport(
-      testRoot,
-      createDistDir(testRoot),
-      mergeCourseConfig({ title: 'Test Course', version: '1.0.0' }),
-      STANDARDS.scorm12,
-      true,
-    );
-
-    expect(readdirSync(shared).sort()).toEqual([
-      'other-course-1.0.0.zip',
-      'test-course-1.0.0.zip',
-    ]);
   });
 
   it.each(['2026/12/28', '1/../../x'])(
@@ -693,25 +680,6 @@ describe('runExport', () => {
       ]);
     },
   );
-
-  it('keeps the new zip when only the case of the version changed', async () => {
-    seedExport('test-course-1.0.0-RC.zip');
-    await runExport(
-      testRoot,
-      createDistDir(testRoot),
-      mergeCourseConfig({ title: 'Test Course', version: '1.0.0-rc' }),
-      STANDARDS.scorm12,
-      true,
-    );
-
-    const zips = readdirSync(resolve(testRoot, 'exports'));
-    expect(zips).toHaveLength(1);
-    expect(
-      Object.keys(
-        unzipSync(readFileSync(resolve(testRoot, 'exports', zips[0]))),
-      ),
-    ).toContain('imsmanifest.xml');
-  });
 
   it('prints the path of the zip', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});

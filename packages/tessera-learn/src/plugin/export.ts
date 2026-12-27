@@ -1,16 +1,14 @@
 import {
   createReadStream,
   existsSync,
-  lstatSync,
   mkdirSync,
   readdirSync,
   realpathSync,
   statSync,
   writeFileSync,
-  unlinkSync,
 } from 'node:fs';
 import { rename, rm, stat, writeFile } from 'node:fs/promises';
-import { basename, dirname, resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { Zip, ZipDeflate } from 'fflate';
 import {
@@ -308,23 +306,8 @@ export async function createZip(
 
 // ---------- Main Export ----------
 
-/** The folder in the course that holds its exported zip. Tessera owns it. */
+/** The folder in the course that holds its exported zips. */
 export const EXPORTS_DIR = 'exports';
-
-function removeOtherZips(zipPath: string): void {
-  const dir = dirname(zipPath);
-  // A linked folder can hold other courses' zips.
-  if (lstatSync(dir).isSymbolicLink()) return;
-  // Replacing a file on a case-insensitive disk keeps the old file's name.
-  const keep = basename(realpathSync.native(zipPath));
-  for (const f of readdirSync(dir)) {
-    if (f !== keep && f.endsWith('.zip')) {
-      try {
-        unlinkSync(resolve(dir, f));
-      } catch {}
-    }
-  }
-}
 
 /** Manifest file and generator for each packaged standard. */
 export const LMS_MANIFESTS: Record<
@@ -422,7 +405,6 @@ export async function runExport(
   const version = config.version || '1.0.0';
   const exportsDir = resolve(projectRoot, EXPORTS_DIR);
   const zipPath = resolve(exportsDir, `${slug}-${version}.zip`);
-  // Cleanup deletes every other zip beside this one.
   if (dirname(zipPath) !== exportsDir) {
     throw new Error(
       `"version" (${JSON.stringify(version)}) must not contain a slash: it goes in the name of the exported zip.`,
@@ -430,7 +412,6 @@ export async function runExport(
   }
   mkdirSync(exportsDir, { recursive: true });
   const zipSize = await createZip(outDir, zipPath);
-  removeOtherZips(zipPath);
   console.log(
     `✓ ${profile.name} export: ${relativePath(projectRoot, zipPath)} (${formatSize(zipSize)})`,
   );

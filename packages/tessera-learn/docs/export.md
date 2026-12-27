@@ -16,11 +16,11 @@ Part of the Tessera authoring guide. [`AGENTS.md`](../AGENTS.md) holds the rules
 
 `<title>` is the slugified `title` and `<version>` the `version` from `course.config.js` (`exports/my-course-1.0.0.zip`). The name carries no standard.
 
-Tessera owns `exports/`: a packaged export that succeeds deletes every other zip in it, and `tessera duplicate` leaves the folder out. Keep your own files elsewhere. If `exports/` is a symlink, an export deletes no other zips. A failed export leaves the earlier zip in place.
+A packaged export replaces a zip of the same name and leaves everything else in `exports/`, so packages of earlier versions stay until you delete them. A failed export leaves the earlier zip in place. `tessera duplicate` leaves `exports/` out.
 
 Upload the zip via your LMS's import flow; drop `dist/` (web) on any static host.
 
-To package one course for several LMSs, export once per `--standard` and move each zip out of `exports/` before the next export. An unknown `--standard` value fails before the build runs.
+To package one course for several LMSs, export once per `--standard` and rename or move each zip before the next export, which would otherwise replace it. An unknown `--standard` value fails before the build runs.
 
 ## Supported browsers
 
