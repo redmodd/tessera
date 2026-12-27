@@ -117,16 +117,6 @@ describe('runDuplicate', () => {
     }
   });
 
-  it('skips Exports/ only where the disk treats it as exports/', () => {
-    const src = seedCourse('src');
-    mkdirSync(join(src, 'Exports'));
-    writeFileSync(join(src, 'Exports', 'src.zip'), 'x');
-    const sameFolder = existsSync(join(src, 'exports'));
-
-    expect(runDuplicate('src', 'copy', ws)).toBe(0);
-    expect(existsSync(copyPath('Exports'))).toBe(!sameFolder);
-  });
-
   it('regenerates a backtick-quoted id', () => {
     seedCourse(
       'src',

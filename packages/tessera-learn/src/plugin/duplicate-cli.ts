@@ -52,20 +52,12 @@ const SKIP_IN_ROOT = new Set([
   '.vite',
 ]);
 
-function skip(srcDir: string, src: string): boolean {
-  const relPath = relative(srcDir, src);
+function skip(relPath: string): boolean {
   return (
     basename(relPath) === 'node_modules' ||
-    relPath.startsWith('.tessera') ||
-    isRootArtifact(srcDir, src, relPath.toLowerCase())
+    SKIP_IN_ROOT.has(relPath) ||
+    relPath.startsWith('.tessera')
   );
-}
-
-// On a case-insensitive disk, `Exports` is the same folder as `exports`.
-function isRootArtifact(srcDir: string, src: string, name: string): boolean {
-  if (!SKIP_IN_ROOT.has(name)) return false;
-  const artifact = lstatSync(join(srcDir, name), { throwIfNoEntry: false });
-  return artifact?.ino === lstatSync(src).ino;
 }
 
 function copyLink(src: string, dest: string): void {
@@ -156,7 +148,7 @@ export function runDuplicate(
       cpSync(srcDir, destDir, {
         recursive: true,
         filter: (src, dest) => {
-          if (src === configPath || skip(srcDir, src)) return false;
+          if (src === configPath || skip(relative(srcDir, src))) return false;
           if (!lstatSync(src).isSymbolicLink()) return true;
           copyLink(src, dest);
           links.push({ src, dest });

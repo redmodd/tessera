@@ -1,14 +1,6 @@
 import type { ResolvedConfig } from 'vite';
-import { existsSync, lstatSync, readlinkSync, realpathSync } from 'node:fs';
-import {
-  basename,
-  dirname,
-  isAbsolute,
-  join,
-  relative,
-  resolve,
-  sep,
-} from 'node:path';
+import { existsSync } from 'node:fs';
+import { isAbsolute, relative, resolve, sep } from 'node:path';
 import {
   readCourseConfig,
   resolveConfigRead,
@@ -38,24 +30,6 @@ export interface ContextPluginApi {
 export function isInside(parent: string, child: string): boolean {
   const rel = relative(parent, child);
   return rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
-}
-
-// Also follows a link whose target does not exist yet.
-function realPath(path: string): string {
-  if (existsSync(path)) return realpathSync.native(path);
-  const parent = dirname(path);
-  if (parent === path) return path;
-  const real = join(realPath(parent), basename(path));
-  const isLink = lstatSync(real, { throwIfNoEntry: false })?.isSymbolicLink();
-  return isLink ? realPath(resolve(dirname(real), readlinkSync(real))) : real;
-}
-
-function containsExportsDir(dir: string, projectRoot: string): boolean {
-  // On a case-insensitive disk, `Exports` is the same folder.
-  return isInside(
-    realPath(dir).toLowerCase(),
-    realPath(resolve(projectRoot, EXPORTS_DIR)).toLowerCase(),
-  );
 }
 
 // Svelte's onwarn filename is relative to process.cwd() (Svelte's default
@@ -102,9 +76,13 @@ export class BuildContext {
       );
     }
     // The build would empty the folder, then write the zip into what it packages.
-    if (this.isBuild && containsExportsDir(this.outDir, this.root)) {
+    // On a case-insensitive disk, `Exports` is the same folder.
+    if (
+      this.isBuild &&
+      relative(this.root, this.outDir).toLowerCase() === EXPORTS_DIR
+    ) {
       throw new Error(
-        `build.outDir (${this.outDir}) must not be or contain the course's ${EXPORTS_DIR} folder, which holds the exported zips.`,
+        `build.outDir (${this.outDir}) must not be the course's ${EXPORTS_DIR} folder, which holds the exported zips.`,
       );
     }
   }
