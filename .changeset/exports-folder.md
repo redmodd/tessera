@@ -1,6 +1,5 @@
 ---
 'tessera-learn': minor
-'create-tessera': minor
 ---
 
 **Behavior change:** `tessera export` writes the SCORM, cmi5 or xAPI zip to an `exports/` folder in the course instead of the course folder itself. The zip is named `<title>-<version>-<standard>-<timestamp>.zip`, such as `my-course-1.0.0-scorm12-20261227T153012Z.zip`, and an export no longer deletes earlier zips. `tessera duplicate` leaves out `exports/` and copies your own zips. A web export still writes to `dist/`.
