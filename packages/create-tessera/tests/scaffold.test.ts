@@ -94,6 +94,8 @@ describe('create-tessera workspace scaffold', () => {
     const ignored = [
       `${SEED}/dist/index.html`,
       `${SEED}/a11y-report.json`,
+      // Git sees a linked exports folder as a file.
+      `${SEED}/exports`,
       `${SEED}/exports/starter-course-1.0.0.zip`,
       'node_modules/vite/package.json',
       '.env',

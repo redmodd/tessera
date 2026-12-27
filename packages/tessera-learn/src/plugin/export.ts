@@ -289,7 +289,7 @@ export async function createZip(
   outDir: string,
   outputPath: string,
 ): Promise<number> {
-  // A fixed name: a long course title can make `<zip name>.partial` too long.
+  // A fixed name, so the next export overwrites what a killed one left behind.
   const partialPath = resolve(
     dirname(outputPath),
     '.tessera-export.partial.zip',
@@ -309,8 +309,6 @@ export async function createZip(
 /** The folder in the course that holds its exported zips. */
 export const EXPORTS_DIR = 'exports';
 
-const MAX_FILE_NAME_BYTES = 255;
-
 function zipFileName(
   title: string,
   version: string,
@@ -318,12 +316,9 @@ function zipFileName(
 ): string {
   // ISO 8601 basic format in UTC: the extended format's colons are not allowed on Windows.
   const timestamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
-  const slug = slugify(title) || 'tessera-course';
-  const name = `${slug}-${version}-${standard}-${timestamp}`;
-  if (Buffer.byteLength(`${name}.zip`) <= MAX_FILE_NAME_BYTES) {
-    return `${name}.zip`;
-  }
-  return `${createHash('sha256').update(name).digest('hex')}.zip`;
+  // Leaves room for the rest of the name: a file name can hold 255 bytes.
+  const slug = slugify(title).slice(0, 100) || 'tessera-course';
+  return `${slug}-${version}-${standard}-${timestamp}.zip`;
 }
 
 /** Manifest file and generator for each packaged standard. */
@@ -411,6 +406,13 @@ export async function runExport(
     return;
   }
 
+  const version = config.version || '1.0.0';
+  if (/[\\/]/.test(version)) {
+    throw new Error(
+      `"version" (${JSON.stringify(version)}) must not contain a slash: it goes in the name of the exported zip.`,
+    );
+  }
+
   const spec = LMS_MANIFESTS[profile.id];
 
   writeFileSync(
@@ -418,17 +420,11 @@ export async function runExport(
     spec.generate(config, outDir, hasRequiredGradedPage),
     'utf-8',
   );
-  const version = config.version || '1.0.0';
   const exportsDir = resolve(projectRoot, EXPORTS_DIR);
   const zipPath = resolve(
     exportsDir,
     zipFileName(config.title, version, profile.id),
   );
-  if (dirname(zipPath) !== exportsDir) {
-    throw new Error(
-      `"version" (${JSON.stringify(version)}) must not contain a slash: it goes in the name of the exported zip.`,
-    );
-  }
   mkdirSync(exportsDir, { recursive: true });
   const zipSize = await createZip(outDir, zipPath);
   console.log(

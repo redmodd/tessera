@@ -14,7 +14,7 @@ Part of the Tessera authoring guide. [`AGENTS.md`](../AGENTS.md) holds the rules
 | `cmi5`            | cmi5 package (AU + manifest)                | a zip in `exports/`       |
 | `xapi`            | xAPI 1.0.3 "Tin Can" package (`tincan.xml`) | a zip in `exports/`       |
 
-The zip is named `<title>-<version>-<standard>-<timestamp>.zip`, such as `my-course-1.0.0-scorm12-20261227T153012Z.zip`: the slugified `title` and the `version` from `course.config.js`, the export standard, and the UTC time of the export. A name over 255 bytes is replaced by its SHA-256 hash.
+The zip is named `<title>-<version>-<standard>-<timestamp>.zip`, such as `my-course-1.0.0-scorm12-20261227T153012Z.zip`: the slugified `title` and the `version` from `course.config.js`, the export standard, and the UTC time of the export. A long title is cut to 100 characters, and a `version` with a slash or backslash fails the export.
 
 An export never deletes earlier zips, so they stay in `exports/` until you delete them. `tessera duplicate` leaves `exports/` out.
 

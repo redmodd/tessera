@@ -544,9 +544,7 @@ describe('export packaging gate', () => {
     writeBundle(exporter);
     await closeBundles(entry, exporter);
     rmSync(resolve(projectRoot, 'dist', 'imsmanifest.xml'));
-    for (const zip of zipFiles()) {
-      rmSync(resolve(projectRoot, 'exports', zip));
-    }
+    rmSync(resolve(projectRoot, 'exports'), { recursive: true });
 
     writeConfigSource(
       'export default { title: "Course", language: "en", export: { standard: "scorm12" }, resume: "sometimes" };',

@@ -70,17 +70,15 @@ export class BuildContext {
     this.root = config.root;
     this.outDir = resolve(config.root, config.build.outDir);
     this.isBuild = config.command === 'build';
-    if (this.isBuild && isInside(this.outDir, this.root)) {
+    if (!this.isBuild) return;
+    if (isInside(this.outDir, this.root)) {
       throw new Error(
         `build.outDir (${this.outDir}) must not be or contain the project root.`,
       );
     }
     // The build would empty the folder, then write the zip into what it packages.
     // On a case-insensitive disk, `Exports` is the same folder.
-    if (
-      this.isBuild &&
-      relative(this.root, this.outDir).toLowerCase() === EXPORTS_DIR
-    ) {
+    if (relative(this.root, this.outDir).toLowerCase() === EXPORTS_DIR) {
       throw new Error(
         `build.outDir (${this.outDir}) must not be the course's ${EXPORTS_DIR} folder, which holds the exported zips.`,
       );
