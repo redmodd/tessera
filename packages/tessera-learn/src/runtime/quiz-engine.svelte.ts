@@ -487,6 +487,7 @@ export class QuizEngine implements UseQuizHandle {
       return;
     }
 
+    this.#checkShortfalls();
     for (const i of attempt) this.#commit(i);
     this.#savedDraw = null;
     this.#persistedDraw = null;

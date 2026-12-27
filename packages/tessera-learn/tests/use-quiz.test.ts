@@ -1905,6 +1905,21 @@ describe('QuizEngine quiz bank', () => {
     );
   });
 
+  it('warns about a pool too small for its draw count when initial answers are submitted', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { engine } = makeEngine({ graded: true, draw: { basics: 3 } });
+    const starting = { ...pooled('b1', 'basics'), initial: () => true };
+    register(engine, starting);
+    await Promise.resolve();
+    expect(warn).not.toHaveBeenCalled();
+
+    engine.submit();
+    expect(engine.state).toBe('submitted');
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringMatching(/asks for 3 from pool "basics", but only 1/),
+    );
+  });
+
   it('warns about a pool on a quiz that does not draw from pools', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { engine } = makeEngine({ graded: true });
