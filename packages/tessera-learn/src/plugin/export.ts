@@ -417,8 +417,15 @@ export async function runExport(
   );
   const slug = slugify(config.title) || 'tessera-course';
   const version = config.version || '1.0.0';
-  const zipPath = resolve(projectRoot, EXPORTS_DIR, `${slug}-${version}.zip`);
-  mkdirSync(dirname(zipPath), { recursive: true });
+  const exportsDir = resolve(projectRoot, EXPORTS_DIR);
+  const zipPath = resolve(exportsDir, `${slug}-${version}.zip`);
+  // Cleanup deletes every other zip beside this one.
+  if (dirname(zipPath) !== exportsDir) {
+    throw new Error(
+      `"version" (${JSON.stringify(version)}) must not contain a slash: it goes in the name of the exported zip.`,
+    );
+  }
+  mkdirSync(exportsDir, { recursive: true });
   const zipSize = await createZip(outDir, zipPath);
   removeOtherZips(zipPath);
   console.log(

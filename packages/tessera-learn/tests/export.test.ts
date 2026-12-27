@@ -650,6 +650,32 @@ describe('runExport', () => {
     expect(readdirSync(testRoot).sort()).toEqual(['dist', 'exports', ...own]);
   });
 
+  it.each(['2026/12/28', '1/../../x'])(
+    'refuses version "%s", which would put the zip outside exports/',
+    async (version) => {
+      seedExport('test-course-0.9.0.zip');
+      writeFileSync(resolve(testRoot, 'own.zip'), 'own');
+      await expect(
+        runExport(
+          testRoot,
+          createDistDir(testRoot),
+          mergeCourseConfig({ title: 'Test Course', version }),
+          STANDARDS.scorm12,
+          true,
+        ),
+      ).rejects.toThrow(`"version" ("${version}") must not contain a slash`);
+
+      expect(readdirSync(testRoot).sort()).toEqual([
+        'dist',
+        'exports',
+        'own.zip',
+      ]);
+      expect(readdirSync(resolve(testRoot, 'exports'))).toEqual([
+        'test-course-0.9.0.zip',
+      ]);
+    },
+  );
+
   it('keeps the new zip when only the case of the version changed', async () => {
     seedExport('test-course-1.0.0-RC.zip');
     await runExport(
