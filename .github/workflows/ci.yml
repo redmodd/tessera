@@ -9,16 +9,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Every job but CI skips on the release PR: it only bumps versions over a main
-# commit, and CI checks that commit's push run instead. The head label, unlike
-# the branch name, can't come from a fork.
 jobs:
   static:
     name: Lint, types & format
-    if: &not-release-pr github.event.pull_request.head.label != 'redmodd:changeset-release/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -33,7 +29,6 @@ jobs:
 
   test:
     name: Build & test (${{ matrix.os }}, Node ${{ matrix.node }})
-    if: *not-release-pr
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
@@ -63,7 +58,6 @@ jobs:
 
   playwright-version:
     name: Playwright version
-    if: *not-release-pr
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -114,7 +108,6 @@ jobs:
 
   templates-e2e:
     name: Scaffold & build templates
-    if: *not-release-pr
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -143,18 +136,15 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
 
-  # Required check: skipped matrix jobs never report their expanded names.
+  # The only required check, so matrix changes don't need a ruleset change.
   ci:
     name: CI
     if: always()
     needs: [static, test, playwright-version, e2e, templates-e2e, changeset]
     runs-on: ubuntu-latest
-    # On the release PR this waits for main's whole run, queueing included.
-    timeout-minutes: 60
+    timeout-minutes: 5
     permissions:
       actions: read
-      checks: read
-      contents: read
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
@@ -167,15 +157,3 @@ jobs:
           bad=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" \
             --jq '.jobs[] | select(.status == "completed" and .conclusion != "success" and .conclusion != "skipped") | "::error::\(.name): \(.conclusion)"')
           [[ -z "$bad" ]] || { echo "$bad"; exit 1; }
-
-      - name: Main's CI passed on the release PR's base
-        if: github.event.pull_request.head.label == 'redmodd:changeset-release/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          base=$(gh api "repos/$GH_REPO/commits/$HEAD_SHA" --jq '.parents[0].sha')
-          run=$(gh run list -w ci.yml -e push -c "$base" -L 1 --json databaseId -q '.[0].databaseId')
-          [[ -n "$run" ]] || { echo "::error::no CI push run for $base: the release PR must sit directly on a main commit"; exit 1; }
-          gh run watch "$run" -i 30 --compact --exit-status
