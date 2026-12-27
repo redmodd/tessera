@@ -3,7 +3,7 @@
 'create-tessera': minor
 ---
 
-**Behavior change:** `tessera export` writes the SCORM, cmi5 or xAPI zip to an `exports/` folder in the course instead of the course folder itself. Each export replaces any earlier zip in `exports/`, even one from an earlier title, and never deletes a zip anywhere else. `tessera duplicate` leaves out `exports/` and copies your own zips. A web export still writes to `dist/`.
+**Behavior change:** `tessera export` writes the SCORM, cmi5 or xAPI zip to an `exports/` folder in the course instead of the course folder itself. Each export replaces any earlier zip in `exports/`, even one from an earlier title, and never deletes a zip anywhere else. If `exports/` is a symlink, no other zips are deleted. `tessera duplicate` leaves out `exports/` and copies your own zips. A web export still writes to `dist/`.
 
 In an existing workspace:
 

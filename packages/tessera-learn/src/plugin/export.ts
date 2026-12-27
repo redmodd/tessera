@@ -1,6 +1,7 @@
 import {
   createReadStream,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   realpathSync,
@@ -312,6 +313,8 @@ export const EXPORTS_DIR = 'exports';
 
 function removeOtherZips(zipPath: string): void {
   const dir = dirname(zipPath);
+  // A linked folder can hold other courses' zips.
+  if (lstatSync(dir).isSymbolicLink()) return;
   // Replacing a file on a case-insensitive disk keeps the old file's name.
   const keep = basename(realpathSync.native(zipPath));
   for (const f of readdirSync(dir)) {

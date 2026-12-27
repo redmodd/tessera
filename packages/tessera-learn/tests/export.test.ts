@@ -650,6 +650,24 @@ describe('runExport', () => {
     expect(readdirSync(testRoot).sort()).toEqual(['dist', 'exports', ...own]);
   });
 
+  it('deletes no zips when exports/ links to another folder', async () => {
+    const shared = tempDir();
+    writeFileSync(resolve(shared, 'other-course-1.0.0.zip'), 'other');
+    symlinkSync(shared, resolve(testRoot, 'exports'), 'junction');
+    await runExport(
+      testRoot,
+      createDistDir(testRoot),
+      mergeCourseConfig({ title: 'Test Course', version: '1.0.0' }),
+      STANDARDS.scorm12,
+      true,
+    );
+
+    expect(readdirSync(shared).sort()).toEqual([
+      'other-course-1.0.0.zip',
+      'test-course-1.0.0.zip',
+    ]);
+  });
+
   it.each(['2026/12/28', '1/../../x'])(
     'refuses version "%s", which would put the zip outside exports/',
     async (version) => {

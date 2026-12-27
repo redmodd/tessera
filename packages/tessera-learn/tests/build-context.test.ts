@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
   BuildContext,
@@ -22,10 +22,25 @@ describe('BuildContext.configure', () => {
     );
   });
 
-  it('rejects a build outDir that is the exports folder', () => {
-    expect(() => configureWith('exports')).toThrow(
-      /must not be the course's exports folder/,
-    );
+  it.each(['exports', 'Exports'])(
+    'rejects a build outDir of "%s", the exports folder',
+    (outDir) => {
+      expect(() => configureWith(outDir)).toThrow(
+        /must not be the course's exports folder/,
+      );
+    },
+  );
+
+  it.each([
+    ['outDir links to exports/', 'exports', 'build'],
+    ['exports/ links to outDir', 'build', 'exports'],
+  ])('rejects a build when %s', (_, target, link) => {
+    const course = tempDir();
+    mkdirSync(join(course, target));
+    symlinkSync(join(course, target), join(course, link), 'junction');
+    expect(() =>
+      new BuildContext().configure(resolvedConfig(course, 'build', 'build')),
+    ).toThrow(/must not be the course's exports folder/);
   });
 
   it('accepts an outDir inside or beside the project', () => {

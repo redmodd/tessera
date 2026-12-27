@@ -1,5 +1,5 @@
 import type { ResolvedConfig } from 'vite';
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import {
   readCourseConfig,
@@ -30,6 +30,17 @@ export interface ContextPluginApi {
 export function isInside(parent: string, child: string): boolean {
   const rel = relative(parent, child);
   return rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
+
+function isExportsDir(dir: string, projectRoot: string): boolean {
+  // On a case-insensitive disk, `Exports` is the same folder.
+  if (relative(projectRoot, dir).toLowerCase() === EXPORTS_DIR) return true;
+  const exportsDir = resolve(projectRoot, EXPORTS_DIR);
+  return (
+    existsSync(dir) &&
+    existsSync(exportsDir) &&
+    realpathSync.native(dir) === realpathSync.native(exportsDir)
+  );
 }
 
 // Svelte's onwarn filename is relative to process.cwd() (Svelte's default
@@ -76,7 +87,7 @@ export class BuildContext {
       );
     }
     // The zip would be written into the folder it packages.
-    if (this.isBuild && this.outDir === resolve(this.root, EXPORTS_DIR)) {
+    if (this.isBuild && isExportsDir(this.outDir, this.root)) {
       throw new Error(
         `build.outDir (${this.outDir}) must not be the course's ${EXPORTS_DIR} folder, which holds the exported zip.`,
       );
