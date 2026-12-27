@@ -92,8 +92,10 @@ describe('runDuplicate', () => {
       ['assets', 'widget', '.vite', 'manifest.json'],
       ['assets', 'widget', 'a11y-report.json'],
       ['assets', 'widget', '.tessera-notes'],
+      ['assets', 'handout.zip'],
     ];
     const pruned = [
+      ['src-1.0.0.zip'],
       ['.tessera-cache', 'x.txt'],
       ['.vite', 'x.txt'],
       ['assets', 'widget', 'node_modules', 'dep', 'index.js'],

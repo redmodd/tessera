@@ -50,6 +50,7 @@ function skip(relPath: string): boolean {
   return (
     basename(relPath) === 'node_modules' ||
     SKIP_IN_ROOT.has(relPath) ||
+    (dirname(relPath) === '.' && relPath.endsWith('.zip')) ||
     relPath.startsWith('.tessera')
   );
 }
