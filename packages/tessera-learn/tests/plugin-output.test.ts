@@ -13,7 +13,7 @@ import {
   readFileSync,
   rmSync,
   existsSync,
-  readdirSync,
+  globSync,
   symlinkSync,
 } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -293,8 +293,7 @@ describe('export packaging gate', () => {
   }
 
   function zipFiles(): string[] {
-    const dir = resolve(projectRoot, 'exports');
-    return existsSync(dir) ? readdirSync(dir) : [];
+    return globSync('exports/*.zip', { cwd: projectRoot });
   }
 
   it('skips packaging and the asset copy when the build failed', async () => {
