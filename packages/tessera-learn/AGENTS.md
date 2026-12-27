@@ -85,7 +85,7 @@ cd courses/<name> && npx tessera dev    # inside a course: npx, not pnpm, and om
 - Course names: lowercase letters, digits, `-`, `_` and `.`, starting with a letter or digit.
 - `new` / `dev` / `export` / `validate` / `a11y` / `check` are **reserved script names** aliasing the `tessera` subcommands. Don't repurpose them. `duplicate` has no script: run it as `pnpm tessera duplicate`.
 - `dev` hot-reloads pages, layouts, components and `course.config.js`. It stores progress in `localStorage` whatever `export.standard` is, so clear site data to restart as a new learner.
-- After `duplicate`, update the copy's `title` in `course.config.js` (and the heading in its `layout.svelte`, if it kept the scaffolded one).
+- After `duplicate`, update the copy's `title` and any `xapi` `activityId` in `course.config.js` (and the heading in its `layout.svelte`, if it kept the scaffolded one).
 
 ### What `new` scaffolds
 
@@ -671,7 +671,7 @@ export default {
 | `completion.mode: "quiz"`       | Completes when the graded average >= `scoring.passingScore`. Needs a required graded page                                                                                                                                                                                                                                                                                             |
 | `completion.mode: "manual"`     | Completes when an author trigger fires. See [Manual completion](docs/scoring.md#manual-completion)                                                                                                                                                                                                                                                                                    |
 | `success.from`                  | What judges pass/fail, independent of completion. See [Success criterion](docs/scoring.md#success-criterion)                                                                                                                                                                                                                                                                          |
-| `a11y.level: "error"`           | Promotes captions/transcript, empty question labels, heading order, contrast and, at build time, Svelte a11y warnings to errors. Missing `alt` and missing media `title` are errors at either level                                                                                                                                                                                   |
+| `a11y.level: "error"`           | Promotes captions/transcript, empty question labels, heading order and, at build time, Svelte a11y warnings to errors. Missing `alt` and missing media `title` are errors at either level                                                                                                                                                                                             |
 | `a11y.ignore`                   | Flat list matched literally against every diagnostic rule ID across all tiers (`tessera/…`, `a11y_…`, bare axe IDs). Suppresses a matching diagnostic at any severity, the missing `alt` / `title` errors included                                                                                                                                                                    |
 
 ### Minimum config

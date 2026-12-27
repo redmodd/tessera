@@ -1,5 +1,5 @@
 import type { HotUpdateOptions, Plugin, Rollup } from 'vite';
-import { relative } from 'node:path';
+import { relativePath } from './relative-path.js';
 
 export function virtualModule(
   name: string,
@@ -27,7 +27,7 @@ export function virtualModule(
     if (!shouldReload(type, file)) return;
     const { moduleGraph, hot, logger, config } = this.environment;
     logger.info(
-      `[${name}] Reloading (${type}: ${relative(config.root, file)})`,
+      `[${name}] Reloading (${type}: ${relativePath(config.root, file)})`,
       { timestamp: true },
     );
     const mod = moduleGraph.getModuleById(resolvedId);

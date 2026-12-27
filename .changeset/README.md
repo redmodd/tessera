@@ -8,10 +8,4 @@ This directory contains [changesets](https://github.com/changesets/changesets): 
 pnpm changeset
 ```
 
-Pick the affected package(s), choose `patch` / `minor` / `major`, and write a few short sentences aimed at end users. Lead with what they will notice, not how the code changed. Commit the generated `.md` file alongside your code change.
-
-Any PR that changes a file under `packages/tessera-learn/` or `packages/create-tessera/` needs a changeset, including refactors, tests and in-package docs. CI gates on it, and an empty changeset does not pass. When there is no user-facing change, add a `patch` that says so. Only PRs confined to root-level files can skip it. See [CONTRIBUTING.md](../CONTRIBUTING.md#releases).
-
-## How releases happen
-
-Once changesets land on `main`, the Release workflow opens (or updates) a `chore: release` PR that bumps versions and updates `CHANGELOG.md`. Merging that PR publishes the new versions to npm.
+Commit the generated `.md` file alongside your code change. [CONTRIBUTING.md](../CONTRIBUTING.md#releases) says when a PR needs a changeset, how to write one, and which entries need a label such as `**Breaking:**`.

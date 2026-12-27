@@ -84,6 +84,33 @@ describe('create-tessera workspace scaffold', () => {
     expect(existsSync(resolve(ws, 'pages'))).toBe(false);
   });
 
+  it('ignores build output without hiding course files', () => {
+    runCLI(['my-courses']);
+    const ws = resolve(testDir, 'my-courses');
+    const git = (args: string[], input?: string) =>
+      spawnSync('git', args, { cwd: ws, encoding: 'utf-8', input });
+    expect(git(['init', '-q']).status).toBe(0);
+
+    const ignored = [
+      `${SEED}/dist/index.html`,
+      `${SEED}/a11y-report.json`,
+      `${SEED}/starter-course-1.0.0.zip`,
+      'node_modules/vite/package.json',
+      '.env',
+    ];
+    const kept = [
+      `${SEED}/course.config.js`,
+      `${SEED}/assets/handout.zip`,
+      `${SEED}/assets/dist/diagram.png`,
+      'shared/files/template.zip',
+    ];
+    const { stdout } = git(
+      ['check-ignore', '--no-index', '--stdin'],
+      [...ignored, ...kept].join('\n'),
+    );
+    expect(stdout.trim().split(/\r?\n/)).toEqual(ignored);
+  });
+
   it('lands the first course under courses/starter-course', () => {
     runCLI(['my-courses']);
     const ws = resolve(testDir, 'my-courses');
@@ -130,6 +157,18 @@ describe('create-tessera workspace scaffold', () => {
 
     const { output, exitCode } = runCLI(['ws'], join(cli, 'dist', 'index.js'));
     expect(exitCode, output).toBe(0);
+  });
+
+  it('prints a short error and removes the workspace when it fails part way', () => {
+    const cli = join(testDir, 'cli');
+    for (const path of ['dist/index.js', 'templates', 'package.json']) {
+      cpSync(join(PKG_ROOT, path), join(cli, path), { recursive: true });
+    }
+
+    const { stderr, exitCode } = runCLI(['ws'], join(cli, 'dist', 'index.js'));
+    expect(exitCode).toBe(1);
+    expect(stderr).toMatch(/^Error: ENOENT.*\n$/);
+    expect(existsSync(join(testDir, 'ws'))).toBe(false);
   });
 
   it('scaffolds AGENTS.md as a root pointer, not a copy of the guide', () => {

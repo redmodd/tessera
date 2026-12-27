@@ -4,34 +4,23 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Every job but CI skips on the release PR: it only bumps versions over a main
-# commit, and CI checks that commit's push run instead. The head label, unlike
-# the branch name, can't come from a fork.
 jobs:
   static:
     name: Lint, types & format
-    if: &not-release-pr github.event.pull_request.head.label != 'redmodd:changeset-release/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       # tsc -p tests type-checks e2e specs that import tessera-learn's dist/.
       - run: pnpm build
@@ -39,33 +28,29 @@ jobs:
       - run: pnpm check
 
   test:
-    name: Build & test (Node ${{ matrix.node }})
-    if: *not-release-pr
-    runs-on: ubuntu-latest
+    name: Build & test (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
         node: [24, 26]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup
         with:
           node-version: ${{ matrix.node }}
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
 
       - run: pnpm build
 
       - run: pnpm test:coverage
 
       - if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: coverage-${{ matrix.node }}
+          name: coverage-${{ matrix.os }}-${{ matrix.node }}
           path: |
             packages/*/coverage/
           retention-days: 7
@@ -73,12 +58,12 @@ jobs:
 
   playwright-version:
     name: Playwright version
-    if: *not-release-pr
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       version: ${{ steps.lockfile.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: pnpm-lock.yaml
           sparse-checkout-cone-mode: false
@@ -106,23 +91,16 @@ jobs:
     env:
       E2E_BROWSER: ${{ matrix.browser }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - run: pnpm build
 
       - run: pnpm test:e2e
 
       - if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-test-results-${{ matrix.browser }}
           path: test-results/
@@ -130,20 +108,12 @@ jobs:
 
   templates-e2e:
     name: Scaffold & build templates
-    if: *not-release-pr
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - run: pnpm --filter create-tessera test:templates
 
@@ -154,44 +124,36 @@ jobs:
       github.event.pull_request.head.label != 'redmodd:changeset-release/main' &&
       github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - uses: pnpm/action-setup@v6
+      - uses: ./.github/actions/setup
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
+      - run: pnpm changeset status --since="origin/$BASE_REF"
+        env:
+          BASE_REF: ${{ github.base_ref }}
 
-      - run: pnpm install --frozen-lockfile
-
-      - run: pnpm changeset status --since=origin/main
-
-  # Required check: skipped matrix jobs never report their expanded names.
+  # The only required check, so matrix changes don't need a ruleset change.
   ci:
     name: CI
     if: always()
     needs: [static, test, playwright-version, e2e, templates-e2e, changeset]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       actions: read
-      checks: read
-      contents: read
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
 
-      - name: Main's CI passed on the release PR's base
-        if: github.event.pull_request.head.label == 'redmodd:changeset-release/main'
+      # needs.*.result misses a matrix job cancelled because no runner picked it up.
+      - name: Every job passed or was skipped
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          base=$(gh api "repos/$GH_REPO/commits/$HEAD_SHA" --jq '.parents[0].sha')
-          run=$(gh run list -w ci.yml -e push -c "$base" -L 1 --json databaseId -q '.[0].databaseId')
-          [[ -n "$run" ]] || { echo "::error::no CI push run for $base: the release PR must sit directly on a main commit"; exit 1; }
-          gh run watch "$run" -i 30 --compact --exit-status
+          bad=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" \
+            --jq '.jobs[] | select(.status == "completed" and .conclusion != "success" and .conclusion != "skipped") | "::error::\(.name): \(.conclusion)"')
+          [[ -z "$bad" ]] || { echo "$bad"; exit 1; }

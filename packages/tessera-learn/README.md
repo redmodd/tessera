@@ -6,6 +6,8 @@ LMS tracking runtime for interactive learning content. One adapter layer (SCORM 
 
 This package is the runtime. You typically don't depend on it directly, because `create-tessera` scaffolds a workspace that pins it for you.
 
+**Tessera is pre-1.0:** it's ready to use for real courses, but backward compatibility isn't guaranteed until 1.0. Read the [changelog](https://github.com/redmodd/tessera/blob/main/packages/tessera-learn/CHANGELOG.md) before you update.
+
 ## Install
 
 Use the scaffolder:
@@ -26,7 +28,7 @@ Ask your assistant to update the framework. It follows [`docs/updating.md`](http
 - **Vite plugin** (`tessera-learn/plugin`): `tesseraPlugin()` wires page/layout discovery, the LMS adapter, and the export pipeline. The `tessera` CLI (`new`/`duplicate`/`dev`/`export`/`validate`/`a11y`/`check`) runs Vite with this plugin and the `$shared` alias for you, so scaffolded workspaces need no `vite.config.js`.
 - **Built-in components** (`tessera-learn`): `Callout`, `Image`, `Audio`, `Video`, `Accordion` / `AccordionItem`, `Carousel` / `CarouselSlide`, `RevealModal`, `Quiz`, `MultipleChoice`, `FillInTheBlank`, `Matching`, `Sorting`, `QuestionReview`, `DefaultLayout`.
 - **LMS adapters**: SCORM 1.2, SCORM 2004 4th Edition, cmi5, xAPI 1.0.3 ("Tin Can"), static web. Selected via `course.config.js` `export.standard`, or overridden per build with `tessera export --standard <value>`.
-- **Accessibility checks**: static rules (alt text, media titles/captions, heading order, contrast, `<html lang>`) run inside validation and the build with zero extra dependencies. An opt-in runtime audit (`tessera a11y`, with `playwright` + `@axe-core/playwright` as optional peers) renders every page and gates on axe-core violations; its first run installs the Chromium browser if it's missing.
+- **Accessibility checks**: static rules (alt text, media titles/captions, heading order, `<html lang>`) run inside validation and the build with zero extra dependencies. An opt-in runtime audit (`tessera a11y`, with `playwright` + `@axe-core/playwright` as optional peers) renders every page and gates on axe-core violations; its first run installs the Chromium browser if it's missing.
 
 ## Documentation
 

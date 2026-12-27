@@ -1,6 +1,6 @@
 {
   "name": "tessera-learn",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "description": "LMS tracking runtime for interactive learning content. One adapter layer (SCORM 1.2, SCORM 2004 4th Edition, cmi5, xAPI 1.0.3, static web), your choice of components.",
   "keywords": [
     "svelte",
@@ -92,7 +92,7 @@
     "acorn": "^8.19.2",
     "fflate": "^0.8.4",
     "json5": "^2.0.0",
-    "vite": "^8.4.2"
+    "vite": "^8.4.4"
   },
   "peerDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -109,8 +109,8 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "playwright": "^1.66.0",
-    "svelte": "^5.60.2",
-    "svelte-check": "^4.8.0"
+    "playwright": "^1.66.1",
+    "svelte": "^5.61.1",
+    "svelte-check": "^4.8.1"
   }
 }

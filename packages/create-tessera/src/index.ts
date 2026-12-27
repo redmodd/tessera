@@ -1,9 +1,8 @@
-import { existsSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { resolve, join } from 'node:path';
 import { parseCliArgs, wantsHelp } from 'tessera-learn/cli-args';
 import { validateProjectName, toTitleCase } from 'tessera-learn/project-name';
-import { copyTemplate } from 'tessera-learn/template-copy';
+import { copyTemplate, createDir } from 'tessera-learn/template-copy';
 // Releases in lockstep with tessera-learn, so this is also the version to pin.
 import { version } from '../package.json';
 // Outside this package, so they exist only in the repo: the build inlines them.
@@ -87,21 +86,21 @@ function main() {
   const nameError = validateProjectName(name);
   if (nameError) fail(nameError);
 
-  const projectDir = resolve(name);
-
-  if (existsSync(projectDir)) {
-    process.stderr.write(`Error: directory "${name}" already exists\n`);
-    process.exit(1);
-  }
-
-  scaffold(projectDir, {
+  const tokens = {
     PROJECT_NAME: name,
     PROJECT_TITLE: toTitleCase(SEED_COURSE),
     COURSE_ID: `urn:uuid:${randomUUID()}`,
     TESSERA_VERSION: version,
     SVELTE_VERSION: peerDependencies.svelte,
     PACKAGE_MANAGER: packageManager,
-  });
+  };
+  const created = createDir(
+    resolve(name),
+    'Error: ',
+    `directory "${name}" already exists`,
+    (dir) => scaffold(dir, tokens),
+  );
+  if (!created) process.exit(1);
 
   process.stdout.write(
     `\nCreated workspace ${name}.\n\n` +

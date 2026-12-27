@@ -1,5 +1,46 @@
 # tessera-learn
 
+## 0.16.1
+
+### Patch Changes
+
+- 2c82720: Fix `tessera export` writing no LMS package when the `TESSERA_A11Y_AUDIT` environment variable was set.
+- 72f4b33: A course now runs and builds when its path, or the name of a file in `styles/`, contains an apostrophe.
+- 783a78a: A page saved as UTF-8 with a byte order mark no longer fails validation with a `pageConfig` error.
+- 4b9e63b: Commands without a course name also work from a folder inside a course, such as `courses/my-course/pages`. The workspace root and `courses/` still ask for a name.
+  
+  Thanks @karabarez!
+- 8b2c96d: - `playwright` 1.66.0 → 1.66.1
+  - `svelte-check` 4.8.0 → 4.8.1
+  - `svelte` 5.60.2 → 5.61.1
+- aaaf7df: - `vite` 8.4.2 → 8.4.4
+- 726eb3d: Internal: a dev server test no longer fails at random. No change for course authors.
+- 907b633: Internal documentation updates. No change for course authors.
+- f135642: - `tessera duplicate` now gives the copy its own `id` wherever the `id` sits in the object `course.config.js` exports, including in a one-line config or under a double-quoted key. Before, the copy could keep the source course's `id` and share its saved progress. If the config exports a variable or a function call, the `id` is left alone and the command warns you to set it.
+  - `tessera duplicate` no longer changes the source course through a symlink. Symlinks are copied as they are, so links to `shared/` still work. A symlink that would break in the copy, or lead to the wrong file or the source course, stops the command with an error.
+  - `tessera duplicate` reminds you to change any `xapi` `activityId` in the copy.
+  - If `tessera new` or `tessera duplicate` fails part way, it prints a short error and removes the new folder, or names the folder if it can't be removed.
+  - The "Available courses" list includes courses whose folder is a symlink.
+- 64c580a: `tessera duplicate` now copies files and folders named `dist`, `.vite`, `a11y-report.json` or `.tessera*` when they are inside a subfolder of the course, such as a prebuilt widget in `assets/widget/dist/`. Only the build output directly in the course folder is left out.
+  
+  Thanks @karabarez for their first contribution!
+- b0760d3: Importing `tessera-learn` in a TypeScript project that doesn't load `vite/client` no longer reports `Property 'env' does not exist on type 'ImportMeta'`.
+  
+  The main entry now loads `vite/client`. If your project has its own declarations for `import.meta.env` or for asset imports such as `*.svg`, remove any that conflict. If it also loads `vite/client` with `skipLibCheck` off, use the same Vite version as `tessera-learn`.
+- a491474: The error shown when an LMS export is opened outside an LMS, and the hints the `tessera` CLI prints, suggest commands that work from the workspace root.
+- fe15141: A custom quiz question that clears its answer with `setAnswer(undefined)` now counts as unanswered, and clearing a locked question does nothing. `revealFeedback()` does nothing until the question's answer is complete.
+- bc999d7: `useQuiz()` methods can now be destructured or passed as callbacks.
+- 2f22bd4: Internal cleanup. `tessera-learn/plugin` no longer exports the unused types `AuditOptions` and `ImpactLevel`.
+- 67bfa91: `tessera dev` finds the third-party packages a course uses when it starts, so the page no longer reloads by itself when one first loads. Each course keeps its own Vite cache in its `node_modules/.vite`, so starting one course's dev server can't remove the packages another is using.
+- 9d6689b: A SCORM course shows the "This course couldn't start" screen when the LMS refuses `Initialize`, instead of running without recording anything. If the session is already open, the course starts and loads its saved state.
+- 32b23f6: Internal cleanup of the SCORM adapters. No change to what they send to the LMS.
+- 4432596: A syntax error in `course.config.js`, `_meta.js`, `course.runtime.js` or a page now reports what is wrong with its line and column, such as `could not parse, Unexpected token (3:2)`.
+- ea4a31f: Internal test cleanup.
+- 594a522: The "Available courses" list only shows names the commands accept. A course folder with a name they reject, such as `courses/Intro`, is listed separately with the reason.
+  
+  Thanks @karabarez!
+- c785947: On Windows, relative paths in Tessera's messages now use `/`, as on macOS and Linux.
+
 ## 0.16.0
 
 ### Minor Changes

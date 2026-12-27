@@ -245,10 +245,10 @@ function userStylesheets(projectRoot: string): string[] {
 }
 
 function generateEntryScript(appPath: string, stylesheets: string[]): string {
-  return `${stylesheets.map((path) => `import '${path}';`).join('\n')}
+  return `${stylesheets.map((path) => `import ${JSON.stringify(path)};`).join('\n')}
 
 import { mount } from 'svelte';
-import App from '${appPath}';
+import App from ${JSON.stringify(appPath)};
 
 mount(App, {
   target: document.getElementById('tessera-root'),
@@ -638,7 +638,7 @@ function generateLmsAdapterModule({
   const message =
     `Tessera: this course is configured for ${name} but ${missingDetail} ` +
     `The course must be launched from an LMS that provides the ${name} runtime. ` +
-    `If you are testing locally, run \`npm run dev\` instead, or set export.standard to "web".`;
+    `If you are testing locally, run \`pnpm dev <course>\` instead, or set export.standard to "web".`;
   return `
 import { Adapter } from 'tessera-learn/runtime/adapters/${id}.js';
 export function createAdapter(config) {

@@ -50,7 +50,7 @@ export function createOverridePlugin(
   }: OverridePluginOptions,
 ): Plugin {
   const fallback = builtinFile
-    ? `export { default } from '${normalizePath(resolve(PACKAGE_ROOT, builtinFile))}';`
+    ? `export { default } from ${JSON.stringify(normalizePath(resolve(PACKAGE_ROOT, builtinFile)))};`
     : 'export default null;';
 
   return virtualModule(
@@ -59,10 +59,10 @@ export function createOverridePlugin(
     () => {
       const filePath = resolve(ctx.root, projectFile);
       if (!existsSync(filePath)) return fallback;
-      const path = normalizePath(filePath);
+      const path = JSON.stringify(normalizePath(filePath));
       return namespace
-        ? `import * as mod from '${path}';\nexport default mod;`
-        : `export { default } from '${path}';`;
+        ? `import * as mod from ${path};\nexport default mod;`
+        : `export { default } from ${path};`;
     },
     // Only create/delete swaps override vs fallback; Svelte HMR does updates.
     (type, file) =>

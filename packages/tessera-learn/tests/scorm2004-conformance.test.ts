@@ -743,7 +743,7 @@ describe('SCORM2004Adapter against scorm-again', () => {
       );
     });
 
-    describe('matching + numeric range (scorm-again 3.0.5 fix)', () => {
+    describe('matching and numeric range interactions', () => {
       it.each([
         [
           'matching',

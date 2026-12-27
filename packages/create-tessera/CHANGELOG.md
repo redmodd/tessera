@@ -1,5 +1,22 @@
 # create-tessera
 
+## 0.16.1
+
+### Patch Changes
+
+- f135642: If `npm create tessera` fails part way, it prints a short error and removes the new folder, or names the folder if it can't be removed.
+- 36a8a48: The scaffolded `.gitignore` only ignores what Tessera builds, so a zip or a `dist` folder among your own course files is no longer left out of git.
+  
+  An existing workspace keeps its `.gitignore`. To update it, replace the lines `dist`, `a11y-report.json` and `*.zip` with:
+  
+  ```
+  /courses/*/dist
+  /courses/*/a11y-report.json
+  /courses/*/*.zip
+  ```
+  
+  Thanks @karabarez!
+
 ## 0.16.0
 
 ### Patch Changes

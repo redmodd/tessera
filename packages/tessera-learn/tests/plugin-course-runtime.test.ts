@@ -29,7 +29,9 @@ describe('tessera:course-runtime virtual module', () => {
     const file = resolve(projectRoot, 'course.runtime.js');
     writeFileSync(file, 'export const canAccess = () => true;');
     const code = load();
-    expect(code).toContain(`import * as mod from '${normalizePath(file)}'`);
+    expect(code).toContain(
+      `import * as mod from ${JSON.stringify(normalizePath(file))}`,
+    );
     expect(code).toContain('export default mod;');
   });
 });

@@ -460,10 +460,10 @@ export class QuizEngine implements UseQuizHandle {
     return mode === 'immediate' && this.#feedbackShown.has(index);
   }
 
-  revealFeedback(q: Question): void {
+  revealFeedback = (q: Question): void => {
     // An effect that reveals feedback mustn't rerun, and lock the question, on a retry.
     untrack(() => this.#revealFeedback(q));
-  }
+  };
 
   #revealFeedback(q: Question): void {
     const index = (q as unknown as Record<symbol, unknown>)[this.#indexKey];
@@ -473,10 +473,10 @@ export class QuizEngine implements UseQuizHandle {
     this.#touch(index);
   }
 
-  submit(): void {
+  submit = (): void => {
     // An effect whose submit is refused mustn't rerun, and submit, on the last answer.
     untrack(() => this.#submit());
-  }
+  };
 
   #submit(): void {
     this.#submitCalled = true;
@@ -542,7 +542,7 @@ export class QuizEngine implements UseQuizHandle {
     this.#deps.notify?.('tessera-quiz-complete', { score, scored });
   }
 
-  startReview(): void {
+  startReview = (): void => {
     if (!this.#submitted) return;
     if (this.restored) {
       console.warn(
@@ -553,16 +553,16 @@ export class QuizEngine implements UseQuizHandle {
       return;
     }
     this.#reviewing = true;
-  }
+  };
 
-  exitReview(): void {
+  exitReview = (): void => {
     this.#reviewing = false;
-  }
+  };
 
-  retry(): void {
+  retry = (): void => {
     // An effect that retries the quiz mustn't rerun, and retry again, on submit.
     untrack(() => this.#retry());
-  }
+  };
 
   #retry(): void {
     if (!this.canRetry) return;

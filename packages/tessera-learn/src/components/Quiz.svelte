@@ -44,7 +44,7 @@
       return isLastQuestion
         ? {
             label: 'Done',
-            onclick: () => changePhase(() => handle.exitReview()),
+            onclick: () => changePhase(handle.exitReview),
           }
         : { label: 'Next', onclick: () => goTo(index + 1) };
     }
@@ -52,7 +52,7 @@
     if (isLastQuestion) {
       return {
         label: isImmediateMode && answered ? 'See Results' : 'Submit',
-        onclick: () => changePhase(() => handle.submit()),
+        onclick: () => changePhase(handle.submit),
         disabled: !handle.canSubmit,
       };
     }
@@ -175,7 +175,7 @@
           <button
             type="button"
             class="tessera-quiz-btn tessera-btn-secondary"
-            onclick={() => changePhase(() => handle.startReview())}
+            onclick={() => changePhase(handle.startReview)}
           >
             Review Answers
           </button>
@@ -184,7 +184,7 @@
           <button
             type="button"
             class="tessera-quiz-btn tessera-btn-primary"
-            onclick={() => changePhase(() => handle.retry())}
+            onclick={() => changePhase(handle.retry)}
           >
             Retry Quiz
           </button>

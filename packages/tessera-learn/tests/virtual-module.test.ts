@@ -124,14 +124,14 @@ describe('override plugin dev reload', () => {
 });
 
 describe('entry plugin', () => {
-  it('imports framework then sorted project stylesheets', () => {
+  it('imports framework then sorted project stylesheets, and the app', () => {
     mkdirSync(resolve(projectRoot, 'styles'));
     writeFileSync(resolve(projectRoot, 'styles', 'b.css'), '');
     writeFileSync(resolve(projectRoot, 'styles', 'a.css'), '');
     writeFileSync(resolve(projectRoot, 'styles', 'notes.txt'), '');
 
     const code = loadModule(tesseraSubPlugin('tessera:entry'));
-    const stylesheets = [...code.matchAll(/import '(.+)';/g)].map((m) =>
+    const stylesheets = [...code.matchAll(/import "(.+)";/g)].map((m) =>
       m[1].split('/').pop(),
     );
     expect(stylesheets).toEqual([
@@ -141,6 +141,7 @@ describe('entry plugin', () => {
       'a.css',
       'b.css',
     ]);
+    expect(code).toMatch(/import App from ".+\/App\.svelte";/);
   });
 
   it('reloads when a stylesheet is added to or removed from styles/', () => {
