@@ -75,8 +75,6 @@ export class QuizEngine implements UseQuizHandle {
   #internalQuestions = $state<InternalQuestion[]>([]);
   #questionHandles = $state.raw<UseQuestionHandle[]>([]);
   #answers = new SvelteMap<number, unknown>();
-  // Kept out of #internalQuestions, whose deep state would proxy them.
-  #initials: unknown[] = [];
   #reportedAnswers = new Map<number, string>();
   #submitted = $state(false);
   #reviewing = $state(false);
@@ -389,9 +387,8 @@ export class QuizEngine implements UseQuizHandle {
       );
       this.#rewrittenIds.add(id);
     }
-    const { initial, ...question } = api;
     const internal: InternalQuestion = {
-      ...question,
+      ...api,
       id,
       weight: normalizeWeight(api.weight),
       render: undefined,
@@ -403,7 +400,6 @@ export class QuizEngine implements UseQuizHandle {
     }
     this.#internalQuestions.push(internal);
     const index = this.#internalQuestions.length - 1;
-    this.#initials[index] = initial;
     this.#indexById.set(id, index);
     const inAttempt = this.#inAttempt(index);
     // A saved draw is checked against the questions even when it holds them all.
@@ -413,7 +409,7 @@ export class QuizEngine implements UseQuizHandle {
     const restoring = this.#fromSave && inAttempt;
     const answer = restoring
       ? restoreResponse(internal, this.#deps.restore?.responses?.get(id))
-      : initial;
+      : api.initial?.();
     this.#answers.set(index, answer);
     if (restoring && !this.#answered(index)) {
       // `restored` is now true, and a review of it would judge nothing.
@@ -435,8 +431,9 @@ export class QuizEngine implements UseQuizHandle {
 
   #reset(index: number): void {
     if (this.#locked(index)) return;
-    this.#answers.set(index, this.#initials[index]);
-    this.#internalQuestions[index].reset?.();
+    const q = this.#internalQuestions[index];
+    this.#answers.set(index, q.initial?.());
+    q.reset?.();
   }
 
   #setAnswer(index: number, answer: unknown): void {
@@ -460,8 +457,9 @@ export class QuizEngine implements UseQuizHandle {
     return mode === 'immediate' && this.#feedbackShown.has(index);
   }
 
+  // Runs untracked, as do the other actions here: an `$effect` that calls one
+  // mustn't rerun when the learner answers, submits or retries.
   revealFeedback = (q: Question): void => {
-    // An effect that reveals feedback mustn't rerun, and lock the question, on a retry.
     untrack(() => this.#revealFeedback(q));
   };
 
@@ -474,7 +472,6 @@ export class QuizEngine implements UseQuizHandle {
   }
 
   submit = (): void => {
-    // An effect whose submit is refused mustn't rerun, and submit, on the last answer.
     untrack(() => this.#submit());
   };
 
@@ -560,7 +557,6 @@ export class QuizEngine implements UseQuizHandle {
   };
 
   retry = (): void => {
-    // An effect that retries the quiz mustn't rerun, and retry again, on submit.
     untrack(() => this.#retry());
   };
 
@@ -594,7 +590,9 @@ export class QuizEngine implements UseQuizHandle {
     if (redraw) this.#drawAttempt();
     else this.#persistDraw();
     // Last, so a `reset` option finds its question unlocked.
-    for (const i of this.#initials.keys()) if (!kept.has(i)) this.#reset(i);
+    for (const i of this.#internalQuestions.keys()) {
+      if (!kept.has(i)) this.#reset(i);
+    }
   }
 
   #commit(index: number): void {
@@ -659,11 +657,9 @@ export class QuizEngine implements UseQuizHandle {
         return engine.#inAttempt(i);
       },
       setAnswer(a: unknown) {
-        // An effect that sets an answer mustn't rerun when the question locks.
         untrack(() => engine.#setAnswer(i, a));
       },
       commit() {
-        // An effect that commits an answer mustn't rerun, and report, on the next one.
         untrack(() => {
           // A submitted answer is already reported, in this visit or an earlier one.
           if (engine.#submitted || !engine.#inAttempt(i)) return;

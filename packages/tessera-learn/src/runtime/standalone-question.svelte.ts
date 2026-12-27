@@ -66,13 +66,9 @@ export class StandaloneQuestion implements UseQuestionHandle {
     return this.#answer;
   }
 
-  get #answered(): boolean {
-    // `bind:value` gives null for an emptied number input.
-    return this.#answer != null;
-  }
-
   get answerComplete(): boolean {
-    return this.#answered && (this.#opts.complete?.() ?? true);
+    // `bind:value` gives null for an emptied number input.
+    return this.#answer != null && (this.#opts.complete?.() ?? true);
   }
 
   get feedbackVisible(): boolean {
@@ -110,14 +106,14 @@ export class StandaloneQuestion implements UseQuestionHandle {
     return this.#retryCount;
   }
 
+  // Runs untracked, as do the other actions here: an `$effect` that calls one
+  // mustn't rerun when the learner answers, submits or retries.
   setAnswer = (answer: unknown): void => {
-    // An effect that sets an answer mustn't rerun when the question locks.
     if (untrack(() => this.locked)) return;
     this.#answer = answer;
   };
 
   commit = (): void => {
-    // An effect that commits an answer mustn't rerun, and report, on the next one.
     untrack(() => {
       // A submitted answer is already reported, in this visit or an earlier one.
       if (this.#submitted || !this.answerComplete) return;
@@ -127,7 +123,6 @@ export class StandaloneQuestion implements UseQuestionHandle {
   };
 
   submit = (): void => {
-    // An effect whose submit is refused mustn't rerun, and submit, on the next answer.
     untrack(() => this.#submit());
   };
 
@@ -164,7 +159,6 @@ export class StandaloneQuestion implements UseQuestionHandle {
   }
 
   reset = (): void => {
-    // An effect that resets a question mustn't rerun, and retry it, on submit.
     untrack(() => {
       if (this.#submitted) this.retry();
       else this.#clear();

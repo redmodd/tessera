@@ -172,7 +172,7 @@ describe('QuizEngine', () => {
           : { type: 'numeric', response: q.answer as number, correct };
       const q: UseQuestionHandle = engine.registerQuestion({
         id,
-        initial,
+        initial: () => initial,
         checkAnswer: () => {
           const r = response();
           return r ? isCorrect(r) : false;
@@ -1646,7 +1646,7 @@ describe('QuizEngine quiz bank', () => {
       },
     );
 
-    const starting = (id: string) => ({ ...pooled(id), initial: true });
+    const starting = (id: string) => ({ ...pooled(id), initial: () => true });
 
     it('draws again when `draw` was raised, with initial answers', async () => {
       const { engine } = makeEngine(

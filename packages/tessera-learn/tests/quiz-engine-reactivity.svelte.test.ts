@@ -13,11 +13,12 @@ import {
 function makeEngine(
   quizConfig: QuizConfig,
   restore?: QuizEngineDeps['restore'],
+  report: QuizEngineDeps['report'] = () => {},
 ) {
   return new QuizEngine({
     quizConfig,
     passingScore: () => 70,
-    report: () => {},
+    report,
     onComplete: () => {},
     restore,
   });
@@ -206,7 +207,7 @@ describe('revealing feedback from an effect', () => {
       id: 'a',
       checkAnswer: () => false,
       interaction: wrong,
-      initial,
+      initial: () => initial,
     });
     return { engine, q };
   }
@@ -256,16 +257,12 @@ describe.each(['quiz', 'standalone'])('commit() on a %s question', (kind) => {
             { id: 'a', response, ...options },
             { report, markScore: () => {} },
           )
-        : new QuizEngine({
-            quizConfig: { graded: true },
-            passingScore: () => 70,
-            report,
-            onComplete: () => {},
-          }).registerQuestion({
+        : makeEngine({ graded: true }, undefined, report).registerQuestion({
             id: 'a',
             checkAnswer: () => isCorrect(response()),
             interaction: response,
             ...options,
+            initial: () => options.initial,
           });
     return { q, report };
   }
@@ -325,7 +322,7 @@ describe.each(['plain', 'shuffle', 'standalone'])('%s question', (kind) => {
       checkAnswer: () => false,
       interaction: wrong,
       reset,
-      initial,
+      initial: () => initial,
     });
     await Promise.resolve();
     return { q, shell: engine };

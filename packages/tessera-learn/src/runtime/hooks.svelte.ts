@@ -217,6 +217,7 @@ export function useQuestion<I extends Interaction = Interaction>(
         );
       }
     }
+    const { initial } = opts;
     return quizCtx.registerQuestion({
       id: opts.id,
       weight: opts.weight,
@@ -225,7 +226,7 @@ export function useQuestion<I extends Interaction = Interaction>(
         const response = opts.response();
         return response ? isCorrect(response) : false;
       },
-      initial: opts.initial,
+      initial: () => initial,
       reset: opts.reset,
       complete: opts.complete,
       interaction: () => opts.response(),
@@ -440,7 +441,8 @@ export interface UseQuizQuestionApi {
   weight?: number;
   /** `null` when the question has no `correct`: it is left out of the score. */
   checkAnswer: () => boolean | null;
-  initial?: unknown;
+  /** A function, so the engine's deep state doesn't proxy the answer. */
+  initial?: () => unknown;
   reset?: () => void;
   complete?: () => boolean;
   /** Returns the current Interaction payload for LMS reporting. */
