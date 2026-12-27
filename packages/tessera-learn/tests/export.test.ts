@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   chmodSync,
   mkdirSync,
@@ -12,7 +12,7 @@ import { resolve } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
 import { LMS_MANIFESTS, createZip, runExport } from '../src/plugin/export.js';
 import { mergeCourseConfig } from '../src/plugin/index.js';
-import { STANDARDS } from '../src/runtime/standards.js';
+import { STANDARDS, type StandardProfile } from '../src/runtime/standards.js';
 import { tempDir } from './helpers.js';
 
 let testRoot: string;
@@ -480,42 +480,43 @@ describe('createZip', () => {
 // ---- runExport Integration ----
 
 describe('runExport', () => {
-  it('web export does not create a zip', async () => {
-    await runExport(
+  const STAMP = '20261227T053012Z';
+
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: ['Date'],
+      now: new Date('2026-12-27T05:30:12.345Z'),
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const zipPath = (name: string) =>
+    resolve(testRoot, 'exports', `${name}-${STAMP}.zip`);
+
+  const exportCourse = (
+    config: Parameters<typeof mergeCourseConfig>[0] = {},
+    profile: StandardProfile = STANDARDS.scorm12,
+  ) =>
+    runExport(
       testRoot,
       createDistDir(testRoot),
-      mergeCourseConfig({
-        title: 'Test',
-        version: '1.0.0',
-      }),
-      STANDARDS.web,
+      mergeCourseConfig({ title: 'Test Course', version: '1.0.0', ...config }),
+      profile,
       true,
     );
-    // No zip should exist
-    const files = readdirSync(testRoot);
-    expect(files.filter((f) => f.endsWith('.zip'))).toHaveLength(0);
+
+  it('web export does not create a zip', async () => {
+    await exportCourse({}, STANDARDS.web);
+    expect(readdirSync(testRoot)).toEqual(['dist']);
   });
 
   it('scorm12 export creates imsmanifest.xml and zip', async () => {
-    await runExport(
-      testRoot,
-      createDistDir(testRoot),
-      mergeCourseConfig({
-        title: 'Test Course',
-        version: '2.0.0',
-      }),
-      STANDARDS.scorm12,
-      true,
-    );
+    await exportCourse({ version: '2.0.0' });
 
-    // Check manifest was written to dist
-    expect(existsSync(resolve(testRoot, 'dist', 'imsmanifest.xml'))).toBe(true);
-
-    // Check zip was created
-    const zipPath = resolve(testRoot, 'test-course-2.0.0.zip');
-    expect(existsSync(zipPath)).toBe(true);
-
-    // Manifest content is valid
+    expect(existsSync(zipPath('test-course-2.0.0-scorm12'))).toBe(true);
     const manifest = readFileSync(
       resolve(testRoot, 'dist', 'imsmanifest.xml'),
       'utf-8',
@@ -524,20 +525,9 @@ describe('runExport', () => {
   });
 
   it('scorm2004 export creates imsmanifest.xml and zip', async () => {
-    await runExport(
-      testRoot,
-      createDistDir(testRoot),
-      mergeCourseConfig({
-        title: 'Test Course',
-        version: '1.0.0',
-      }),
-      STANDARDS.scorm2004,
-      true,
-    );
+    await exportCourse({}, STANDARDS.scorm2004);
 
-    expect(existsSync(resolve(testRoot, 'dist', 'imsmanifest.xml'))).toBe(true);
-    expect(existsSync(resolve(testRoot, 'test-course-1.0.0.zip'))).toBe(true);
-
+    expect(existsSync(zipPath('test-course-1.0.0-scorm2004'))).toBe(true);
     const manifest = readFileSync(
       resolve(testRoot, 'dist', 'imsmanifest.xml'),
       'utf-8',
@@ -548,43 +538,33 @@ describe('runExport', () => {
   });
 
   it('cmi5 export creates cmi5.xml and zip', async () => {
-    await runExport(
-      testRoot,
-      createDistDir(testRoot),
-      {
-        title: 'Test Course',
-        language: 'en',
-        version: '1.0.0',
-        completion: { mode: 'quiz' },
-        scoring: { passingScore: 80 },
-      },
+    await exportCourse(
+      { completion: { mode: 'quiz' }, scoring: { passingScore: 80 } },
       STANDARDS.cmi5,
-      true,
     );
 
-    expect(existsSync(resolve(testRoot, 'dist', 'cmi5.xml'))).toBe(true);
-    expect(existsSync(resolve(testRoot, 'test-course-1.0.0.zip'))).toBe(true);
-
+    expect(existsSync(zipPath('test-course-1.0.0-cmi5'))).toBe(true);
     const xml = readFileSync(resolve(testRoot, 'dist', 'cmi5.xml'), 'utf-8');
     expect(xml).toContain('masteryScore="0.8"');
   });
 
   it.each([
-    ['My Amazing Course!', '3.2.1', 'my-amazing-course-3.2.1.zip'],
-    ['Café Straße', '1.0.0', 'cafe-strasse-1.0.0.zip'],
-    ['½ Course', '1.0.0', 'course-1.0.0.zip'],
-    ['™ Course', '1.0.0', 'course-1.0.0.zip'],
-    ['Paŀla', '1.0.0', 'palla-1.0.0.zip'],
-  ])('names the zip %s %s as %s', async (title, version, zip) => {
-    await runExport(
-      testRoot,
-      createDistDir(testRoot),
-      mergeCourseConfig({ title, version }),
-      STANDARDS.scorm12,
-      true,
-    );
+    ['My Amazing Course!', '3.2.1', 'my-amazing-course-3.2.1'],
+    ['Café Straße', '1.0.0', 'cafe-strasse-1.0.0'],
+    ['½ Course', '1.0.0', 'course-1.0.0'],
+    ['™ Course', '1.0.0', 'course-1.0.0'],
+    ['Paŀla', '1.0.0', 'palla-1.0.0'],
+  ])(
+    'names the zip of %s %s %s-<standard>-<timestamp>.zip',
+    async (title, version, name) => {
+      await exportCourse({ title, version });
+      expect(existsSync(zipPath(`${name}-scorm12`))).toBe(true);
+    },
+  );
 
-    expect(existsSync(resolve(testRoot, zip))).toBe(true);
+  it('shortens a long title in the zip name', async () => {
+    await exportCourse({ title: 'a'.repeat(300) });
+    expect(existsSync(zipPath(`${'a'.repeat(100)}-1.0.0-scorm12`))).toBe(true);
   });
 
   it('writes the manifest into a custom outDir and zips it', async () => {
@@ -594,10 +574,7 @@ describe('runExport', () => {
     await runExport(
       testRoot,
       outDir,
-      mergeCourseConfig({
-        title: 'Test Course',
-        version: '1.0.0',
-      }),
+      mergeCourseConfig({ title: 'Test Course', version: '1.0.0' }),
       STANDARDS.scorm12,
       true,
     );
@@ -605,89 +582,55 @@ describe('runExport', () => {
     const manifest = readFileSync(resolve(outDir, 'imsmanifest.xml'), 'utf-8');
     expect(manifest).toContain('<file href="index.html" />');
     expect(existsSync(resolve(testRoot, 'dist'))).toBe(false);
-    expect(existsSync(resolve(testRoot, 'test-course-1.0.0.zip'))).toBe(true);
+    expect(existsSync(zipPath('test-course-1.0.0-scorm12'))).toBe(true);
   });
 
-  it('replaces older zips of the course once the new zip is written', async () => {
-    writeFileSync(resolve(testRoot, 'test-course-0.9.0.zip'), 'old');
-    await runExport(
-      testRoot,
-      createDistDir(testRoot),
-      mergeCourseConfig({ title: 'Test Course', version: '1.0.0' }),
-      STANDARDS.scorm12,
-      true,
-    );
+  it('keeps every earlier package, whatever its standard or time', async () => {
+    await exportCourse();
+    await exportCourse({}, STANDARDS.cmi5);
+    vi.setSystemTime(new Date('2026-12-27T05:30:13Z'));
+    await exportCourse();
 
-    expect(readdirSync(testRoot).filter((f) => f.endsWith('.zip'))).toEqual([
-      'test-course-1.0.0.zip',
+    expect(readdirSync(resolve(testRoot, 'exports')).sort()).toEqual([
+      `test-course-1.0.0-cmi5-${STAMP}.zip`,
+      `test-course-1.0.0-scorm12-${STAMP}.zip`,
+      'test-course-1.0.0-scorm12-20261227T053013Z.zip',
     ]);
   });
 
-  it('exports a title whose zip name nears the file name limit', async () => {
-    const title = 'a'.repeat(244);
-    await runExport(
-      testRoot,
-      createDistDir(testRoot),
-      mergeCourseConfig({ title, version: '1.0.0' }),
-      STANDARDS.scorm12,
-      true,
-    );
+  it.each(['2026/12/28', '1/../x', '1/../../x', '2026\\12\\28'])(
+    'refuses version "%s", which has a slash',
+    async (version) => {
+      await expect(exportCourse({ version })).rejects.toThrow(
+        `"version" (${JSON.stringify(version)}) must not contain a slash`,
+      );
+      expect(readdirSync(testRoot)).toEqual(['dist']);
+    },
+  );
 
-    expect(readdirSync(testRoot).filter((f) => f !== 'dist')).toEqual([
-      `${title}-1.0.0.zip`,
-    ]);
+  it('prints the path of the zip', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    await exportCourse();
+
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining(
+        ` exports/test-course-1.0.0-scorm12-${STAMP}.zip `,
+      ),
+    );
   });
 
   // Root and Windows read a file whatever its mode, so the zip would not fail.
   it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
-    'keeps the last good zip when the zip fails',
+    'leaves no partial zip when the zip fails',
     async () => {
-      const oldZip = resolve(testRoot, 'test-course-1.0.0.zip');
-      writeFileSync(oldZip, 'old');
-      const distDir = createDistDir(testRoot);
-      writeFileSync(resolve(distDir, 'video.mp4'), '');
-      chmodSync(resolve(distDir, 'video.mp4'), 0);
+      const video = resolve(createDistDir(testRoot), 'video.mp4');
+      writeFileSync(video, '');
+      chmodSync(video, 0);
 
-      await expect(
-        runExport(
-          testRoot,
-          distDir,
-          mergeCourseConfig({ title: 'Test Course', version: '1.0.0' }),
-          STANDARDS.scorm12,
-          true,
-        ),
-      ).rejects.toThrow('EACCES');
-      expect(readFileSync(oldZip, 'utf-8')).toBe('old');
-      expect(readdirSync(testRoot).filter((f) => f !== 'dist')).toEqual([
-        'test-course-1.0.0.zip',
-      ]);
+      await expect(exportCourse()).rejects.toThrow('EACCES');
+      expect(readdirSync(resolve(testRoot, 'exports'))).toEqual([]);
     },
   );
-
-  it('keeps older zips when the new zip cannot be moved into place', async () => {
-    writeFileSync(resolve(testRoot, 'test-course-0.9.0.zip'), 'old');
-    mkdirSync(resolve(testRoot, 'test-course-1.0.0.zip', 'blocker'), {
-      recursive: true,
-    });
-
-    await expect(
-      runExport(
-        testRoot,
-        createDistDir(testRoot),
-        mergeCourseConfig({ title: 'Test Course', version: '1.0.0' }),
-        STANDARDS.scorm12,
-        true,
-      ),
-    ).rejects.toThrow();
-    expect(
-      readFileSync(resolve(testRoot, 'test-course-0.9.0.zip'), 'utf-8'),
-    ).toBe('old');
-    expect(readdirSync(testRoot).sort()).toEqual([
-      'dist',
-      'test-course-0.9.0.zip',
-      'test-course-1.0.0.zip',
-    ]);
-  });
 });
 
 describe('pass mark follows success.from, not completion.mode', () => {

@@ -115,10 +115,10 @@ test.describe('Workspace — many courses, shared design system', () => {
     expect(bundleContains(beta, SHARED_MARKER)).toBe(true);
 
     // beta (scorm12) produced its own LMS package; alpha (web) did not.
-    const betaZip = readdirSync(beta).some((f) => f.endsWith('.zip'));
-    const alphaZip = readdirSync(alpha).some((f) => f.endsWith('.zip'));
-    expect(betaZip).toBe(true);
-    expect(alphaZip).toBe(false);
+    expect(readdirSync(join(beta, 'exports'))).toEqual([
+      expect.stringMatching(/\.zip$/),
+    ]);
+    expect(existsSync(join(alpha, 'exports'))).toBe(false);
   });
 
   test('validate stays clean on a $shared-importing course', async () => {

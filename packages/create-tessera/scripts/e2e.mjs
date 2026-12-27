@@ -8,18 +8,18 @@
 // published (and works on an unpublished version bump). pnpm 10 no longer links
 // workspace packages across a semver range by default, which is why we pack.
 import { execSync } from 'node:child_process';
-import { mkdtempSync, existsSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, existsSync, globSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const PKG_ROOT = resolve(import.meta.dirname, '..');
 const REPO_ROOT = resolve(PKG_ROOT, '..', '..');
 const CLI = join(PKG_ROOT, 'dist', 'index.js');
-// The scaffolded seed course. Its content (course.config.js, dist/, the zip)
+// The scaffolded seed course. Its content (course.config.js, dist/, exports/)
 // lives under courses/<seed>/; the npm scripts run from the workspace root.
 const SEED_COURSE = 'starter-course';
-// Packaged standards write a manifest into dist/ and a zip into the project
-// root; web just emits the static dist/.
+// Packaged standards write a manifest into dist/ and a zip into
+// exports/; web just emits the static dist/.
 const MANIFEST = {
   scorm12: 'imsmanifest.xml',
   scorm2004: 'imsmanifest.xml',
@@ -42,15 +42,10 @@ function assertExport(projectDir, standard) {
   if (!existsSync(join(dist, MANIFEST[standard]))) {
     throw new Error(`[${standard}] expected ${MANIFEST[standard]} in dist/`);
   }
-  const zip = readdirSync(projectDir).find((f) => f.endsWith('.zip'));
-  if (!zip) {
-    throw new Error(
-      `[${standard}] expected a packaged .zip in the project root`,
-    );
+  const zip = `exports/*-${standard}-*.zip`;
+  if (globSync(zip, { cwd: projectDir }).length === 0) {
+    throw new Error(`[${standard}] expected a package matching ${zip}`);
   }
-  // Every standard writes the same zip name, so a leftover would satisfy the
-  // next standard's check.
-  rmSync(join(projectDir, zip));
 }
 
 // Build the CLI and the framework, then pack the framework to a temp dir.

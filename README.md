@@ -61,7 +61,7 @@ pnpm tessera new intro                  # add another course at courses/intro/
 pnpm tessera duplicate intro intro-v2   # copy an existing course
 ```
 
-`pnpm export` puts the finished package in the course folder. [Exporting](https://tesseralearn.dev/docs/exporting/) covers the output, testing, and uploading; [Validation & accessibility](https://tesseralearn.dev/docs/validation-accessibility/) covers the checks.
+`pnpm export` puts the finished package in the course's `exports/` folder, or in `dist/` for a web export. [Exporting](https://tesseralearn.dev/docs/exporting/) covers the output, testing, and uploading; [Validation & accessibility](https://tesseralearn.dev/docs/validation-accessibility/) covers the checks.
 
 ## Authoring with AI
 

@@ -1,11 +1,11 @@
 import {
   createReadStream,
   existsSync,
+  mkdirSync,
   readdirSync,
   realpathSync,
   statSync,
   writeFileSync,
-  unlinkSync,
 } from 'node:fs';
 import { rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -289,7 +289,7 @@ export async function createZip(
   outDir: string,
   outputPath: string,
 ): Promise<number> {
-  // A fixed name: a long course title can make `<zip name>.partial` too long.
+  // A fixed name, so the next export overwrites what a killed one left behind.
   const partialPath = resolve(
     dirname(outputPath),
     '.tessera-export.partial.zip',
@@ -306,15 +306,19 @@ export async function createZip(
 
 // ---------- Main Export ----------
 
-/** Remove any previously built zips for this package to prevent accumulation. */
-function cleanOldZips(projectRoot: string, slug: string, keep: string): void {
-  for (const f of readdirSync(projectRoot)) {
-    if (f !== keep && f.startsWith(`${slug}-`) && f.endsWith('.zip')) {
-      try {
-        unlinkSync(resolve(projectRoot, f));
-      } catch {}
-    }
-  }
+/** The folder in the course that holds its exported zips. */
+export const EXPORTS_DIR = 'exports';
+
+function zipFileName(
+  title: string,
+  version: string,
+  standard: LMSStandard,
+): string {
+  // ISO 8601 basic format in UTC: the extended format's colons are not allowed on Windows.
+  const timestamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+  // Leaves room for the rest of the name: a file name can hold 255 bytes.
+  const slug = slugify(title).slice(0, 100) || 'tessera-course';
+  return `${slug}-${version}-${standard}-${timestamp}.zip`;
 }
 
 /** Manifest file and generator for each packaged standard. */
@@ -392,11 +396,6 @@ export async function runExport(
   profile: StandardProfile,
   hasRequiredGradedPage: boolean,
 ): Promise<void> {
-  const slug = slugify(config.title) || 'tessera-course';
-  const version = config.version || '1.0.0';
-  const zipName = `${slug}-${version}.zip`;
-  const zipPath = resolve(projectRoot, zipName);
-
   if (!profile.packaged) {
     const files = collectFiles(outDir);
     let totalSize = 0;
@@ -407,6 +406,13 @@ export async function runExport(
     return;
   }
 
+  const version = config.version || '1.0.0';
+  if (/[\\/]/.test(version)) {
+    throw new Error(
+      `"version" (${JSON.stringify(version)}) must not contain a slash: it goes in the name of the exported zip.`,
+    );
+  }
+
   const spec = LMS_MANIFESTS[profile.id];
 
   writeFileSync(
@@ -414,7 +420,14 @@ export async function runExport(
     spec.generate(config, outDir, hasRequiredGradedPage),
     'utf-8',
   );
+  const zipPath = resolve(
+    projectRoot,
+    EXPORTS_DIR,
+    zipFileName(config.title, version, profile.id),
+  );
+  mkdirSync(dirname(zipPath), { recursive: true });
   const zipSize = await createZip(outDir, zipPath);
-  cleanOldZips(projectRoot, slug, zipName);
-  console.log(`✓ ${profile.name} export: ${zipName} (${formatSize(zipSize)})`);
+  console.log(
+    `✓ ${profile.name} export: ${relativePath(projectRoot, zipPath)} (${formatSize(zipSize)})`,
+  );
 }

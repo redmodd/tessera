@@ -9,16 +9,18 @@ Part of the Tessera authoring guide. [`AGENTS.md`](../AGENTS.md) holds the rules
 | `export.standard` | What ships                                  | Where                     |
 | ----------------- | ------------------------------------------- | ------------------------- |
 | `web`             | Static site (HTML/CSS/JS + `assets/`)       | `dist/` (any static host) |
-| `scorm12`         | SCORM 1.2 package                           | `<title>-<version>.zip`   |
-| `scorm2004`       | SCORM 2004 4th Edition package              | `<title>-<version>.zip`   |
-| `cmi5`            | cmi5 package (AU + manifest)                | `<title>-<version>.zip`   |
-| `xapi`            | xAPI 1.0.3 "Tin Can" package (`tincan.xml`) | `<title>-<version>.zip`   |
+| `scorm12`         | SCORM 1.2 package                           | a zip in `exports/`       |
+| `scorm2004`       | SCORM 2004 4th Edition package              | a zip in `exports/`       |
+| `cmi5`            | cmi5 package (AU + manifest)                | a zip in `exports/`       |
+| `xapi`            | xAPI 1.0.3 "Tin Can" package (`tincan.xml`) | a zip in `exports/`       |
 
-`<title>` is the slugified `title` and `<version>` the `version` from `course.config.js` (`my-course-1.0.0.zip`). The name carries no standard, and a packaged export that succeeds replaces every `<title>-*.zip` in the course folder. A failed export leaves the old zips in place.
+The zip is named `<title>-<version>-<standard>-<timestamp>.zip`, such as `my-course-1.0.0-scorm12-20261227T153012Z.zip`: the slugified `title` and the `version` from `course.config.js`, the export standard, and the UTC time of the export. A long title is cut to 100 characters, and a `version` with a slash or backslash fails the export.
+
+An export never deletes earlier zips, so they stay in `exports/` until you delete them. `tessera duplicate` leaves `exports/` out.
 
 Upload the zip via your LMS's import flow; drop `dist/` (web) on any static host.
 
-To package one course for several LMSs, export once per `--standard` and move each zip out of the course folder before the next export. An unknown `--standard` value fails before the build runs.
+To package one course for several LMSs, export once per `--standard`. An unknown `--standard` value fails before the build runs.
 
 ## Supported browsers
 

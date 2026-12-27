@@ -85,17 +85,20 @@ describe('runDuplicate', () => {
     expect(existsSync(join(src, 'a11y-report.json'))).toBe(true);
   });
 
-  it('copies nested files that share a name with build output', () => {
+  it("copies the author's own zips and nested files that share a name with build output", () => {
     const src = seedCourse('src');
     const nested = [
       ['assets', 'widget', 'dist', 'index.js'],
       ['assets', 'widget', '.vite', 'manifest.json'],
       ['assets', 'widget', 'a11y-report.json'],
       ['assets', 'widget', '.tessera-notes'],
+      ['assets', 'widget', 'exports', 'index.js'],
+      ['source-files.zip'],
     ];
     const pruned = [
       ['.tessera-cache', 'x.txt'],
       ['.vite', 'x.txt'],
+      ['exports', 'src-1.0.0.zip'],
       ['assets', 'widget', 'node_modules', 'dep', 'index.js'],
     ];
     for (const file of [...nested, ...pruned]) {

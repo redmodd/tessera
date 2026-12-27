@@ -16,6 +16,7 @@ import { basename, dirname, isAbsolute, join, relative } from 'node:path';
 import { setDefaultExportProperty } from './ast.js';
 import { isInside } from './build-context.js';
 import { createCourseDir, isDir, resolveCourse } from './course-root.js';
+import { EXPORTS_DIR } from './export.js';
 import { COURSE_CONFIG_FILE } from './manifest.js';
 import { validateProjectName } from './project-name.js';
 
@@ -44,7 +45,12 @@ function reidentifyCourse(courseRoot: string): void {
 // already pruned by the node_modules skip; the rest are belt-and-suspenders.
 // Tessera only writes them directly inside the course folder: deeper down, the
 // same name is the author's own file (assets/widget/dist).
-const SKIP_IN_ROOT = new Set(['dist', 'a11y-report.json', '.vite']);
+const SKIP_IN_ROOT = new Set([
+  'dist',
+  EXPORTS_DIR,
+  'a11y-report.json',
+  '.vite',
+]);
 
 function skip(relPath: string): boolean {
   return (

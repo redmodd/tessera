@@ -13,7 +13,7 @@ import {
   readFileSync,
   rmSync,
   existsSync,
-  readdirSync,
+  globSync,
   symlinkSync,
 } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -293,7 +293,7 @@ describe('export packaging gate', () => {
   }
 
   function zipFiles(): string[] {
-    return readdirSync(projectRoot).filter((f) => f.endsWith('.zip'));
+    return globSync('exports/*.zip', { cwd: projectRoot });
   }
 
   it('skips packaging and the asset copy when the build failed', async () => {
@@ -543,9 +543,7 @@ describe('export packaging gate', () => {
     writeBundle(exporter);
     await closeBundles(entry, exporter);
     rmSync(resolve(projectRoot, 'dist', 'imsmanifest.xml'));
-    for (const zip of zipFiles()) {
-      rmSync(resolve(projectRoot, zip));
-    }
+    rmSync(resolve(projectRoot, 'exports'), { recursive: true });
 
     writeConfigSource(
       'export default { title: "Course", language: "en", export: { standard: "scorm12" }, resume: "sometimes" };',

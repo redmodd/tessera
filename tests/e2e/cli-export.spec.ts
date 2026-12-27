@@ -37,15 +37,15 @@ export default { plugins: [{ name: 'save-during-build', ${hook} }] };
       ),
     });
     expect(existsSync(resolve(projectDir, 'dist'))).toBe(false);
-    expect(readdirSync(projectDir).filter((f) => f.endsWith('.zip'))).toEqual(
-      [],
-    );
+    expect(existsSync(resolve(projectDir, 'exports'))).toBe(false);
   });
 
   test('validates and packages a save made in buildStart', async () => {
     await exportSavingFrom('saved-in-build-start', `buildStart() { ${save} }`);
 
     expect(existsSync(resolve(projectDir, 'dist', 'index.html'))).toBe(true);
-    expect(readdirSync(projectDir).some((f) => f.endsWith('.zip'))).toBe(true);
+    expect(readdirSync(resolve(projectDir, 'exports'))).toEqual([
+      expect.stringMatching(/\.zip$/),
+    ]);
   });
 });
