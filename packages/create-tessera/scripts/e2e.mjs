@@ -49,8 +49,7 @@ function assertExport(projectDir, standard) {
   ) {
     throw new Error(`[${standard}] expected a packaged .zip in exports/`);
   }
-  // Every standard writes the same zip name, so a leftover would satisfy the
-  // next standard's check.
+  // A leftover zip would satisfy the next standard's check.
   rmSync(exportsDir, { recursive: true });
 }
 

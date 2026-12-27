@@ -309,6 +309,23 @@ export async function createZip(
 /** The folder in the course that holds its exported zips. */
 export const EXPORTS_DIR = 'exports';
 
+const MAX_FILE_NAME_BYTES = 255;
+
+function zipFileName(
+  title: string,
+  version: string,
+  standard: LMSStandard,
+): string {
+  // ISO 8601 basic format in UTC: the extended format's colons are not allowed on Windows.
+  const timestamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+  const slug = slugify(title) || 'tessera-course';
+  const name = `${slug}-${version}-${standard}-${timestamp}`;
+  if (Buffer.byteLength(`${name}.zip`) <= MAX_FILE_NAME_BYTES) {
+    return `${name}.zip`;
+  }
+  return `${createHash('sha256').update(name).digest('hex')}.zip`;
+}
+
 /** Manifest file and generator for each packaged standard. */
 export const LMS_MANIFESTS: Record<
   LMSStandard,
@@ -401,10 +418,12 @@ export async function runExport(
     spec.generate(config, outDir, hasRequiredGradedPage),
     'utf-8',
   );
-  const slug = slugify(config.title) || 'tessera-course';
   const version = config.version || '1.0.0';
   const exportsDir = resolve(projectRoot, EXPORTS_DIR);
-  const zipPath = resolve(exportsDir, `${slug}-${version}.zip`);
+  const zipPath = resolve(
+    exportsDir,
+    zipFileName(config.title, version, profile.id),
+  );
   if (dirname(zipPath) !== exportsDir) {
     throw new Error(
       `"version" (${JSON.stringify(version)}) must not contain a slash: it goes in the name of the exported zip.`,
