@@ -26,7 +26,7 @@ describe('BuildContext.configure', () => {
     'rejects a build outDir of "%s", the exports folder',
     (outDir) => {
       expect(() => configureWith(outDir)).toThrow(
-        /must not be the course's exports folder/,
+        /must not be or contain the course's exports folder/,
       );
     },
   );
@@ -40,7 +40,28 @@ describe('BuildContext.configure', () => {
     symlinkSync(join(course, target), join(course, link), 'junction');
     expect(() =>
       new BuildContext().configure(resolvedConfig(course, 'build', 'build')),
-    ).toThrow(/must not be the course's exports folder/);
+    ).toThrow(/must not be or contain the course's exports folder/);
+  });
+
+  it.each([
+    ['a folder in outDir', 'build/packages', true],
+    ['a folder in an outDir that does not exist yet', 'build/packages', false],
+    ['an outDir that does not exist yet', 'build', false],
+  ])('rejects a build when exports/ links to %s', (_, target, exists) => {
+    const course = tempDir();
+    if (exists) mkdirSync(join(course, target), { recursive: true });
+    symlinkSync(join(course, target), join(course, 'exports'), 'junction');
+    expect(() =>
+      new BuildContext().configure(resolvedConfig(course, 'build', 'build')),
+    ).toThrow(/must not be or contain the course's exports folder/);
+  });
+
+  it('accepts an exports/ that links outside outDir', () => {
+    const course = tempDir();
+    symlinkSync(tempDir(), join(course, 'exports'), 'junction');
+    expect(() =>
+      new BuildContext().configure(resolvedConfig(course, 'build', 'build')),
+    ).not.toThrow();
   });
 
   it('accepts an outDir inside or beside the project', () => {

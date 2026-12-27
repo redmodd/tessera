@@ -1,6 +1,14 @@
 import type { ResolvedConfig } from 'vite';
-import { existsSync, realpathSync } from 'node:fs';
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { existsSync, lstatSync, readlinkSync, realpathSync } from 'node:fs';
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from 'node:path';
 import {
   readCourseConfig,
   resolveConfigRead,
@@ -32,14 +40,21 @@ export function isInside(parent: string, child: string): boolean {
   return rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
 
-function isExportsDir(dir: string, projectRoot: string): boolean {
+// Also follows a link whose target does not exist yet.
+function realPath(path: string): string {
+  if (existsSync(path)) return realpathSync.native(path);
+  const parent = dirname(path);
+  if (parent === path) return path;
+  const real = join(realPath(parent), basename(path));
+  const isLink = lstatSync(real, { throwIfNoEntry: false })?.isSymbolicLink();
+  return isLink ? realPath(resolve(dirname(real), readlinkSync(real))) : real;
+}
+
+function containsExportsDir(dir: string, projectRoot: string): boolean {
   // On a case-insensitive disk, `Exports` is the same folder.
-  if (relative(projectRoot, dir).toLowerCase() === EXPORTS_DIR) return true;
-  const exportsDir = resolve(projectRoot, EXPORTS_DIR);
-  return (
-    existsSync(dir) &&
-    existsSync(exportsDir) &&
-    realpathSync.native(dir) === realpathSync.native(exportsDir)
+  return isInside(
+    realPath(dir).toLowerCase(),
+    realPath(resolve(projectRoot, EXPORTS_DIR)).toLowerCase(),
   );
 }
 
@@ -87,9 +102,9 @@ export class BuildContext {
       );
     }
     // The build would empty the folder, then write the zip into what it packages.
-    if (this.isBuild && isExportsDir(this.outDir, this.root)) {
+    if (this.isBuild && containsExportsDir(this.outDir, this.root)) {
       throw new Error(
-        `build.outDir (${this.outDir}) must not be the course's ${EXPORTS_DIR} folder, which holds the exported zips.`,
+        `build.outDir (${this.outDir}) must not be or contain the course's ${EXPORTS_DIR} folder, which holds the exported zips.`,
       );
     }
   }

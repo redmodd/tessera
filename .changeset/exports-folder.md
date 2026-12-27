@@ -11,4 +11,4 @@ In an existing workspace:
 - Update any script that picks up the zip: match `exports/*.zip` and take the newest, because each export has a new name.
 - Move or delete old exported zips in the course folders.
 - If a course already has an `exports/` folder of your own, rename it: Git ignores it and `tessera duplicate` leaves it out.
-- Change `build.outDir` if a `tessera.config.js` sets it to `exports`.
+- Change `build.outDir` if a `tessera.config.js` sets it to `exports`, or if `exports/` is a link into the build output. Either one is now an error.
