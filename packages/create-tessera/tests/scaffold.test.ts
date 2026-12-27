@@ -94,12 +94,13 @@ describe('create-tessera workspace scaffold', () => {
     const ignored = [
       `${SEED}/dist/index.html`,
       `${SEED}/a11y-report.json`,
-      `${SEED}/starter-course-1.0.0.zip`,
+      `${SEED}/exports/starter-course-1.0.0.zip`,
       'node_modules/vite/package.json',
       '.env',
     ];
     const kept = [
       `${SEED}/course.config.js`,
+      `${SEED}/source-files.zip`,
       `${SEED}/assets/handout.zip`,
       `${SEED}/assets/dist/diagram.png`,
       'shared/files/template.zip',

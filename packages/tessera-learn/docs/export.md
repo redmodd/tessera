@@ -6,19 +6,21 @@ Part of the Tessera authoring guide. [`AGENTS.md`](../AGENTS.md) holds the rules
 
 `pnpm export <course>` writes into the course folder:
 
-| `export.standard` | What ships                                  | Where                     |
-| ----------------- | ------------------------------------------- | ------------------------- |
-| `web`             | Static site (HTML/CSS/JS + `assets/`)       | `dist/` (any static host) |
-| `scorm12`         | SCORM 1.2 package                           | `<title>-<version>.zip`   |
-| `scorm2004`       | SCORM 2004 4th Edition package              | `<title>-<version>.zip`   |
-| `cmi5`            | cmi5 package (AU + manifest)                | `<title>-<version>.zip`   |
-| `xapi`            | xAPI 1.0.3 "Tin Can" package (`tincan.xml`) | `<title>-<version>.zip`   |
+| `export.standard` | What ships                                  | Where                           |
+| ----------------- | ------------------------------------------- | ------------------------------- |
+| `web`             | Static site (HTML/CSS/JS + `assets/`)       | `dist/` (any static host)       |
+| `scorm12`         | SCORM 1.2 package                           | `exports/<title>-<version>.zip` |
+| `scorm2004`       | SCORM 2004 4th Edition package              | `exports/<title>-<version>.zip` |
+| `cmi5`            | cmi5 package (AU + manifest)                | `exports/<title>-<version>.zip` |
+| `xapi`            | xAPI 1.0.3 "Tin Can" package (`tincan.xml`) | `exports/<title>-<version>.zip` |
 
-`<title>` is the slugified `title` and `<version>` the `version` from `course.config.js` (`my-course-1.0.0.zip`). The name carries no standard, and a packaged export that succeeds replaces every `<title>-*.zip` in the course folder. A failed export leaves the old zips in place.
+`<title>` is the slugified `title` and `<version>` the `version` from `course.config.js` (`exports/my-course-1.0.0.zip`). The name carries no standard.
+
+Tessera owns `exports/`: a packaged export that succeeds deletes every other zip in it, and `tessera duplicate` leaves the folder out. Keep your own files elsewhere. A failed export leaves the earlier zip in place.
 
 Upload the zip via your LMS's import flow; drop `dist/` (web) on any static host.
 
-To package one course for several LMSs, export once per `--standard` and move each zip out of the course folder before the next export. An unknown `--standard` value fails before the build runs.
+To package one course for several LMSs, export once per `--standard` and move each zip out of `exports/` before the next export. An unknown `--standard` value fails before the build runs.
 
 ## Supported browsers
 

@@ -1,7 +1,7 @@
 node_modules
 /courses/*/dist
 /courses/*/a11y-report.json
-/courses/*/*.zip
+/courses/*/exports/
 .DS_Store
 *.log
 .env

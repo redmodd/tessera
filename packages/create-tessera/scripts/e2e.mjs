@@ -15,11 +15,11 @@ import { join, resolve } from 'node:path';
 const PKG_ROOT = resolve(import.meta.dirname, '..');
 const REPO_ROOT = resolve(PKG_ROOT, '..', '..');
 const CLI = join(PKG_ROOT, 'dist', 'index.js');
-// The scaffolded seed course. Its content (course.config.js, dist/, the zip)
+// The scaffolded seed course. Its content (course.config.js, dist/, exports/)
 // lives under courses/<seed>/; the npm scripts run from the workspace root.
 const SEED_COURSE = 'starter-course';
-// Packaged standards write a manifest into dist/ and a zip into the project
-// root; web just emits the static dist/.
+// Packaged standards write a manifest into dist/ and a zip into
+// exports/; web just emits the static dist/.
 const MANIFEST = {
   scorm12: 'imsmanifest.xml',
   scorm2004: 'imsmanifest.xml',
@@ -42,15 +42,16 @@ function assertExport(projectDir, standard) {
   if (!existsSync(join(dist, MANIFEST[standard]))) {
     throw new Error(`[${standard}] expected ${MANIFEST[standard]} in dist/`);
   }
-  const zip = readdirSync(projectDir).find((f) => f.endsWith('.zip'));
-  if (!zip) {
-    throw new Error(
-      `[${standard}] expected a packaged .zip in the project root`,
-    );
+  const exportsDir = join(projectDir, 'exports');
+  if (
+    !existsSync(exportsDir) ||
+    !readdirSync(exportsDir).some((f) => f.endsWith('.zip'))
+  ) {
+    throw new Error(`[${standard}] expected a packaged .zip in exports/`);
   }
   // Every standard writes the same zip name, so a leftover would satisfy the
   // next standard's check.
-  rmSync(join(projectDir, zip));
+  rmSync(exportsDir, { recursive: true });
 }
 
 // Build the CLI and the framework, then pack the framework to a temp dir.

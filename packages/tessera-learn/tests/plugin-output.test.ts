@@ -293,7 +293,8 @@ describe('export packaging gate', () => {
   }
 
   function zipFiles(): string[] {
-    return readdirSync(projectRoot).filter((f) => f.endsWith('.zip'));
+    const dir = resolve(projectRoot, 'exports');
+    return existsSync(dir) ? readdirSync(dir) : [];
   }
 
   it('skips packaging and the asset copy when the build failed', async () => {
@@ -544,7 +545,7 @@ describe('export packaging gate', () => {
     await closeBundles(entry, exporter);
     rmSync(resolve(projectRoot, 'dist', 'imsmanifest.xml'));
     for (const zip of zipFiles()) {
-      rmSync(resolve(projectRoot, zip));
+      rmSync(resolve(projectRoot, 'exports', zip));
     }
 
     writeConfigSource(

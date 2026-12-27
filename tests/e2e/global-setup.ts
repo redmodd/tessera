@@ -67,7 +67,7 @@ export const TESSERA_CLI = resolve(
 export function copyCourse(course: string, dir: string): void {
   cpSync(resolve(FIXTURES_ROOT, 'courses', course), dir, {
     recursive: true,
-    filter: (src) => !/[\\/](node_modules|dist)$|\.zip$/.test(src),
+    filter: (src) => !/[\\/](node_modules|dist|exports)$/.test(src),
   });
 }
 

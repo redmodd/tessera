@@ -52,7 +52,9 @@ test.describe('Export — LMS packages', () => {
     );
     expect(xml).toContain('<schemaversion>1.2</schemaversion>');
     expect(xml).toContain('E2E Test Course');
-    expect(readdirSync(scormDir).some((f) => f.endsWith('.zip'))).toBe(true);
+    expect(readdirSync(resolve(scormDir, 'exports'))).toEqual([
+      expect.stringMatching(/\.zip$/),
+    ]);
   });
 
   test('SCORM 2004 build writes a 2004 imsmanifest.xml', () => {

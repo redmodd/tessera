@@ -1,6 +1,7 @@
 import {
   createReadStream,
   existsSync,
+  mkdirSync,
   readdirSync,
   realpathSync,
   statSync,
@@ -8,7 +9,7 @@ import {
   unlinkSync,
 } from 'node:fs';
 import { rename, rm, stat, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { Zip, ZipDeflate } from 'fflate';
 import {
@@ -306,12 +307,17 @@ export async function createZip(
 
 // ---------- Main Export ----------
 
-/** Remove any previously built zips for this package to prevent accumulation. */
-function cleanOldZips(projectRoot: string, slug: string, keep: string): void {
-  for (const f of readdirSync(projectRoot)) {
-    if (f !== keep && f.startsWith(`${slug}-`) && f.endsWith('.zip')) {
+/** The folder in the course that holds its exported zip. Tessera owns it. */
+export const EXPORTS_DIR = 'exports';
+
+function removeOtherZips(zipPath: string): void {
+  const dir = dirname(zipPath);
+  // Replacing a file on a case-insensitive disk keeps the old file's name.
+  const keep = basename(realpathSync.native(zipPath));
+  for (const f of readdirSync(dir)) {
+    if (f !== keep && f.endsWith('.zip')) {
       try {
-        unlinkSync(resolve(projectRoot, f));
+        unlinkSync(resolve(dir, f));
       } catch {}
     }
   }
@@ -392,11 +398,6 @@ export async function runExport(
   profile: StandardProfile,
   hasRequiredGradedPage: boolean,
 ): Promise<void> {
-  const slug = slugify(config.title) || 'tessera-course';
-  const version = config.version || '1.0.0';
-  const zipName = `${slug}-${version}.zip`;
-  const zipPath = resolve(projectRoot, zipName);
-
   if (!profile.packaged) {
     const files = collectFiles(outDir);
     let totalSize = 0;
@@ -414,7 +415,13 @@ export async function runExport(
     spec.generate(config, outDir, hasRequiredGradedPage),
     'utf-8',
   );
+  const slug = slugify(config.title) || 'tessera-course';
+  const version = config.version || '1.0.0';
+  const zipPath = resolve(projectRoot, EXPORTS_DIR, `${slug}-${version}.zip`);
+  mkdirSync(dirname(zipPath), { recursive: true });
   const zipSize = await createZip(outDir, zipPath);
-  cleanOldZips(projectRoot, slug, zipName);
-  console.log(`✓ ${profile.name} export: ${zipName} (${formatSize(zipSize)})`);
+  removeOtherZips(zipPath);
+  console.log(
+    `✓ ${profile.name} export: ${relativePath(projectRoot, zipPath)} (${formatSize(zipSize)})`,
+  );
 }

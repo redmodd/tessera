@@ -6,6 +6,7 @@ import {
   resolveConfigRead,
   type ResolvedConfigRead,
 } from './manifest.js';
+import { EXPORTS_DIR } from './export.js';
 import { relativePath } from './relative-path.js';
 import type { StandardId, StandardProfile } from '../runtime/standards.js';
 import type { Manifest } from '../runtime/types.js';
@@ -72,6 +73,12 @@ export class BuildContext {
     if (this.isBuild && isInside(this.outDir, this.root)) {
       throw new Error(
         `build.outDir (${this.outDir}) must not be or contain the project root.`,
+      );
+    }
+    // The zip would be written into the folder it packages.
+    if (this.isBuild && this.outDir === resolve(this.root, EXPORTS_DIR)) {
+      throw new Error(
+        `build.outDir (${this.outDir}) must not be the course's ${EXPORTS_DIR} folder, which holds the exported zip.`,
       );
     }
   }

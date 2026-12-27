@@ -22,6 +22,12 @@ describe('BuildContext.configure', () => {
     );
   });
 
+  it('rejects a build outDir that is the exports folder', () => {
+    expect(() => configureWith('exports')).toThrow(
+      /must not be the course's exports folder/,
+    );
+  });
+
   it('accepts an outDir inside or beside the project', () => {
     expect(() => configureWith('build')).not.toThrow();
     expect(() => configureWith('../out')).not.toThrow();

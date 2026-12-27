@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import {
   mkdirSync,
   readFileSync,
+  existsSync,
   readdirSync,
   rmSync,
   writeFileSync,
@@ -63,7 +64,7 @@ test.describe('Tier 2 — runtime accessibility audit', () => {
     expect(report.pagesAudited).toBe(report.totalPages);
     expect(report.pagesFailedToLoad).toBe(0);
     expect(readdirSync(resolve(dir, 'dist'))).toEqual(['exported.txt']);
-    expect(readdirSync(dir).filter((f) => f.endsWith('.zip'))).toEqual([]);
+    expect(existsSync(resolve(dir, 'exports'))).toBe(false);
   });
 
   // A custom layout.svelte renders no default-layout sidebar, so enumeration
