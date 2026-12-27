@@ -146,7 +146,9 @@ jobs:
   # Required check: skipped matrix jobs never report their expanded names.
   ci:
     name: CI
-    if: always()
+    # always() would keep the release PR's wait running after a newer push
+    # cancels it. Other PRs still run this when cancelled: a skip would pass.
+    if: ${{ !cancelled() || github.event.pull_request.head.label != 'redmodd:changeset-release/main' }}
     needs: [static, test, playwright-version, e2e, templates-e2e, changeset]
     runs-on: ubuntu-latest
     # On the release PR this waits for main's whole run, queueing included.
