@@ -1,6 +1,5 @@
 <script>
   import { tick } from 'svelte';
-  import { SvelteMap } from 'svelte/reactivity';
   import { useQuestion } from '../runtime/hooks.svelte.js';
   import { indexOptions, savedIndex, shuffle } from './util.js';
   import { questionOptions } from './question.js';
@@ -27,8 +26,7 @@
     ...rest
   } = $props();
 
-  let queue = $state([]); // item indices not yet placed; queue[0] is current
-  const placements = new SvelteMap(); // itemIdx → targetIdx
+  let order = $state(shuffledItems()); // item indices in deck order, placed or not
   let dragOver = $state(null); // target index highlighted during drag
   let isDragging = $state(false);
   let cardSelected = $state(false); // current card selected via tap/click
@@ -37,16 +35,15 @@
   const questionId = `sorting-${componentId}-question`;
   const hintId = `sorting-${componentId}-hint`;
 
-  function initQueue() {
-    queue = shuffle(items.map((_, i) => i).filter((i) => !placements.has(i)));
+  function shuffledItems() {
+    return shuffle(items.map((_, i) => i));
+  }
+
+  function initDeck() {
+    order = shuffledItems();
     cardSelected = false;
     dragOver = null;
     isDragging = false;
-  }
-
-  function resetState() {
-    placements.clear();
-    initQueue();
   }
 
   // Sorting is semantically a categorization (each item → one target) and maps
@@ -67,36 +64,37 @@
           },
         };
       },
-      reset: resetState,
-      restore: (response) => {
-        const saved = response.map(([item, target]) => [
-          savedIndex(item, items),
-          savedIndex(target, targets),
-        ]);
-        for (const [item, target] of saved) placements.set(item, target);
-        return new Map(placements);
-      },
+      reset: initDeck,
+      restore: (response) =>
+        new Map(
+          response.map(([item, target]) => [
+            savedIndex(item, items),
+            savedIndex(target, targets),
+          ]),
+        ),
     }),
   );
+  const placements = $derived(q.answer ?? new Map()); // itemIdx → targetIdx
+  // Items not yet placed; queue[0] is current.
+  const queue = $derived(order.filter((i) => !placements.has(i)));
 
   const inQuiz = q.mode === 'quiz';
-  initQueue();
 
   let currentItemIdx = $derived(queue[0] ?? null);
 
   function placeCard(targetIdx) {
-    if (q.locked || currentItemIdx === null) return;
-    placements.set(currentItemIdx, targetIdx);
-    queue = queue.slice(1);
+    if (currentItemIdx === null) return;
+    const next = new Map(placements).set(currentItemIdx, targetIdx);
     cardSelected = false;
-    q.setAnswer(new Map(placements));
+    q.setAnswer(next);
   }
 
   async function returnCard(itemIdx) {
-    placements.delete(itemIdx);
-    queue = [itemIdx, ...queue];
+    const next = new Map(placements);
+    next.delete(itemIdx);
+    order = [itemIdx, ...order.filter((i) => i !== itemIdx)];
     cardSelected = false;
-    q.setAnswer(new Map(placements));
+    q.setAnswer(next);
     // The clicked button unmounts; keep keyboard focus on the returned card.
     await tick();
     cardEl?.focus();

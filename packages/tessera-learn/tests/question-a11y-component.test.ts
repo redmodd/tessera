@@ -5,6 +5,7 @@ import FillInTheBlank from '../src/components/FillInTheBlank.svelte';
 import Matching from '../src/components/Matching.svelte';
 import MultipleChoice from '../src/components/MultipleChoice.svelte';
 import Sorting from '../src/components/Sorting.svelte';
+import ClearQuiz from './fixtures/clear-quiz.svelte';
 import CustomChoice from './fixtures/custom-choice.svelte';
 import CustomChoiceQuiz from './fixtures/custom-choice-quiz.svelte';
 import CustomChoiceUnwrapped from './fixtures/custom-choice-unwrapped.svelte';
@@ -171,6 +172,41 @@ describe('Sorting accessible names', () => {
       ...target.querySelectorAll<HTMLElement>('.tessera-sorting-placed-item'),
     ].map(name);
     expect(placed.sort()).toEqual(['Apple (correct)', 'Carrot (incorrect)']);
+  });
+});
+
+describe('Sorting in a custom quiz shell', () => {
+  it('returns every card to the deck when the shell clears the answer', () => {
+    const { target, button, click } = mountWidget(
+      ClearQuiz,
+      {
+        widget: Sorting,
+        items: ['Apple', 'Carrot'],
+        targets: ['Fruit', 'Vegetable'],
+        correct: [0, 1],
+      },
+      {},
+    );
+    const placeAll = () => {
+      for (let i = 0; i < 2; i++) {
+        click(target.querySelector<HTMLElement>('.tessera-sorting-card')!);
+        click(button('Fruit'));
+      }
+    };
+    const placed = () =>
+      target.querySelectorAll('.tessera-sorting-placed-item').length;
+
+    flushSync();
+    placeAll();
+    expect(placed()).toBe(2);
+    click(button('Clear'));
+
+    expect(placed()).toBe(0);
+    expect(
+      target.querySelector('.tessera-sorting-counter')?.textContent,
+    ).toContain('2 of 2');
+    placeAll();
+    expect(placed()).toBe(2);
   });
 });
 

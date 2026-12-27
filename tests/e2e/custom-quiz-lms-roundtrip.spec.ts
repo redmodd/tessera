@@ -38,8 +38,9 @@ async function waitForCustomQuiz(page: Page): Promise<void> {
 /**
  * The custom-quiz fixture stacks every question on a single page with one
  * Submit button — no per-question Next/Continue cycling like the built-in.
- * Answer all three, click Submit, wait for the bridge to fire. The survey
- * question has no `correct`: it stays out of the score and reports no result.
+ * Answer the first three, click Submit, wait for the bridge to fire. The survey
+ * question and the slider have no `correct`: they stay out of the score and
+ * report no result. The slider is submitted untouched, on its `initial` answer.
  */
 async function answerCustomQuiz(
   page: Page,
@@ -115,17 +116,21 @@ test.describe.serial('Custom-quiz LMS roundtrip — SCORM 1.2', () => {
       'choice',
       'fill-in',
       'choice',
+      'numeric',
     ]);
     expect(await interactionField(page, 'id')).toEqual([
       'q_planet',
       'q_water',
       'q_survey',
+      'q_pace',
     ]);
-    // The survey question writes no result.
+    // Neither question with no `correct` writes a result.
     expect(await interactionField(page, 'result')).toEqual([
       'correct',
       'correct',
     ]);
+    // The slider is left on its `initial` answer.
+    expect((await interactionField(page, 'student_response')).at(-1)).toBe('5');
   });
 
   test('a failing score holds lesson_status at incomplete until the course completes, then reports failed once per launch', async ({
@@ -225,17 +230,21 @@ test.describe.serial('Custom-quiz LMS roundtrip — SCORM 2004', () => {
       'choice',
       'fill-in',
       'choice',
+      'numeric',
     ]);
     expect(await interactionField(page, 'id')).toEqual([
       'q-planet',
       'q-water',
       'q-survey',
+      'q-pace',
     ]);
-    // The survey question writes no result.
+    // Neither question with no `correct` writes a result.
     expect(await interactionField(page, 'result')).toEqual([
       'correct',
       'correct',
     ]);
+    // The slider is left on its `initial` answer.
+    expect((await interactionField(page, 'learner_response')).at(-1)).toBe('5');
   });
 });
 
@@ -279,17 +288,21 @@ test.describe.serial('Custom-quiz LMS roundtrip — CMI5', () => {
     expect(findStatement(statements, 'passed')).toBeUndefined();
 
     const answered = findStatements(statements, 'answered');
-    expect(answered).toHaveLength(3);
+    expect(answered).toHaveLength(4);
     expect(answered.map((s) => s.object?.definition?.interactionType)).toEqual([
       'choice',
       'fill-in',
       'choice',
+      'numeric',
     ]);
     expect(answered.map((s) => s.result?.success)).toEqual([
       true,
       true,
       undefined,
+      undefined,
     ]);
+    // Left on its `initial` answer.
+    expect(answered[3].result?.response).toBe('5');
   });
 });
 
@@ -355,16 +368,20 @@ test.describe.serial('Custom-quiz LMS roundtrip — xAPI', () => {
     expect(findStatement(statements, 'passed')).toBeUndefined();
 
     const answered = findStatements(statements, 'answered');
-    expect(answered).toHaveLength(3);
+    expect(answered).toHaveLength(4);
     expect(answered.map((s) => s.object?.definition?.interactionType)).toEqual([
       'choice',
       'fill-in',
       'choice',
+      'numeric',
     ]);
     expect(answered.map((s) => s.result?.success)).toEqual([
       true,
       true,
       undefined,
+      undefined,
     ]);
+    // Left on its `initial` answer.
+    expect(answered[3].result?.response).toBe('5');
   });
 });

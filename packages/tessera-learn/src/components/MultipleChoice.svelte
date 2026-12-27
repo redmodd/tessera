@@ -25,9 +25,6 @@
     ...rest
   } = $props();
 
-  let selectedOption = $state(null);
-  const chosenFeedback = $derived(optionFeedback[selectedOption]);
-
   const componentId = $props.id();
   const groupId = `mc-${componentId}`;
 
@@ -35,19 +32,14 @@
     questionOptions(() => ({ question, ...rest }), {
       response: () => ({
         type: 'choice',
-        response: selectedOption !== null ? [String(selectedOption)] : [],
+        response: q.answer != null ? [String(q.answer)] : [],
         correct: [String(correct)],
         options: indexOptions(options),
       }),
-      reset: () => {
-        selectedOption = null;
-      },
-      restore: (response) => {
-        selectedOption = savedIndex(response[0], options);
-        return selectedOption;
-      },
+      restore: (response) => savedIndex(response[0], options),
     }),
   );
+  const chosenFeedback = $derived(optionFeedback[q.answer]);
 
   // Enter picks the focused option as Space does, matching screen reader
   // browse modes that activate a radio on Enter.
@@ -60,7 +52,7 @@
   function getOptionClass(optIndex) {
     if (!q.feedbackVisible) return '';
     if (optIndex === correct) return 'correct';
-    if (optIndex === selectedOption) return 'incorrect';
+    if (optIndex === q.answer) return 'incorrect';
     return '';
   }
 </script>
@@ -75,7 +67,7 @@
   >
     {#each options as option, i (i)}
       {@const optionId = `${groupId}-opt-${i}`}
-      {@const isSelected = selectedOption === i}
+      {@const isSelected = q.answer === i}
       {@const stateClass = getOptionClass(i)}
       <label
         class="tessera-mc-option {stateClass}"
@@ -86,8 +78,7 @@
           type="radio"
           id={optionId}
           name={groupId}
-          value={i}
-          bind:group={selectedOption}
+          checked={isSelected}
           disabled={q.locked}
           onchange={() => q.setAnswer(i)}
           onkeydown={selectOnEnter}
