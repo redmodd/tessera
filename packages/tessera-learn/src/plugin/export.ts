@@ -420,12 +420,12 @@ export async function runExport(
     spec.generate(config, outDir, hasRequiredGradedPage),
     'utf-8',
   );
-  const exportsDir = resolve(projectRoot, EXPORTS_DIR);
   const zipPath = resolve(
-    exportsDir,
+    projectRoot,
+    EXPORTS_DIR,
     zipFileName(config.title, version, profile.id),
   );
-  mkdirSync(exportsDir, { recursive: true });
+  mkdirSync(dirname(zipPath), { recursive: true });
   const zipSize = await createZip(outDir, zipPath);
   console.log(
     `✓ ${profile.name} export: ${relativePath(projectRoot, zipPath)} (${formatSize(zipSize)})`,

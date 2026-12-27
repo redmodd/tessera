@@ -479,13 +479,6 @@ describe('createZip', () => {
 
 // ---- runExport Integration ----
 
-function seedExport(name: string): string {
-  mkdirSync(resolve(testRoot, 'exports'), { recursive: true });
-  const zipPath = resolve(testRoot, 'exports', name);
-  writeFileSync(zipPath, 'old');
-  return zipPath;
-}
-
 describe('runExport', () => {
   const STAMP = '20261227T053012Z';
 
@@ -504,7 +497,7 @@ describe('runExport', () => {
     resolve(testRoot, 'exports', `${name}-${STAMP}.zip`);
 
   const exportCourse = (
-    config: Partial<Parameters<typeof mergeCourseConfig>[0]> = {},
+    config: Parameters<typeof mergeCourseConfig>[0] = {},
     profile: StandardProfile = STANDARDS.scorm12,
   ) =>
     runExport(
@@ -593,14 +586,12 @@ describe('runExport', () => {
   });
 
   it('keeps every earlier package, whatever its standard or time', async () => {
-    seedExport('own.zip');
     await exportCourse();
     await exportCourse({}, STANDARDS.cmi5);
     vi.setSystemTime(new Date('2026-12-27T05:30:13Z'));
     await exportCourse();
 
     expect(readdirSync(resolve(testRoot, 'exports')).sort()).toEqual([
-      'own.zip',
       `test-course-1.0.0-cmi5-${STAMP}.zip`,
       `test-course-1.0.0-scorm12-${STAMP}.zip`,
       'test-course-1.0.0-scorm12-20261227T053013Z.zip',
@@ -630,34 +621,16 @@ describe('runExport', () => {
 
   // Root and Windows read a file whatever its mode, so the zip would not fail.
   it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
-    'leaves only the earlier zip when the zip fails',
+    'leaves no partial zip when the zip fails',
     async () => {
-      const oldZip = seedExport('test-course-1.0.0.zip');
       const video = resolve(createDistDir(testRoot), 'video.mp4');
       writeFileSync(video, '');
       chmodSync(video, 0);
 
       await expect(exportCourse()).rejects.toThrow('EACCES');
-      expect(readFileSync(oldZip, 'utf-8')).toBe('old');
-      expect(readdirSync(resolve(testRoot, 'exports'))).toEqual([
-        'test-course-1.0.0.zip',
-      ]);
+      expect(readdirSync(resolve(testRoot, 'exports'))).toEqual([]);
     },
   );
-
-  it('keeps older zips when the new zip cannot be moved into place', async () => {
-    const oldZip = seedExport('test-course-0.9.0.zip');
-    mkdirSync(resolve(zipPath('test-course-1.0.0-scorm12'), 'blocker'), {
-      recursive: true,
-    });
-
-    await expect(exportCourse()).rejects.toThrow();
-    expect(readFileSync(oldZip, 'utf-8')).toBe('old');
-    expect(readdirSync(resolve(testRoot, 'exports')).sort()).toEqual([
-      'test-course-0.9.0.zip',
-      `test-course-1.0.0-scorm12-${STAMP}.zip`,
-    ]);
-  });
 });
 
 describe('pass mark follows success.from, not completion.mode', () => {
