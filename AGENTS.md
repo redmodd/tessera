@@ -84,6 +84,6 @@ The directory tree is discoverable with `ls`; these are the facts that aren't.
 - **changeset**: the `pnpm changeset status` gate, skipped for Dependabot and the release PR.
 - **CI**: the only required check. Fails if any job above failed or was cancelled; skipped jobs pass.
 
-The release PR (`changeset-release/main`) runs the same jobs as any other PR, except **changeset** and the screen reader check. A new push to a PR cancels its running CI; every push to `main` gets its own run.
+The release PR (`changeset-release/main`) runs the same jobs as any other PR, except **changeset** and the screen reader check. A new push to a PR or to `main` cancels the CI already running there.
 
 `dependabot-changeset.yml` commits a `patch` changeset listing the version bumps to each Dependabot npm PR that bumps a dependency of a published package. `release.yml` runs changesets on `main`. `screen-reader.yml` runs the screen reader check, NVDA on `windows-latest` and VoiceOver on `macos-15`, by hand or on PRs that touch its `paths`. CI uploads `coverage-<os>-<node>` on every run, `playwright-test-results-<browser>` when e2e fails and `<reader>-phrases-<browser>` on every screen reader run; see [TESTING.md](./TESTING.md#debugging-a-failing-ci-run).

@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -136,7 +136,7 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
 
-  # Required check: skipped matrix jobs never report their expanded names.
+  # The only required check, so matrix changes don't need a ruleset change.
   ci:
     name: CI
     if: always()
