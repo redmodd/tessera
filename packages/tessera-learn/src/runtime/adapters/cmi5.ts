@@ -156,7 +156,7 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
         this.returnURL = returnURL;
       } else if (returnURL) {
         console.warn(
-          `[tessera cmi5] ignoring cmi5 LaunchData returnURL ${JSON.stringify(returnURL)}; it is not an absolute http(s) URL`,
+          `[tessera cmi5] ignoring LaunchData returnURL ${JSON.stringify(returnURL)}; it is not an absolute http(s) URL`,
         );
       }
       const launchMastery = parseMastery(
