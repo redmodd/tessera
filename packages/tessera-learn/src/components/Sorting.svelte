@@ -113,7 +113,7 @@
   }
 
   function onDragOver(e, targetIdx) {
-    if (q.locked) return;
+    if (!isDragging || q.locked) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     dragOver = targetIdx;
@@ -127,6 +127,7 @@
   }
 
   function onDrop(e, targetIdx) {
+    if (!isDragging) return;
     e.preventDefault();
     onDragEnd();
     placeCard(targetIdx);
