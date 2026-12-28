@@ -204,7 +204,7 @@ export class CourseSession {
     try {
       this.#xapiClient = await this.#buildXAPIClient();
     } catch (err) {
-      console.warn('[tessera] xAPI client setup failed', err);
+      console.warn('[tessera xapi] client setup failed', err);
     }
     if (this.#lifetime.signal.aborted || this.#terminated) return null;
     registerXAPIClient(this.#xapiClient);

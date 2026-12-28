@@ -7,7 +7,6 @@ import type { CourseConfig } from '../types.js';
  * URL, with no cmi5 fetch-token, LMS.LaunchData or cmi5 context.
  */
 export class XAPIAdapter extends BaseXAPILaunchAdapter {
-  protected readonly logName = 'xapi';
   protected readonly profile = STANDARDS.xapi;
   // Tin Can uses snake_case `activity_id` (NOT cmi5's camelCase `activityId`).
   protected readonly activityIdParam = 'activity_id';

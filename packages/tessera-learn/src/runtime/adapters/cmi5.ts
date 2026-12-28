@@ -71,7 +71,6 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
   #restricted = false;
   #heldFailed = false;
 
-  protected readonly logName = 'cmi5';
   protected readonly profile = STANDARDS.cmi5;
   protected readonly activityIdParam = 'activityId';
   protected readonly authParam = 'fetch';
