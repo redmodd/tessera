@@ -113,8 +113,12 @@
   }
 
   function onDragOver(e, targetIdx) {
-    if (!isDragging || q.locked) return;
+    // Refuse other drags here: left alone, the browser opens a dropped file.
     e.preventDefault();
+    if (!isDragging || q.locked) {
+      e.dataTransfer.dropEffect = 'none';
+      return;
+    }
     e.dataTransfer.dropEffect = 'move';
     dragOver = targetIdx;
   }
@@ -127,8 +131,8 @@
   }
 
   function onDrop(e, targetIdx) {
-    if (!isDragging) return;
     e.preventDefault();
+    if (!isDragging) return;
     onDragEnd();
     placeCard(targetIdx);
   }

@@ -20,8 +20,10 @@ function mountSorting() {
 
 // jsdom has no DragEvent or DataTransfer.
 function fire(el: Element, type: string) {
-  const e = new Event(type, { bubbles: true, cancelable: true });
-  Object.assign(e, { dataTransfer: {} });
+  const e = Object.assign(
+    new Event(type, { bubbles: true, cancelable: true }),
+    { dataTransfer: { dropEffect: '' } },
+  );
   el.dispatchEvent(e);
   flushSync();
   return e;
@@ -31,7 +33,9 @@ describe('Sorting drag and drop', () => {
   it("places the question's own card, one per drag", () => {
     const { card, dropTarget, placed } = mountSorting();
     fire(card, 'dragstart');
-    expect(fire(dropTarget, 'dragover').defaultPrevented).toBe(true);
+    const over = fire(dropTarget, 'dragover');
+    expect(over.defaultPrevented).toBe(true);
+    expect(over.dataTransfer.dropEffect).toBe('move');
     expect(dropTarget.classList).toContain('drag-over');
     fire(dropTarget, 'drop');
     expect(placed()).toHaveLength(1);
@@ -56,12 +60,14 @@ describe('Sorting drag and drop', () => {
         fire(card, 'dragend');
       },
     ],
-  ])('ignores %s', (_, startDrag) => {
+  ])('refuses %s', (_, startDrag) => {
     const { card, dropTarget, placed } = mountSorting();
     startDrag(card);
-    expect(fire(dropTarget, 'dragover').defaultPrevented).toBe(false);
+    const over = fire(dropTarget, 'dragover');
+    expect(over.defaultPrevented).toBe(true);
+    expect(over.dataTransfer.dropEffect).toBe('none');
     expect(dropTarget.classList).not.toContain('drag-over');
-    fire(dropTarget, 'drop');
+    expect(fire(dropTarget, 'drop').defaultPrevented).toBe(true);
     expect(placed()).toHaveLength(0);
   });
 });
