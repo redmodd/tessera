@@ -409,7 +409,7 @@ export async function runExport(
   const version = config.version || '1.0.0';
   if (/[\\/]/.test(version)) {
     throw new Error(
-      `"version" (${JSON.stringify(version)}) must not contain a slash: it goes in the name of the exported zip.`,
+      `[tessera] "version" (${JSON.stringify(version)}) must not contain a slash: it goes in the name of the exported zip.`,
     );
   }
 

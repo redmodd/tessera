@@ -190,7 +190,7 @@ export function useQuestion<I extends Interaction = Interaction>(
 ): UseQuestionHandle {
   if (!isNonBlankString(opts.id)) {
     throw new Error(
-      `useQuestion(): ${opts.text ? `the question ${JSON.stringify(opts.text)}` : 'a question'} needs an id: ` +
+      `[tessera] useQuestion(): ${opts.text ? `the question ${JSON.stringify(opts.text)}` : 'a question'} needs an id: ` +
         'a string that is unique on its page, such as "capital_of_france".',
     );
   }
@@ -374,7 +374,7 @@ export function useCompletion(): {
         if (import.meta.env?.DEV && !warnedNonManualCompletion) {
           warnedNonManualCompletion = true;
           console.warn(
-            "Tessera: useCompletion().markComplete() ignored — completion.mode is not 'manual'. " +
+            "[tessera] useCompletion().markComplete() ignored — completion.mode is not 'manual'. " +
               '(This warning is shown once per session.)',
           );
         }
@@ -515,7 +515,7 @@ export function useQuiz(
   const { progress } = requireNavContext('useQuiz()');
   if (!pageCtx?.quiz || pageCtx.index === undefined) {
     throw new Error(
-      'useQuiz() must be called on a page with a quiz config (export const pageConfig = { quiz: { ... } }).',
+      '[tessera] useQuiz() must be called on a page with a quiz config (export const pageConfig = { quiz: { ... } }).',
     );
   }
   const pageIndex = pageCtx.index;

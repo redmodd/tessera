@@ -145,7 +145,7 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
       // Format first: sessionOpen() can replace the LMS's last diagnostic.
       const detail = formatLMSErrorDetail(this.#errorReporter, code);
       if (!this.sessionOpen(code)) {
-        throw new Error(`LMS refused Initialize${detail}`);
+        throw new Error(`[tessera] LMS refused Initialize${detail}`);
       }
     }
 
@@ -161,7 +161,7 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
       raw = this.dialect.getValue(this.api, 'cmi.suspend_data');
     } catch (err) {
       console.warn(
-        'Tessera: LMS threw on GetValue(cmi.suspend_data); resume disabled for this launch',
+        '[tessera] LMS threw on GetValue(cmi.suspend_data); resume disabled for this launch',
         err,
       );
     }
@@ -170,7 +170,7 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
         this.state = JSON.parse(raw);
       } catch (err) {
         console.warn(
-          'Tessera: cmi.suspend_data is not valid JSON; resume disabled for this launch (the LMS may have truncated a prior write)',
+          '[tessera] cmi.suspend_data is not valid JSON; resume disabled for this launch (the LMS may have truncated a prior write)',
           err,
         );
       }
@@ -183,7 +183,7 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
       countRaw = this.dialect.getValue(this.api, 'cmi.interactions._count');
     } catch (err) {
       console.warn(
-        'Tessera: LMS threw on GetValue(cmi.interactions._count); new interactions will be written from index 0 and may overwrite prior session records',
+        '[tessera] LMS threw on GetValue(cmi.interactions._count); new interactions will be written from index 0 and may overwrite prior session records',
         err,
       );
       return;
@@ -194,7 +194,7 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
       this.#interactionCount = n;
     } else {
       console.warn(
-        `Tessera: LMS returned non-numeric cmi.interactions._count="${countRaw}"; new interactions will be written from index 0 and may overwrite prior session records`,
+        `[tessera] LMS returned non-numeric cmi.interactions._count="${countRaw}"; new interactions will be written from index 0 and may overwrite prior session records`,
       );
     }
   }
@@ -206,7 +206,7 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
     if (!this.#suspendOverflowWarned && json.length > this.stateLimit) {
       this.#suspendOverflowWarned = true;
       console.warn(
-        `Tessera: cmi.suspend_data is ${json.length} bytes, over the ` +
+        `[tessera] cmi.suspend_data is ${json.length} bytes, over the ` +
           `${this.dialect.profile.name} limit of ${this.stateLimit}. The LMS will likely ` +
           `truncate it and the next resume will lose state. Reduce ` +
           `usePersistence() payloads or switch export.standard to a ` +
@@ -244,7 +244,7 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
       : undefined;
     if (description === null) {
       console.warn(
-        `Tessera: the description of interaction "${questionId}" is left out of the LMS record: ${this.dialect.profile.name} rejects a second "{lang=" tag after the course language tag. Reword the start of the question.`,
+        `[tessera] the description of interaction "${questionId}" is left out of the LMS record: ${this.dialect.profile.name} rejects a second "{lang=" tag after the course language tag. Reword the start of the question.`,
       );
     }
     const { id, fields } = buildScormInteractionFields(
@@ -258,7 +258,7 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
     const earlier = this.#questionIdsByRecorded.get(id);
     if (earlier !== undefined && earlier !== questionId) {
       console.warn(
-        `Tessera: interactions "${earlier}" and "${questionId}" both record as "${id}" under ${this.dialect.profile.name}, so the LMS record cannot tell them apart. Give them distinct ids of ASCII letters, digits and underscores.`,
+        `[tessera] interactions "${earlier}" and "${questionId}" both record as "${id}" under ${this.dialect.profile.name}, so the LMS record cannot tell them apart. Give them distinct ids of ASCII letters, digits and underscores.`,
       );
     }
     this.#questionIdsByRecorded.set(id, questionId);

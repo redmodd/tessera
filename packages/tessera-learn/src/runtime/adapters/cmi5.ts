@@ -71,7 +71,6 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
   #restricted = false;
   #heldFailed = false;
 
-  protected readonly logName = 'cmi5';
   protected readonly profile = STANDARDS.cmi5;
   protected readonly activityIdParam = 'activityId';
   protected readonly authParam = 'fetch';
@@ -85,13 +84,13 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
       resp = await fetch(fetchUrl, { method: 'POST' });
     } catch (err) {
       throw new Error(
-        `Tessera cmi5: fetch token request failed (${errorMessage(err)}). The cmi5 launch fetch URL is single-use; reload from the LMS to retry.`,
+        `[tessera cmi5] fetch token request failed (${errorMessage(err)}). The cmi5 launch fetch URL is single-use; reload from the LMS to retry.`,
         { cause: err },
       );
     }
     if (!resp.ok) {
       throw new Error(
-        `Tessera cmi5: fetch token request returned ${resp.status}. The cmi5 launch fetch URL is single-use; reload from the LMS to retry.`,
+        `[tessera cmi5] fetch token request returned ${resp.status}. The cmi5 launch fetch URL is single-use; reload from the LMS to retry.`,
       );
     }
     const text = (await resp.text()).trim();
@@ -118,7 +117,7 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
             ? ` (error-code=${code ?? 'unknown'}${errText ? `: ${errText}` : ''})`
             : '';
         throw new Error(
-          `Tessera cmi5: fetch URL returned a JSON response without an 'auth-token' field${detail}. ` +
+          `[tessera cmi5] fetch URL returned a JSON response without an 'auth-token' field${detail}. ` +
             'The cmi5 fetch URL is single-use (§8.2.3.1); reload from the LMS to obtain a fresh launch.',
         );
       }
@@ -128,7 +127,7 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
     }
     if (!token) {
       throw new Error(
-        'Tessera cmi5: fetch token request returned an empty token. Expected a JSON body of the form {"auth-token": "..."}.',
+        '[tessera cmi5] fetch token request returned an empty token. Expected a JSON body of the form {"auth-token": "..."}.',
       );
     }
     return token;
@@ -156,7 +155,7 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
         this.returnURL = returnURL;
       } else if (returnURL) {
         console.warn(
-          `Tessera: ignoring cmi5 LaunchData returnURL ${JSON.stringify(returnURL)}; it is not an absolute http(s) URL`,
+          `[tessera cmi5] ignoring LaunchData returnURL ${JSON.stringify(returnURL)}; it is not an absolute http(s) URL`,
         );
       }
       const launchMastery = parseMastery(
@@ -232,7 +231,7 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
       const violatesFailed = status === 'failed' && scaled >= this.masteryScore;
       if (violatesPassed || violatesFailed) {
         console.warn(
-          `Tessera cmi5: refusing to attach scaled score ${scaled} to ` +
+          `[tessera cmi5] refusing to attach scaled score ${scaled} to ` +
             `${status === 'passed' ? 'Passed' : 'Failed'} (masteryScore=${this.masteryScore}); ` +
             `per cmi5 §9.3.${status === 'passed' ? '4' : '5'} the score would contradict the verb. ` +
             `Statement will be sent without a score.`,
@@ -284,13 +283,13 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
         return await resp.json();
       }
       console.warn(
-        `Tessera cmi5: LMS.LaunchData State GET returned ${resp.status}; ` +
+        `[tessera cmi5] LMS.LaunchData State GET returned ${resp.status}; ` +
           'cmi5 Defined Statements may be rejected by strict LRSes ' +
           '(missing Publisher Activity / session id).',
       );
     } catch (err) {
       console.warn(
-        `Tessera cmi5: LMS.LaunchData State GET failed (${errorMessage(err)}).`,
+        `[tessera cmi5] LMS.LaunchData State GET failed (${errorMessage(err)}).`,
       );
     }
     return null;
@@ -307,12 +306,12 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
       const resp = await this.xapiFetch(url, { method: 'GET' });
       if (!resp.ok && resp.status !== 404) {
         console.warn(
-          `Tessera cmi5: Agent Profile GET (cmi5LearnerPreferences) returned ${resp.status}.`,
+          `[tessera cmi5] Agent Profile GET (cmi5LearnerPreferences) returned ${resp.status}.`,
         );
       }
     } catch (err) {
       console.warn(
-        `Tessera cmi5: Agent Profile GET (cmi5LearnerPreferences) failed (${errorMessage(err)}).`,
+        `[tessera cmi5] Agent Profile GET (cmi5LearnerPreferences) failed (${errorMessage(err)}).`,
       );
     }
   }

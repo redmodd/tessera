@@ -70,14 +70,14 @@ export function callSyncOrWarn(
     if (lmsCallSucceeded(fn())) return;
   } catch (err) {
     console.warn(
-      `Tessera: LMS call threw${formatContext(context)} during terminate`,
+      `[tessera] LMS call threw${formatContext(context)} during terminate`,
       err,
     );
     return;
   }
   const code = readLastErrorCode(errorReporter);
   console.warn(
-    `Tessera: LMS call failed${formatContext(context)} during terminate${formatLMSErrorDetail(errorReporter, code)}`,
+    `[tessera] LMS call failed${formatContext(context)} during terminate${formatLMSErrorDetail(errorReporter, code)}`,
   );
 }
 
@@ -124,7 +124,7 @@ export async function withRetry(
     lastErrCode = readLastErrorCode(errorReporter);
     if (queueHooks && !threw && PERMANENT_LMS_ERRORS.has(Number(lastErrCode))) {
       console.warn(
-        `Tessera: LMS rejected the call${formatContext(context)}${formatLMSErrorDetail(errorReporter, lastErrCode)}, not retrying`,
+        `[tessera] LMS rejected the call${formatContext(context)}${formatLMSErrorDetail(errorReporter, lastErrCode)}, not retrying`,
       );
       return true;
     }
@@ -136,12 +136,12 @@ export async function withRetry(
   }
   if (threw) {
     console.warn(
-      `Tessera: LMS call threw${formatContext(context)} on final retry`,
+      `[tessera] LMS call threw${formatContext(context)} on final retry`,
       lastError,
     );
   }
   console.warn(
-    `Tessera: LMS call failed after retries${formatContext(context)}${formatLMSErrorDetail(errorReporter, lastErrCode)}`,
+    `[tessera] LMS call failed after retries${formatContext(context)}${formatLMSErrorDetail(errorReporter, lastErrCode)}`,
   );
   return false;
 }

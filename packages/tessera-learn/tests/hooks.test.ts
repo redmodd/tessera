@@ -131,10 +131,10 @@ describe('useQuestion — standalone mode', () => {
     for (const id of [undefined, null, '', '  ', 0, 1, true]) {
       expect(() =>
         useQuestion({ id: id as unknown as string, text: 'Pick a', response }),
-      ).toThrow('useQuestion(): the question "Pick a" needs an id:');
+      ).toThrow('[tessera] useQuestion(): the question "Pick a" needs an id:');
     }
     expect(() => useQuestion({ id: '', response })).toThrow(
-      'useQuestion(): a question needs an id:',
+      '[tessera] useQuestion(): a question needs an id:',
     );
   });
 

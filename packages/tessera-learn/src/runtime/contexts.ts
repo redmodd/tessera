@@ -76,7 +76,7 @@ export const [, setInPage, isInPage] = createContext<true>();
 // ---- Required-getter helpers ----
 
 function notInCourse(name: string): never {
-  throw new Error(`${name} must be called inside a Tessera course`);
+  throw new Error(`[tessera] ${name} must be called inside a Tessera course`);
 }
 
 export function requireNavContext(name: string): NavContext {

@@ -356,7 +356,7 @@ export class ProgressState {
 
   assertDeclaredGraded(pageIndex: number, slug: string) {
     if (this.#declaredGradedIndices.has(pageIndex)) return;
-    const message = `Tessera: page "${slug}" has a graded question but does not declare pageConfig.graded: true, so it will not count toward the course score or passed/failed. Add graded: true to its pageConfig.`;
+    const message = `[tessera] page "${slug}" has a graded question but does not declare pageConfig.graded: true, so it will not count toward the course score or passed/failed. Add graded: true to its pageConfig.`;
     if (import.meta.env?.DEV) throw new Error(message);
     if (this.#undeclaredWarned.has(pageIndex)) return;
     this.#undeclaredWarned.add(pageIndex);

@@ -77,7 +77,7 @@ export function tesseraPlugin(options: TesseraPluginOptions = {}) {
   const profile = standardProfile(standardOverride);
   if (standardOverride && !profile) {
     throw new Error(
-      `standardOverride must be ${quoteList(STANDARD_IDS)}, got ${formatValue(standardOverride)}`,
+      `[tessera] standardOverride must be ${quoteList(STANDARD_IDS)}, got ${formatValue(standardOverride)}`,
     );
   }
   const ctx = new BuildContext(profile?.id, audit);
@@ -535,7 +535,7 @@ function tesseraA11yCompilerPlugin(ctx: BuildContext): Plugin {
       if (a11ySettingsFrom(ctx.validatedConfig()).level === 'error') {
         reportValidationIssues({ errors: warnings, warnings: [] });
         throw new Error(
-          `Tessera: ${warnings.length} a11y issue(s) with a11y.level: 'error'. Fix the errors above to continue.`,
+          `[tessera] ${warnings.length} a11y issue(s) with a11y.level: 'error'. Fix the errors above to continue.`,
         );
       }
       reportValidationIssues({ errors: [], warnings });
@@ -636,7 +636,7 @@ function generateLmsAdapterModule({
   missingDetail,
 }: Extract<StandardProfile, { packaged: true }>): string {
   const message =
-    `Tessera: this course is configured for ${name} but ${missingDetail} ` +
+    `[tessera] this course is configured for ${name} but ${missingDetail} ` +
     `The course must be launched from an LMS that provides the ${name} runtime. ` +
     `If you are testing locally, run \`pnpm dev <course>\` instead, or set export.standard to "web".`;
   return `

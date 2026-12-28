@@ -944,7 +944,7 @@ test.describe.serial('LMS round-trip — CMI5', () => {
     await expect
       .poll(() => resumedDocuments.get('tessera-state-exit')?.length ?? 0)
       .toBeGreaterThan(KEEPALIVE_QUOTA - 2048);
-    expect(warnings).toEqual([expect.stringContaining('xAPI PUT')]);
+    expect(warnings).toEqual([expect.stringContaining('-byte PUT')]);
   });
 
   test('Exit course after a failed save stores a large exit state, then sends Terminated with keepalive before returning', async ({
@@ -1000,7 +1000,7 @@ test.describe.serial('LMS round-trip — CMI5', () => {
     );
     expect(exitStateBeforeTerminated).toBe(true);
     expect(terminatedBeforeReturn).toBe(true);
-    expect(warnings).toEqual([expect.stringContaining('xAPI PUT')]);
+    expect(warnings).toEqual([expect.stringContaining('-byte PUT')]);
   });
 
   test('a page restored from the back/forward cache ends the session and stops sending', async ({
@@ -1186,7 +1186,7 @@ test.describe.serial('LMS round-trip — xAPI', () => {
     expect((await exitPut).postData()?.length ?? 0).toBeGreaterThan(
       KEEPALIVE_QUOTA - 2048,
     );
-    expect(warnings).toEqual([expect.stringContaining('xAPI PUT')]);
+    expect(warnings).toEqual([expect.stringContaining('-byte PUT')]);
   });
 
   test('a resumed session reports the time so far on every statement, Terminated included', async ({

@@ -48,7 +48,7 @@ describe('SCORM2004Adapter', () => {
     api.GetLastError.mockReturnValue('104');
     api.GetErrorString.mockReturnValue('Content Instance Terminated');
     await expect(adapter.init()).rejects.toThrow(
-      'LMS refused Initialize (LMS error 104: Content Instance Terminated)',
+      '[tessera] LMS refused Initialize (LMS error 104: Content Instance Terminated)',
     );
   });
 
@@ -59,7 +59,7 @@ describe('SCORM2004Adapter', () => {
     api.GetErrorString.mockReturnValue('Already Initialized');
     api.GetValue.mockReturnValue('');
     await expect(adapter.init()).rejects.toThrow(
-      'LMS refused Initialize (LMS error 103: Already Initialized)',
+      '[tessera] LMS refused Initialize (LMS error 103: Already Initialized)',
     );
   });
 

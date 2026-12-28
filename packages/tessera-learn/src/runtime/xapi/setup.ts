@@ -23,7 +23,7 @@ import {
  */
 function devFallbackError(standard: LMSStandard): Error {
   return new Error(
-    `Tessera xAPI: ${STANDARDS[standard].missingDetail} ` +
+    `[tessera xapi] ${STANDARDS[standard].missingDetail} ` +
       'Launch this course from a real LMS / SCORM Cloud, or for dev work give ' +
       'this xapi destination an explicit endpoint (e.g. a local LRS at ' +
       'http://localhost:8080/data/xAPI/) and an actor, via xapi.actor or a ' +
@@ -67,7 +67,7 @@ function resolveDestination(
   if (entry.endpoint === 'lms') {
     if (!profile?.hasLaunchLRS) {
       console.warn(
-        "Tessera xAPI: ignoring xapi entry with endpoint: 'lms' under a non-launch export.",
+        "[tessera xapi] ignoring xapi entry with endpoint: 'lms' under a non-launch export.",
       );
       return null;
     }
@@ -87,7 +87,7 @@ function resolveDestination(
     return makeRejectingPublisher(
       () =>
         new XAPIConfigError(
-          `Tessera xAPI: destination ${id} has no auth. Set its auth in course.config.js, ` +
+          `[tessera xapi] destination ${id} has no auth. Set its auth in course.config.js, ` +
             `or export xapi[${id}].auth from course.runtime.js.`,
         ),
     );
@@ -102,7 +102,7 @@ function resolveDestination(
       return makeRejectingPublisher(() => devFallbackError(profile.id));
     }
     console.warn(
-      `Tessera xAPI: destination ${id} has no actor and the LMS supplied none to derive (no learner id, or an activityId that is not http(s) with actorAccountHomePage unset); skipping it.`,
+      `[tessera xapi] destination ${id} has no actor and the LMS supplied none to derive (no learner id, or an activityId that is not http(s) with actorAccountHomePage unset); skipping it.`,
     );
     return null;
   }
@@ -142,7 +142,7 @@ export async function buildXAPIClient(
       publishers.push(publisher);
     } catch (err) {
       console.warn(
-        'Tessera xAPI: failed to initialize a destination; skipping it.',
+        '[tessera xapi] failed to initialize a destination; skipping it.',
         err,
       );
     }

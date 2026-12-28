@@ -137,7 +137,7 @@ export class CourseSession {
         adapter.init(),
         new Promise((_, reject) => {
           initDeadline = setTimeout(
-            () => reject(new Error('adapter init timed out')),
+            () => reject(new Error('[tessera] adapter init timed out')),
             INIT_TIMEOUT_MS,
           );
         }),
@@ -158,7 +158,7 @@ export class CourseSession {
     try {
       await adapter.loadState();
     } catch (err) {
-      console.warn('Tessera: resume state load failed', err);
+      console.warn('[tessera] resume state load failed', err);
     }
     if (this.#lifetime.signal.aborted || this.#terminated) return null;
 
@@ -183,7 +183,7 @@ export class CourseSession {
         }
       }
     } catch (err) {
-      console.error('Tessera: resume state could not be restored', err);
+      console.error('[tessera] resume state could not be restored', err);
     }
     this.#persistenceReady = true;
     document.addEventListener('visibilitychange', this.#onVisibilityChange, {
@@ -204,7 +204,7 @@ export class CourseSession {
     try {
       this.#xapiClient = await this.#buildXAPIClient();
     } catch (err) {
-      console.warn('Tessera: xAPI client setup failed', err);
+      console.warn('[tessera xapi] client setup failed', err);
     }
     if (this.#lifetime.signal.aborted || this.#terminated) return null;
     registerXAPIClient(this.#xapiClient);
@@ -224,7 +224,7 @@ export class CourseSession {
       await this.#xapiClient?.flush(deadline);
       if (!this.#endSession()) return;
       await this.#adapter.exit(deadline).catch((err) => {
-        console.warn('Tessera: exit failed', err);
+        console.warn('[tessera] exit failed', err);
       });
     } finally {
       clearTimeout(timer);
@@ -275,7 +275,7 @@ export class CourseSession {
         if (this.#unsavableKeys.has(key)) continue;
         this.#unsavableKeys.add(key);
         console.warn(
-          `Tessera: usePersistence('${key}') holds a value that is not JSON-serializable; it is left out of the save`,
+          `[tessera] usePersistence('${key}') holds a value that is not JSON-serializable; it is left out of the save`,
           err,
         );
       }
@@ -321,7 +321,7 @@ export class CourseSession {
         continue;
       this.#trimWarned.add(kind);
       console.warn(
-        `Tessera: the saved state is over the ${limit}-byte limit, so ${consequence}`,
+        `[tessera] the saved state is over the ${limit}-byte limit, so ${consequence}`,
       );
     }
     return trimmed;
