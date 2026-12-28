@@ -467,7 +467,6 @@ describe('useQuestion — inside a <Quiz>', () => {
     expect(q).toBe(quiz.registerQuestion.mock.results[0].value);
     const arg = quiz.registerQuestion.mock.calls[0][0];
     expect(arg.id).toBe('q1');
-    expect(typeof arg.checkAnswer).toBe('function');
     expect(typeof arg.interaction).toBe('function');
     expect(arg.restore).toBe(restore);
   });
@@ -512,27 +511,6 @@ describe('useQuestion — inside a <Quiz>', () => {
       response: true,
       correct: true,
     });
-  });
-
-  it('checkAnswer() returns isCorrect(response()), false while unanswered', () => {
-    const quiz = provideQuizCtx();
-    provideNavCtx();
-
-    let current: Interaction | undefined = {
-      type: 'true-false',
-      response: true,
-      correct: true,
-    };
-    useQuestion({ id: 'q1', response: () => current });
-
-    const arg = quiz.registerQuestion.mock.calls[0][0];
-    expect(arg.checkAnswer()).toBe(true);
-    current = { type: 'true-false', response: false, correct: true };
-    expect(arg.checkAnswer()).toBe(false);
-    current = { type: 'true-false', response: true };
-    expect(arg.checkAnswer()).toBeNull();
-    current = undefined;
-    expect(arg.checkAnswer()).toBe(false);
   });
 
   it('reset is passed through to the quiz registration', () => {

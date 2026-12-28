@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { flushSync } from 'svelte';
-import { isCorrect, type Interaction } from '../src/runtime/interaction.js';
+import type { Interaction } from '../src/runtime/interaction.js';
 import type { UseQuestionHandle } from '../src/runtime/hooks.svelte.js';
 import type { QuizConfig } from '../src/runtime/types.js';
 import { StandaloneQuestion } from '../src/runtime/standalone-question.svelte.js';
@@ -28,7 +28,6 @@ function register(engine: QuizEngine, ...ids: string[]) {
   return ids.map((id) =>
     engine.registerQuestion({
       id,
-      checkAnswer: () => true,
       interaction: (): Interaction => ({
         type: 'true-false',
         response: true,
@@ -129,7 +128,10 @@ describe('clearing a question from an effect', () => {
 
   it('reset() keeps an answer an incorrect-only retry keeps', () => {
     const engine = makeEngine({ retryMode: 'incorrect-only' });
-    const q = engine.registerQuestion({ id: 'a', checkAnswer: () => null });
+    const q = engine.registerQuestion({
+      id: 'a',
+      interaction: () => ({ type: 'long-fill-in', response: 'x' }),
+    });
     const { cleanup } = track(() => q.reset());
 
     q.setAnswer('mine');
@@ -200,12 +202,288 @@ describe('submitting from an effect', () => {
   });
 });
 
+describe('a submit that throws', () => {
+  function setup(throwOn: 'response' | 'report') {
+    let failing = true;
+    const failIf = (source: typeof throwOn, id: string) => {
+      if (failing && source === throwOn && id === 'b') throw new Error('boom');
+    };
+    const report = vi.fn((id: string) => failIf('report', id));
+    const engine = makeEngine({}, undefined, report);
+    const [a, b] = ['a', 'b'].map((id) => {
+      const q: UseQuestionHandle = engine.registerQuestion({
+        id,
+        interaction: () => {
+          failIf('response', id);
+          return {
+            type: 'true-false',
+            response: q.answer === true,
+            correct: true,
+          };
+        },
+      });
+      return q;
+    });
+    return { engine, a, b, report, recover: () => (failing = false) };
+  }
+
+  it.each(['response', 'report'] as const)(
+    'scores and reports the corrected answers when the %s threw',
+    (throwOn) => {
+      const { engine, a, b, report, recover } = setup(throwOn);
+      a.setAnswer(false);
+      b.setAnswer(false);
+      expect(() => engine.submit()).toThrow('boom');
+      expect(a.locked).toBe(false);
+      expect(report).toHaveBeenCalledTimes(throwOn === 'response' ? 0 : 2);
+
+      recover();
+      a.setAnswer(true);
+      b.setAnswer(true);
+      engine.submit();
+
+      expect(a.correct).toBe(true);
+      expect(engine.score).toBe(100);
+      for (const id of ['a', 'b']) {
+        const last = report.mock.calls.filter((c) => c[0] === id).at(-1);
+        expect(last?.slice(1, 3)).toMatchObject([{ response: true }, true]);
+      }
+    },
+  );
+});
+
+describe('a feedback reveal that throws', () => {
+  it('leaves the question editable', () => {
+    const engine = makeEngine({ feedbackMode: 'immediate' });
+    const q: UseQuestionHandle = engine.registerQuestion({
+      id: 'a',
+      interaction: () => {
+        if (q.answer !== true) throw new Error('boom');
+        return { type: 'true-false', response: true, correct: true };
+      },
+    });
+    q.setAnswer(false);
+    expect(() => engine.revealFeedback(engine.questions[0])).toThrow('boom');
+    expect(q.locked).toBe(false);
+
+    q.setAnswer(true);
+    engine.revealFeedback(engine.questions[0]);
+    expect(q.locked).toBe(true);
+    engine.submit();
+    expect(engine.score).toBe(100);
+  });
+});
+
+describe('an incorrect-only retry that throws', () => {
+  it('judges every restored answer again on the next retry', () => {
+    const engine = makeEngine(
+      { retryMode: 'incorrect-only' },
+      {
+        attempts: 1,
+        score: 50,
+        responses: new Map([
+          ['a', true],
+          ['b', false],
+        ]),
+      },
+    );
+    let correct = true;
+    let failing = true;
+    const a = engine.registerQuestion({
+      id: 'a',
+      interaction: () => ({ type: 'true-false', response: true, correct }),
+      restore: (response) => response,
+    });
+    engine.registerQuestion({
+      id: 'b',
+      interaction: () => {
+        if (failing) throw new Error('boom');
+        return wrong();
+      },
+      restore: (response) => response,
+    });
+    expect(() => engine.retry()).toThrow('boom');
+
+    failing = false;
+    correct = false;
+    engine.retry();
+    expect(a.locked).toBe(false);
+  });
+});
+
+class Reading {
+  type = 'numeric' as const;
+  correct = { min: 7 };
+  get response() {
+    return 8;
+  }
+}
+
+class Bounds {
+  get min() {
+    return 7;
+  }
+  get max() {
+    return 9;
+  }
+}
+
+class Option {
+  #id: string;
+  constructor(id: string) {
+    this.#id = id;
+  }
+  get id() {
+    return this.#id;
+  }
+  get text() {
+    return `Option ${this.#id}`;
+  }
+}
+
+describe('a response that is a class instance with getters', () => {
+  it('is scored and reported', () => {
+    const report = vi.fn();
+    const engine = makeEngine({}, undefined, report);
+    const q = engine.registerQuestion({
+      id: 'a',
+      interaction: () => new Reading(),
+    });
+    q.setAnswer(8);
+    engine.submit();
+
+    expect(engine.score).toBe(100);
+    expect(report.mock.calls[0][1]).toEqual({
+      type: 'numeric',
+      response: 8,
+      correct: { min: 7 },
+    });
+  });
+
+  it('is scored on the value reported when each read gives a new one', () => {
+    const report = vi.fn();
+    const engine = makeEngine({}, undefined, report);
+    let reads = 0;
+    const q = engine.registerQuestion({
+      id: 'a',
+      interaction: () => ({
+        type: 'numeric',
+        get response() {
+          return ++reads;
+        },
+        correct: { min: 2 },
+      }),
+    });
+    q.setAnswer(1);
+    engine.submit();
+
+    expect(report.mock.calls[0][1].response).toBe(1);
+    expect(report.mock.calls[0][2]).toBe(false);
+    expect(engine.score).toBe(0);
+  });
+
+  it('is scored on the bounds of a range with getters', () => {
+    const report = vi.fn();
+    const engine = makeEngine({}, undefined, report);
+    const q = engine.registerQuestion({
+      id: 'a',
+      interaction: () => ({
+        type: 'numeric',
+        response: 0,
+        correct: new Bounds(),
+      }),
+    });
+    q.setAnswer(0);
+    engine.submit();
+
+    expect(engine.score).toBe(0);
+    const { min, max } = report.mock.calls[0][1].correct;
+    expect([min, max]).toEqual([7, 9]);
+  });
+
+  it('is reported with the ids and text of options with getters', () => {
+    const report = vi.fn();
+    const engine = makeEngine({}, undefined, report);
+    const choice = engine.registerQuestion({
+      id: 'a',
+      interaction: () => ({
+        type: 'choice',
+        response: ['x'],
+        options: [new Option('x'), 'y'],
+      }),
+    });
+    const matching = engine.registerQuestion({
+      id: 'b',
+      interaction: () => ({
+        type: 'matching',
+        response: [['l', 'r']],
+        optionPairs: { left: [new Option('l')], right: [new Option('r')] },
+      }),
+    });
+    choice.setAnswer('x');
+    matching.setAnswer('l');
+    engine.submit();
+
+    const read = ({ id, text }: Option) => [id, text];
+    const { options } = report.mock.calls[0][1];
+    const { left, right } = report.mock.calls[1][1].optionPairs;
+    expect(read(options[0])).toEqual(['x', 'Option x']);
+    expect(read(left[0])).toEqual(['l', 'Option l']);
+    expect(read(right[0])).toEqual(['r', 'Option r']);
+  });
+});
+
+describe('a widget that reorders its own array after feedback locks it', () => {
+  it('is scored and reported on the order it had', () => {
+    const report = vi.fn();
+    const engine = makeEngine({ feedbackMode: 'immediate' }, undefined, report);
+    const order = $state(['b', 'a']);
+    const q = engine.registerQuestion({
+      id: 'a',
+      interaction: () => ({
+        type: 'sequencing',
+        response: order,
+        correct: ['a', 'b'],
+      }),
+    });
+    q.setAnswer(order);
+    engine.revealFeedback(q);
+    order.reverse();
+    engine.submit();
+
+    expect(engine.score).toBe(0);
+    expect(report.mock.calls[0][1].response).toEqual(['b', 'a']);
+  });
+});
+
+describe('a widget that fills its response after feedback shows', () => {
+  it('is scored and reported on that response', () => {
+    const report = vi.fn();
+    const engine = makeEngine({ feedbackMode: 'immediate' }, undefined, report);
+    let value: boolean | undefined = undefined;
+    const q = engine.registerQuestion({
+      id: 'a',
+      interaction: () =>
+        value === undefined
+          ? undefined
+          : { type: 'true-false', response: value, correct: true },
+    });
+    q.setAnswer(true);
+    engine.revealFeedback(q);
+    expect(q.locked).toBe(true);
+
+    value = true;
+    engine.submit();
+    expect(engine.score).toBe(100);
+    expect(report).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('revealing feedback from an effect', () => {
   function makeSlider(initial?: number) {
     const engine = makeEngine({ graded: true, feedbackMode: 'immediate' });
     const q = engine.registerQuestion({
       id: 'a',
-      checkAnswer: () => false,
       interaction: wrong,
       initial: () => initial,
     });
@@ -225,6 +503,17 @@ describe('revealing feedback from an effect', () => {
 
     expect(q.answer).toBe(5);
     expect(q.locked).toBe(false);
+    cleanup();
+  });
+
+  it('settles when the effect also reads the question', () => {
+    const { engine, q } = makeSlider();
+    q.setAnswer(8);
+    const { cleanup } = track(() => {
+      void q.correct;
+      engine.revealFeedback(q);
+    });
+    expect(q.locked).toBe(true);
     cleanup();
   });
 
@@ -259,7 +548,6 @@ describe.each(['quiz', 'standalone'])('commit() on a %s question', (kind) => {
           )
         : makeEngine({ graded: true }, undefined, report).registerQuestion({
             id: 'a',
-            checkAnswer: () => isCorrect(response()),
             interaction: response,
             ...options,
             initial: () => options.initial,
@@ -319,7 +607,6 @@ describe.each(['plain', 'shuffle', 'standalone'])('%s question', (kind) => {
     const engine = makeEngine({ graded: true, shuffle: kind === 'shuffle' });
     const q = engine.registerQuestion({
       id: 'a',
-      checkAnswer: () => false,
       interaction: wrong,
       reset,
       initial: () => initial,

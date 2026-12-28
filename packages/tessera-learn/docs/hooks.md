@@ -157,7 +157,7 @@ function useQuestion(opts: {
   text?: string; // the question as the learner reads it; the LMS shows it as the interaction's description (not in SCORM 1.2)
   graded?: boolean; // standalone only
   pool?: string; // the quiz.draw pool this question is drawn from; ignored standalone
-  response: () => Interaction | undefined; // current answer, or undefined while unanswered; read at submit (and on each commit())
+  response: () => Interaction | undefined; // current answer, or undefined while unanswered; read at submit, on each commit() and when quiz feedback locks the question, so it must be up to date by then, including `correct`; later changes to a locked answer do not count
   score?: () => number; // standalone-only override (0–100)
   weight?: number; // page-level rollup weight (default 1)
   maxRetries?: number; // standalone retry cap, counted across visits to the page (default Infinity); ignored inside a quiz
@@ -255,8 +255,9 @@ Orchestration hook for any `quiz.svelte` (and the built-in `<Quiz>`). Throws on 
 - **A question stays registered once it mounts.** To show one question at a time, hide the others rather than unmounting them.
 - **`questions` lists only the current attempt, in its order.** Under `draw` or `shuffle` it is empty until the quiz draws, once its questions register, whether the page renders them at mount or the shell renders them later. Every per-question rule (`canSubmit`, the score, LMS reporting, the save, review) covers only the attempt. In an inline-layout shell, a custom widget must wrap its markup in `{#if q.inAttempt}`, or a question left out of the attempt still shows and takes answers that never count.
 - **Only `submit()` scores the quiz.** It reports every question to the LMS, records the page score and marks the quiz Completed/Passed/Failed.
+- **In `immediate` mode, call `quiz.revealFeedback(q)` before `q.commit()`,** as the built-in `<Quiz>` does. Revealing locks the answer, so the one reported is the one scored.
 - **`tessera-quiz-complete` is a notification, not the scoring path.** A shell that passes `element` gets it dispatched there after `submit()`, with `detail: { score, scored }` from that attempt. Dispatching it yourself is a build error.
-- **Widgets call `setAnswer()` only; the shell decides when an answer is final.** Call `q.commit()` to report one question before the end (the built-in `<Quiz>` does when `feedbackMode: 'immediate'` reveals it), and still call `submit()` at the end.
+- **Widgets call `setAnswer()` only; the shell decides when an answer is final.** Call `q.commit()` to report one question before the end, and still call `submit()` at the end.
 
 ```ts
 function useQuiz(opts?: { element?: () => HTMLElement | null }): {

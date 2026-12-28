@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
-import { isCorrect, type Interaction } from '../src/runtime/interaction.js';
+import type { Interaction } from '../src/runtime/interaction.js';
 import type {
   Question,
   UseQuestionHandle,
@@ -92,7 +92,6 @@ function completes(events: EngineProbe['events']) {
 function surveyQuestion(id: string) {
   return {
     id,
-    checkAnswer: () => null,
     interaction: (): Interaction => ({ type: 'long-fill-in', response: 'x' }),
   };
 }
@@ -100,7 +99,6 @@ function surveyQuestion(id: string) {
 function tfQuestion(id: string, response: boolean, correct: boolean) {
   return {
     id,
-    checkAnswer: () => response === correct,
     interaction: (): Interaction => ({
       type: 'true-false' as const,
       response,
@@ -173,10 +171,6 @@ describe('QuizEngine', () => {
       const q: UseQuestionHandle = engine.registerQuestion({
         id,
         initial: () => initial,
-        checkAnswer: () => {
-          const r = response();
-          return r ? isCorrect(r) : false;
-        },
         interaction: response,
         restore: (r) => r,
       });
@@ -407,7 +401,6 @@ describe('QuizEngine', () => {
     const { engine, reports } = makeEngine();
     engine.registerQuestion({
       id: 'a',
-      checkAnswer: () => engine.questions[0].answer === true,
       interaction: () => ({
         type: 'true-false',
         response: engine.questions[0].answer === true,
@@ -526,13 +519,12 @@ describe('QuizEngine', () => {
   });
 
   it('keeps the best score across attempts while score follows the last one', () => {
-    let correct = true;
+    let response = true;
     const swingQuestion = {
       id: 'a',
-      checkAnswer: () => correct,
       interaction: (): Interaction => ({
-        type: 'true-false' as const,
-        response: true,
+        type: 'true-false',
+        response,
         correct: true,
       }),
     };
@@ -543,7 +535,7 @@ describe('QuizEngine', () => {
     expect(engine.score).toBe(100);
     expect(engine.bestScore).toBe(100);
 
-    correct = false;
+    response = false;
     engine.retry();
     engine.questions[0].setAnswer(false);
     engine.submit();
@@ -635,7 +627,6 @@ describe('QuizEngine', () => {
         let response: boolean | undefined;
         return {
           id,
-          checkAnswer: () => response === correct,
           interaction: (): Interaction | undefined =>
             response === undefined
               ? undefined
@@ -863,26 +854,8 @@ describe('QuizEngine', () => {
       retryMode: 'incorrect-only',
     });
 
-    const aResp = true;
-    const bResp = false;
-    engine.registerQuestion({
-      id: 'a',
-      checkAnswer: () => aResp,
-      interaction: () => ({
-        type: 'true-false',
-        response: aResp,
-        correct: true,
-      }),
-    });
-    engine.registerQuestion({
-      id: 'b',
-      checkAnswer: () => bResp,
-      interaction: () => ({
-        type: 'true-false',
-        response: bResp,
-        correct: true,
-      }),
-    });
+    engine.registerQuestion(tfQuestion('a', true, true));
+    engine.registerQuestion(tfQuestion('b', false, true));
     engine.questions[0].setAnswer(true);
     engine.questions[1].setAnswer(false);
     engine.submit();
@@ -961,18 +934,15 @@ describe('QuizEngine', () => {
     expect(a.render).toBe(snippet);
   });
 
-  it('reportInteraction skips questions that do not expose interaction()', () => {
+  it('scores a question with no response as incorrect and does not report it', () => {
     const { engine, reports } = makeEngine();
     engine.registerQuestion(tfQuestion('a', true, true));
-    engine.registerQuestion({
-      id: 'b',
-      checkAnswer: () => true,
-      interaction: undefined as unknown as () => Interaction,
-    });
-    engine.questions[0].setAnswer(true);
-    engine.questions[1].setAnswer(true);
+    engine.registerQuestion({ id: 'b', interaction: () => undefined });
+    for (const q of engine.questions) q.setAnswer(true);
     engine.submit();
 
+    expect(engine.score).toBe(50);
+    expect(engine.questions[1].correct).toBe(false);
     expect(reports.map((r) => [r.id, r.interaction, r.correct])).toEqual([
       ['a', { type: 'true-false', response: true, correct: true }, true],
     ]);
@@ -981,26 +951,8 @@ describe('QuizEngine', () => {
   it('weighted score — Σ(w·correct)/Σ(w)*100 with mixed weights', () => {
     const { engine, events } = makeEngine();
     // 3-point question correct, 1-point question wrong → 75
-    engine.registerQuestion({
-      id: 'a',
-      weight: 3,
-      checkAnswer: () => true,
-      interaction: () => ({
-        type: 'true-false',
-        response: true,
-        correct: true,
-      }),
-    });
-    engine.registerQuestion({
-      id: 'b',
-      weight: 1,
-      checkAnswer: () => false,
-      interaction: () => ({
-        type: 'true-false',
-        response: false,
-        correct: true,
-      }),
-    });
+    engine.registerQuestion({ ...tfQuestion('a', true, true), weight: 3 });
+    engine.registerQuestion({ ...tfQuestion('b', false, true), weight: 1 });
     engine.questions[0].setAnswer(true);
     engine.questions[1].setAnswer(false);
     engine.submit();
@@ -1039,17 +991,17 @@ describe('QuizEngine', () => {
   });
 
   it('keeps a scored best over a later unscored attempt', () => {
-    let result: boolean | null = false;
+    let correct: string[] | undefined = ['y'];
     const { engine } = makeEngine({ graded: true, maxAttempts: 3 });
     engine.registerQuestion({
-      ...surveyQuestion('a'),
-      checkAnswer: () => result,
+      id: 'a',
+      interaction: () => ({ type: 'long-fill-in', response: 'x', correct }),
     });
     engine.questions[0].setAnswer('x');
     engine.submit();
     expect(engine.bestScore).toBe(0);
 
-    result = null;
+    correct = undefined;
     engine.retry();
     engine.questions[0].setAnswer('x');
     engine.submit();
@@ -1117,6 +1069,123 @@ describe('QuizEngine', () => {
 
     expect(q.answer).toBe(true);
     expect(engine.canSubmit).toBe(true);
+  });
+
+  describe('a widget that keeps its own copy of the answer and ignores `locked`', () => {
+    function ownState(engine: QuizEngine, id: string) {
+      const own = { order: ['b', 'a'], complete: true };
+      const interaction = (): Interaction => ({
+        type: 'sequencing',
+        response: own.order,
+        correct: ['a', 'b'],
+      });
+      const q = engine.registerQuestion({
+        id,
+        interaction,
+        complete: () => own.complete,
+        restore: (r) => {
+          own.order = [...(r as string[])];
+        },
+      });
+      q.setAnswer(true);
+      return { q, own };
+    }
+
+    it('scores, reports and saves the answer its feedback locked', () => {
+      const { engine, reports, completed, responses } = makeEngine({
+        graded: true,
+        feedbackMode: 'immediate',
+      });
+      const { q, own } = ownState(engine, 'a');
+      engine.revealFeedback(q);
+      own.order.reverse();
+      engine.revealFeedback(q);
+      q.commit();
+      expect(q.correct).toBe(false);
+      engine.submit();
+
+      expect(q.correct).toBe(false);
+      expect(completed).toEqual([0]);
+      expect(responses).toEqual([{ a: ['b', 'a'] }]);
+      expect(reports).toHaveLength(1);
+      expect(reports[0]).toMatchObject({
+        correct: false,
+        interaction: { response: ['b', 'a'] },
+      });
+    });
+
+    it('can still submit when the widget clears its copy after feedback', () => {
+      const { engine, completed } = makeEngine({ feedbackMode: 'immediate' });
+      const { q, own } = ownState(engine, 'a');
+      engine.revealFeedback(q);
+      own.complete = false;
+      expect(engine.canSubmit).toBe(true);
+      engine.submit();
+      expect(completed).toEqual([0]);
+    });
+
+    it('judges the submitted answer in review and on an incorrect-only retry', () => {
+      const { engine, completed, reports } = makeEngine({
+        graded: true,
+        retryMode: 'incorrect-only',
+      });
+      const right = ownState(engine, 'a');
+      const wrong = ownState(engine, 'b');
+      right.own.order.reverse();
+      engine.submit();
+      right.own.order.reverse();
+      wrong.own.order.reverse();
+      engine.startReview();
+      expect([right.q.correct, wrong.q.correct]).toEqual([true, false]);
+
+      engine.retry();
+      expect(right.q.isLockedCorrect).toBe(true);
+      expect(wrong.q.locked).toBe(false);
+      wrong.q.setAnswer(true);
+      engine.submit();
+      expect(completed).toEqual([50, 100]);
+      expect(reports.slice(2).map((r) => r.interaction.response)).toEqual([
+        ['a', 'b'],
+        ['a', 'b'],
+      ]);
+    });
+
+    it('keeps the answer an incorrect-only retry of restored results locks', () => {
+      const { engine, completed, reports } = makeEngine(
+        { graded: true, retryMode: 'incorrect-only' },
+        {
+          restore: {
+            attempts: 1,
+            score: 50,
+            responses: { a: ['a', 'b'], b: ['b', 'a'] },
+          },
+        },
+      );
+      const right = ownState(engine, 'a');
+      const wrong = ownState(engine, 'b');
+      engine.retry();
+      expect(right.q.isLockedCorrect).toBe(true);
+
+      right.own.order.reverse();
+      wrong.own.order.reverse();
+      wrong.q.setAnswer(true);
+      engine.submit();
+      expect(completed).toEqual([100]);
+      expect(reports[0].interaction.response).toEqual(['a', 'b']);
+    });
+
+    it('reads the widget again after feedback that did not lock, and after a retry', () => {
+      const { engine, completed } = makeEngine({ feedbackMode: 'review' });
+      const { q, own } = ownState(engine, 'a');
+      engine.revealFeedback(q);
+      own.order.reverse();
+      engine.submit();
+      engine.retry();
+      own.order.reverse();
+      q.setAnswer(true);
+      engine.submit();
+      expect(completed).toEqual([100, 0]);
+    });
   });
 
   it('does not reveal feedback on a cleared question, so it can be answered again', () => {
@@ -1378,7 +1447,7 @@ describe('QuizEngine quiz bank', () => {
     });
     const [a, b] = register(engine, pooled('a'), {
       ...pooled('b'),
-      checkAnswer: () => false,
+      interaction: tfQuestion('b', false, true).interaction,
     });
     vi.spyOn(Math, 'random').mockReturnValue(0);
     await Promise.resolve();
@@ -1900,6 +1969,7 @@ describe('QuizEngine quiz bank', () => {
 
     answerAll(engine);
     expect(ids(engine)).toEqual(['b1']);
+    await Promise.resolve();
     expect(warn).toHaveBeenCalledWith(
       expect.stringMatching(/asks for 3 from pool "basics", but only 1/),
     );
@@ -1915,6 +1985,7 @@ describe('QuizEngine quiz bank', () => {
 
     engine.submit();
     expect(engine.state).toBe('submitted');
+    await Promise.resolve();
     expect(warn).toHaveBeenCalledWith(
       expect.stringMatching(/asks for 3 from pool "basics", but only 1/),
     );
@@ -2032,6 +2103,18 @@ describe('QuizEngine quiz bank', () => {
     await Promise.resolve();
 
     answerAll(engine);
+    await Promise.resolve();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('counts every question of the update when a widget answers as it registers', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { engine } = makeEngine({ graded: true, draw: 2 });
+    for (const id of ['a', 'b'])
+      engine.registerQuestion(pooled(id)).setAnswer(true);
+    await Promise.resolve();
+
+    expect(ids(engine)).toEqual(['a', 'b']);
     expect(warn).not.toHaveBeenCalled();
   });
 
@@ -2130,12 +2213,14 @@ describe('useQuiz (Svelte wrapper)', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const m = mountHarness({ graded: true });
     const q = m.ref.handle!;
-    q.registerQuestion(tfQuestion('a', true, true));
+    for (const id of ['a', 'b']) q.registerQuestion(tfQuestion(id, true, true));
     q.questions[0].setAnswer(true);
     await flush();
     m.unmount();
     expect(warn).toHaveBeenCalledWith(
-      expect.stringMatching(/submit\(\) was never called/i),
+      expect.stringMatching(
+        /before submit\(\) was called, with an answer set on 1 of 2 questions/,
+      ),
     );
   });
 
@@ -2157,7 +2242,7 @@ describe('useQuiz (Svelte wrapper)', () => {
     await flush();
     m.unmount();
     expect(warn).not.toHaveBeenCalledWith(
-      expect.stringMatching(/submit\(\) was never called/i),
+      expect.stringMatching(/before submit\(\) was called/i),
     );
   });
 

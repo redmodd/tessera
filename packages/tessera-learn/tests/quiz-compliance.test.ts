@@ -43,7 +43,6 @@ describe('Quiz orchestration → LMS bridge compliance', () => {
     for (const f of ALL_INTERACTION_FIXTURES) {
       q.registerQuestion({
         id: f.id,
-        checkAnswer: () => f.expectedCorrect,
         interaction: () => f.interaction,
       });
     }
@@ -70,9 +69,12 @@ describe('Quiz orchestration → LMS bridge compliance', () => {
           "reportInteraction",
           "q-choice",
           {
+            "caseMatters": undefined,
             "correct": [
               "1",
             ],
+            "optionPairs": undefined,
+            "options": undefined,
             "response": [
               "1",
             ],
@@ -84,7 +86,10 @@ describe('Quiz orchestration → LMS bridge compliance', () => {
           "reportInteraction",
           "q-true-false",
           {
+            "caseMatters": undefined,
             "correct": true,
+            "optionPairs": undefined,
+            "options": undefined,
             "response": true,
             "type": "true-false",
           },
@@ -98,6 +103,8 @@ describe('Quiz orchestration → LMS bridge compliance', () => {
             "correct": [
               "Paris",
             ],
+            "optionPairs": undefined,
+            "options": undefined,
             "response": "paris",
             "type": "fill-in",
           },
@@ -111,6 +118,8 @@ describe('Quiz orchestration → LMS bridge compliance', () => {
             "correct": [
               "the canonical answer",
             ],
+            "optionPairs": undefined,
+            "options": undefined,
             "response": "a longer answer",
             "type": "long-fill-in",
           },
@@ -120,6 +129,7 @@ describe('Quiz orchestration → LMS bridge compliance', () => {
           "reportInteraction",
           "q-matching",
           {
+            "caseMatters": undefined,
             "correct": [
               [
                 "a",
@@ -130,6 +140,8 @@ describe('Quiz orchestration → LMS bridge compliance', () => {
                 "B",
               ],
             ],
+            "optionPairs": undefined,
+            "options": undefined,
             "response": [
               [
                 "a",
@@ -148,11 +160,14 @@ describe('Quiz orchestration → LMS bridge compliance', () => {
           "reportInteraction",
           "q-sequencing",
           {
+            "caseMatters": undefined,
             "correct": [
               "1",
               "2",
               "3",
             ],
+            "optionPairs": undefined,
+            "options": undefined,
             "response": [
               "1",
               "2",
@@ -166,10 +181,13 @@ describe('Quiz orchestration → LMS bridge compliance', () => {
           "reportInteraction",
           "q-numeric",
           {
+            "caseMatters": undefined,
             "correct": {
               "max": 45,
               "min": 40,
             },
+            "optionPairs": undefined,
+            "options": undefined,
             "response": 42,
             "type": "numeric",
           },
@@ -179,7 +197,10 @@ describe('Quiz orchestration → LMS bridge compliance', () => {
           "reportInteraction",
           "q-likert",
           {
+            "caseMatters": undefined,
             "correct": "agree",
+            "optionPairs": undefined,
+            "options": undefined,
             "response": "agree",
             "type": "likert",
           },
@@ -189,6 +210,7 @@ describe('Quiz orchestration → LMS bridge compliance', () => {
           "reportInteraction",
           "q-performance",
           {
+            "caseMatters": undefined,
             "correct": [
               [
                 "step1",
@@ -199,6 +221,8 @@ describe('Quiz orchestration → LMS bridge compliance', () => {
                 "next",
               ],
             ],
+            "optionPairs": undefined,
+            "options": undefined,
             "response": [
               [
                 "step1",
@@ -217,7 +241,10 @@ describe('Quiz orchestration → LMS bridge compliance', () => {
           "reportInteraction",
           "q-other",
           {
+            "caseMatters": undefined,
             "correct": "x",
+            "optionPairs": undefined,
+            "options": undefined,
             "response": "x",
             "type": "other",
           },
@@ -237,7 +264,6 @@ describe('Quiz orchestration → LMS bridge compliance', () => {
     for (const f of ALL_INTERACTION_FIXTURES) {
       q.registerQuestion({
         id: f.id,
-        checkAnswer: () => f.expectedCorrect,
         interaction: () => f.interaction,
       });
     }
@@ -271,7 +297,6 @@ describe('Quiz orchestration → LMS bridge compliance', () => {
       q.registerQuestion({
         id: f.id,
         weight: weights[f.id] ?? 1,
-        checkAnswer: () => f.expectedCorrect,
         interaction: () => f.interaction,
       });
     }

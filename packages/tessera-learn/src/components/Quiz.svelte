@@ -64,8 +64,9 @@
   });
 
   function revealCurrent() {
-    currentQuestion.commit();
+    // Reveals first, so the answer reported is the one feedback locked.
     handle.revealFeedback(currentQuestion);
+    currentQuestion.commit();
   }
 
   function changePhase(change) {

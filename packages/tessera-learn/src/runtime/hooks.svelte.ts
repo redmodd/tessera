@@ -1,6 +1,5 @@
 import { onDestroy, onMount, tick } from 'svelte';
 import {
-  isCorrect,
   reversedRange,
   textRange,
   type Interaction,
@@ -92,7 +91,8 @@ export interface UseQuestionOptions<I extends Interaction = Interaction> {
   maxRetries?: number;
   /**
    * Returns the current learner response, or undefined while unanswered.
-   * Called on submit and on each `commit()`.
+   * Called on submit, on each `commit()` and when quiz feedback locks the
+   * question. Later changes to a locked answer don't count.
    */
   response: () => I | undefined;
   /**
@@ -222,10 +222,6 @@ export function useQuestion<I extends Interaction = Interaction>(
       id: opts.id,
       weight: opts.weight,
       pool: opts.pool,
-      checkAnswer: () => {
-        const response = opts.response();
-        return response ? isCorrect(response) : false;
-      },
       initial: () => initial,
       reset: opts.reset,
       complete: opts.complete,
@@ -439,14 +435,15 @@ export interface UseQuizQuestionApi {
   pool?: string;
   /** Optional weight for the score rollup, default 1: `Σ(w·correct)/Σ(w)·100` over the questions with a `correct`. */
   weight?: number;
-  /** `null` when the question has no `correct`: it is left out of the score. */
-  checkAnswer: () => boolean | null;
   /** A function, so the engine's deep state doesn't proxy the answer. */
   initial?: () => unknown;
   reset?: () => void;
   complete?: () => boolean;
-  /** Returns the current Interaction payload for LMS reporting. */
-  interaction?: () => Interaction | undefined;
+  /**
+   * The current response, scored and sent to the LMS. With no `correct` it is
+   * left out of the score.
+   */
+  interaction: () => Interaction | undefined;
   /** The question text sent with the interaction. */
   text?: () => string | undefined;
   restore?: (response: InteractionResponse) => unknown;
@@ -496,9 +493,9 @@ function warnUnsubmittedQuiz(stats: QuizEngine['stats']): void {
   if (stats.submitCalled) return;
   if (stats.answersCount <= 0) return;
   console.warn(
-    '[tessera] useQuiz: submit() was never called before unmount, but the learner answered ' +
+    '[tessera] useQuiz: the quiz unmounted before submit() was called, with an answer set on ' +
       `${stats.answersCount} of ${stats.questionsCount} questions. ` +
-      'Did your custom quiz shell forget to call handle.submit()?',
+      'If the learner had finished, check that your quiz shell calls handle.submit().',
   );
 }
 

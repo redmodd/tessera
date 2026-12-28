@@ -18,7 +18,6 @@ import { setQuizContext } from '../src/runtime/hooks.svelte.js';
 interface Registration {
   id: string;
   text: () => string | undefined;
-  checkAnswer: () => boolean;
   interaction: () => Interaction;
   reset?: () => void;
 }

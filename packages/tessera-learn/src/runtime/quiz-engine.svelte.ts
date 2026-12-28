@@ -1,7 +1,7 @@
 import { untrack } from 'svelte';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { normalizeWeight, scoredMean } from './progress.svelte.js';
-import { restoreResponse, type Interaction } from './interaction.js';
+import { isCorrect, restoreResponse, type Interaction } from './interaction.js';
 import {
   drawGroups,
   drawShortfalls,
@@ -62,6 +62,11 @@ type InternalQuestion = UseQuizQuestionApi & {
   render: unknown;
 };
 
+interface JudgedResponse {
+  interaction: Interaction | undefined;
+  correct: boolean | null;
+}
+
 /**
  * The quiz engine: all reactive state, scoring, retry/feedback policy and the
  * register/submit/retry lifecycle. Directly instantiable (and unit-testable)
@@ -88,6 +93,8 @@ export class QuizEngine implements UseQuizHandle {
   #submitCalled = false; // plain field, not $state — only the wrapper's onDestroy reads it
   #feedbackShown = new SvelteSet<number>();
   #lockedCorrect = new SvelteSet<number>();
+  // Copies, because a widget can still change its own state while locked.
+  #lockedResponses = new SvelteMap<number, JudgedResponse>();
   // Each handle carries its index under this symbol, so a proxied copy resolves too.
   #indexKey = Symbol('tessera.questionIndex');
   #rewrittenIds = new Set<string>();
@@ -150,8 +157,29 @@ export class QuizEngine implements UseQuizHandle {
 
   #answerComplete(i: number): boolean {
     return (
-      this.#answered(i) && (this.#internalQuestions[i].complete?.() ?? true)
+      this.#answered(i) &&
+      (this.#lockedResponses.has(i) ||
+        (this.#internalQuestions[i].complete?.() ?? true))
     );
+  }
+
+  #judged(i: number): JudgedResponse {
+    const locked = this.#lockedResponses.get(i);
+    if (locked) return locked;
+    const current = this.#internalQuestions[i].interaction();
+    if (!current) return { interaction: undefined, correct: false };
+    // Read by name, as a spread skips a class's `$state` fields.
+    const { type, response, correct, caseMatters, options, optionPairs } =
+      current as Interaction & Record<string, unknown>;
+    const interaction = {
+      type,
+      response: $state.snapshot(response),
+      correct,
+      caseMatters,
+      options,
+      optionPairs,
+    } as Interaction;
+    return { interaction, correct: isCorrect(interaction) };
   }
 
   get #allAnswered(): boolean {
@@ -353,20 +381,25 @@ export class QuizEngine implements UseQuizHandle {
     return picked.map((q) => q.id);
   }
 
-  /** Runs once the learner acts, when every question should have registered. */
+  /**
+   * Runs once a question is answered. A widget can answer as it registers, so
+   * the check waits for the other questions registering in this update.
+   */
   #checkShortfalls(): void {
     if (!import.meta.env?.DEV || this.#poolsChecked) return;
     this.#poolsChecked = true;
-    const pools = this.#internalQuestions.map((q) => q.pool);
-    for (const { count, size, from } of drawShortfalls(
-      this.#deps.quizConfig.draw,
-      pools,
-    )) {
-      console.warn(
-        `[tessera] useQuiz: quiz.draw asks for ${count} ${from}, but only ` +
-          `${size} registered, so each attempt gets ${size}.`,
-      );
-    }
+    queueMicrotask(() => {
+      const pools = this.#internalQuestions.map((q) => q.pool);
+      for (const { count, size, from } of drawShortfalls(
+        this.#deps.quizConfig.draw,
+        pools,
+      )) {
+        console.warn(
+          `[tessera] useQuiz: quiz.draw asks for ${count} ${from}, but only ` +
+            `${size} registered, so each attempt gets ${size}.`,
+        );
+      }
+    });
   }
 
   registerQuestion(api: UseQuizQuestionApi): UseQuestionHandle {
@@ -451,10 +484,8 @@ export class QuizEngine implements UseQuizHandle {
   }
 
   #feedbackVisible(index: number): boolean {
-    const mode = this.feedbackMode;
-    if (mode === 'never' || this.restored) return false;
-    if (this.#reviewing) return true;
-    return mode === 'immediate' && this.#feedbackShown.has(index);
+    if (this.feedbackMode === 'never' || this.restored) return false;
+    return this.#reviewing || this.#feedbackShown.has(index);
   }
 
   // Runs untracked, as do the other actions here: an `$effect` that calls one
@@ -467,7 +498,14 @@ export class QuizEngine implements UseQuizHandle {
     const index = (q as unknown as Record<symbol, unknown>)[this.#indexKey];
     // Feedback locks the question, so unanswered it would block submit.
     if (typeof index !== 'number' || !this.#answerComplete(index)) return;
-    this.#feedbackShown.add(index);
+    // Only `immediate` feedback locks the question before submit. The copy comes
+    // first, so a widget that throws leaves the question editable.
+    if (this.feedbackMode === 'immediate') {
+      const judged = this.#judged(index);
+      // A widget still filling its response has nothing to copy yet.
+      if (judged.interaction) this.#lockedResponses.set(index, judged);
+      this.#feedbackShown.add(index);
+    }
     this.#touch(index);
   }
 
@@ -488,11 +526,14 @@ export class QuizEngine implements UseQuizHandle {
     }
 
     this.#checkShortfalls();
-    for (const i of attempt) this.#commit(i);
+    const judged = attempt.map((i) => [i, this.#judged(i)] as const);
+    for (const [i, j] of judged) this.#commit(i, j);
+    // Last, so a throw above leaves the questions to be read again.
+    for (const [i, j] of judged) this.#lockedResponses.set(i, j);
     this.#savedDraw = null;
     this.#persistedDraw = null;
 
-    const computed = this.#computeScore(attempt);
+    const computed = this.#computeScore(judged);
     const scored = computed !== null;
     // A quiz of only survey or reflection questions has nothing to fail.
     const score = computed ?? 100;
@@ -525,10 +566,10 @@ export class QuizEngine implements UseQuizHandle {
       this.#deps.quizConfig.retryMode === 'incorrect-only' ||
       questions.every((q) => q.restore)
     ) {
-      for (const q of questions) {
-        if (!q.restore) continue;
-        const response = q.interaction?.()?.response;
-        if (response !== undefined) responses.set(q.id, response);
+      for (const [i, { interaction }] of judged) {
+        const q = this.#internalQuestions[i];
+        const response = interaction?.response;
+        if (q.restore && response !== undefined) responses.set(q.id, response);
       }
     }
     this.#deps.onComplete(
@@ -564,21 +605,27 @@ export class QuizEngine implements UseQuizHandle {
   #retry(): void {
     if (!this.canRetry) return;
     const kept = new Set<number>();
-    this.#lockedCorrect.clear();
     const incorrectOnly = this.#deps.quizConfig.retryMode === 'incorrect-only';
     // A restored attempt missing a question can't be asked again as it was.
     const redraw =
       this.#attemptIds !== null && (!incorrectOnly || this.#questionMissing);
-    if (incorrectOnly && !redraw) {
-      for (const i of this.#attempt) {
-        // A question restored without its answer can read as correct, and
-        // locked it could never be answered.
-        if (!this.#answered(i)) continue;
-        const correct = this.#internalQuestions[i].checkAnswer();
-        if (correct) this.#lockedCorrect.add(i);
-        // An answer with no `correct` can't be wrong: it stays, still editable.
-        if (correct !== false) kept.add(i);
+    // A question restored without its answer can read as correct, and
+    // locked it could never be answered.
+    const answered =
+      incorrectOnly && !redraw
+        ? this.#attempt.filter((i) => this.#answered(i))
+        : [];
+    // All read before any is locked, so a widget that throws locks nothing.
+    const judged = answered.map((i) => [i, this.#judged(i)] as const);
+    this.#lockedCorrect.clear();
+    this.#lockedResponses.clear();
+    for (const [i, j] of judged) {
+      if (j.correct) {
+        this.#lockedCorrect.add(i);
+        this.#lockedResponses.set(i, j);
       }
+      // An answer with no `correct` can't be wrong: it stays, still editable.
+      if (j.correct !== false) kept.add(i);
     }
     this.#touched.clear();
     this.#reportedAnswers.clear();
@@ -596,28 +643,25 @@ export class QuizEngine implements UseQuizHandle {
     }
   }
 
-  #commit(index: number): void {
+  #commit(index: number, { interaction, correct }: JudgedResponse): void {
     const q = this.#internalQuestions[index];
-    const interaction = q.interaction?.();
     if (!interaction) return;
     const fingerprint = JSON.stringify(interaction);
     if (this.#reportedAnswers.get(index) === fingerprint) return;
-    this.#deps.report(q.id, interaction, q.checkAnswer(), q.text?.());
+    this.#deps.report(q.id, interaction, correct, q.text?.());
     this.#reportedAnswers.set(index, fingerprint);
   }
 
   /** Null when no question has a `correct` to score. */
-  #computeScore(attempt: number[]): number | null {
+  #computeScore(
+    judged: ReadonlyArray<readonly [number, JudgedResponse]>,
+  ): number | null {
     return scoredMean(
-      attempt.map((i) => {
-        const q = this.#internalQuestions[i];
-        const correct = q.checkAnswer();
-        return {
-          score: correct ? 100 : 0,
-          weight: q.weight,
-          unscored: correct === null,
-        };
-      }),
+      judged.map(([i, { correct }]) => ({
+        score: correct ? 100 : 0,
+        weight: this.#internalQuestions[i].weight,
+        unscored: correct === null,
+      })),
     );
   }
 
@@ -634,7 +678,7 @@ export class QuizEngine implements UseQuizHandle {
       get correct() {
         if (engine.restored) return null;
         if (!engine.#submitted && !engine.#feedbackVisible(i)) return null;
-        return engine.#internalQuestions[i].checkAnswer();
+        return engine.#judged(i).correct;
       },
       get answer() {
         return engine.#answers.get(i);
@@ -665,7 +709,7 @@ export class QuizEngine implements UseQuizHandle {
           // A submitted answer is already reported, in this visit or an earlier one.
           if (engine.#submitted || !engine.#inAttempt(i)) return;
           if (!engine.#answerComplete(i)) return;
-          engine.#commit(i);
+          engine.#commit(i, engine.#judged(i));
           engine.#touch(i);
         });
       },
