@@ -13,7 +13,11 @@ import {
   validateAuthCredential,
   joinFieldError,
 } from './agent-rules.js';
-import { validatePartialStatement, XAPIConfigError } from './validation.js';
+import {
+  validatePartialStatement,
+  XAPIConfigError,
+  XAPISendError,
+} from './validation.js';
 import { RETRY_ATTEMPTS, backoffMs } from '../adapters/retry.js';
 import { httpOrigin } from '../standards.js';
 import { isRecord } from '../types.js';
@@ -299,6 +303,7 @@ export class XAPIPublisher {
       } catch (err) {
         throw new XAPIConfigError(
           `xapi.actor resolver threw: ${errorMessage(err)}`,
+          { cause: err },
         );
       }
     }
@@ -318,7 +323,7 @@ export class XAPIPublisher {
   /** Returns the cached actor. Must be called after `init()` resolves. */
   getActor(): XAPIAgent {
     if (!this.#cachedActor) {
-      throw new XAPIConfigError(
+      throw new Error(
         'XAPIPublisher used before init() resolved. Await publisher.init() first.',
       );
     }
@@ -421,7 +426,7 @@ export class XAPIPublisher {
     if (this.#closed) {
       return {
         ok: false,
-        error: new XAPIConfigError(
+        error: new XAPISendError(
           'XAPIPublisher: Terminated was already sent; statement dropped.',
         ),
       };
@@ -429,7 +434,7 @@ export class XAPIPublisher {
     if (this.#unsent.length >= QUEUE_DEPTH_SATURATED) {
       return {
         ok: false,
-        error: new XAPIConfigError(
+        error: new XAPISendError(
           `XAPIPublisher queue saturated (${this.#unsent.length} in-flight); refusing further sends until the LRS catches up.`,
         ),
       };
@@ -633,6 +638,7 @@ export class XAPIPublisher {
     } catch (err) {
       throw new XAPIConfigError(
         `xapi.auth resolver threw: ${errorMessage(err)}`,
+        { cause: err },
       );
     }
     const err = validateAuthCredential(resolved);

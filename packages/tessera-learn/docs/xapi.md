@@ -111,6 +111,14 @@ const result = await xapi.sendStatement({ verb, object });
 
 `destinations[]` lets you handle partial failures under fan-out. The publisher validates only: `verb.id` non-empty, `object.id` non-empty when supplied, `result.score.scaled` in `[-1, 1]` when supplied, and that the statement is JSON-serializable. Everything else passes through; the LRS reports shape errors via `destinations[].error`.
 
+Check `destinations[].error.name` to tell failures apart:
+
+| `error.name`      | Meaning                                                                                                                                                                |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `XAPIConfigError` | The `auth` resolver threw (`error.cause` holds what it threw) or returned an invalid credential, or the LRS rejected its credential twice in a row on an earlier send. |
+| `XAPISendError`   | Tessera refused the send: 1000 statements are already waiting, or the session has sent Terminated.                                                                     |
+| Anything else     | The request failed or the LRS rejected it. `status` is set when the LRS answered.                                                                                      |
+
 ## Not supported
 
 OAuth at the publisher level, statement signing/attachment helpers, offline/IndexedDB queue, State API under SCORM and web, voiding, mid-session actor refresh, group actors.

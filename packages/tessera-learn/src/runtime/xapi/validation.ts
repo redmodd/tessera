@@ -2,11 +2,19 @@ import type { PartialStatement } from './types.js';
 import { errorMessage } from '../errors.js';
 import { isRecord } from '../types.js';
 
-/** Thrown for runtime-validation failures (auth/actor resolver misuse). */
+/** A destination's config, or its auth or actor resolver, is at fault. */
 export class XAPIConfigError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = 'XAPIConfigError';
+  }
+}
+
+/** The publisher refused a send that has nothing wrong with its config. */
+export class XAPISendError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'XAPIConfigError';
+    this.name = 'XAPISendError';
   }
 }
 
