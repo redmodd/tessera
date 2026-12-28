@@ -6,7 +6,6 @@ import { mountQuestion } from './helpers/mount.js';
 
 function mountSorting() {
   const { target } = mountQuestion(Sorting, {
-    question: 'Sort these',
     items: ['Apple', 'Pear'],
     targets: ['Fruit'],
     correct: [0, 0],
@@ -47,12 +46,7 @@ describe('Sorting drag and drop', () => {
 
   it.each([
     ['text or a file', () => {}],
-    [
-      "another question's card",
-      () => {
-        fire(mountSorting().card, 'dragstart');
-      },
-    ],
+    ["another question's card", () => fire(mountSorting().card, 'dragstart')],
     [
       'anything after its own drag was cancelled',
       (card: Element) => {
