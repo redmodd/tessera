@@ -196,7 +196,7 @@ describe('generated index.html Content-Security-Policy', () => {
     const validation = get('tessera:validation');
     const plugin = get('tessera:index-html');
     writeConfigSource('export default {');
-    expect(() => buildStart(validation)).toThrow('Tessera validation failed');
+    expect(() => buildStart(validation)).toThrow('[tessera] Validation failed');
     expect(() => buildStart(plugin)).toThrow(
       'course.config.js has no validated snapshot',
     );
@@ -641,7 +641,7 @@ describe('sources changed after validation', () => {
       resolve(projectRoot, page),
       '<script module>\nexport const pageConfig = { title: someTitle };\n</script>',
     );
-    expect(() => buildStart(validation)).toThrow('Tessera validation failed');
+    expect(() => buildStart(validation)).toThrow('[tessera] Validation failed');
     expect(() => buildEnd(validation)).not.toThrow();
   });
 });
@@ -1091,7 +1091,7 @@ describe('dev revalidation', () => {
     writeConfigSource('export default {');
     const validation = findPlugin('tessera:validation', 'serve');
 
-    expect(() => configure(validation)).toThrow('Tessera validation failed');
+    expect(() => configure(validation)).toThrow('[tessera] Validation failed');
   });
 
   it('refuses a project with errors again once its server has closed', () => {
@@ -1101,7 +1101,7 @@ describe('dev revalidation', () => {
     (validation.closeServer as any).call(validation, { reason: 'close' });
     writeConfigSource('export default {');
 
-    expect(() => configure(validation)).toThrow('Tessera validation failed');
+    expect(() => configure(validation)).toThrow('[tessera] Validation failed');
   });
 
   it('refuses a project with errors after a start that another plugin failed', () => {
@@ -1117,7 +1117,7 @@ describe('dev revalidation', () => {
     writeConfigSource('export default {');
     const validation = findPlugin('tessera:validation', 'serve');
 
-    expect(() => configure(validation)).toThrow('Tessera validation failed');
+    expect(() => configure(validation)).toThrow('[tessera] Validation failed');
   });
 
   it('keeps revalidating when another server on the same root closes', async () => {

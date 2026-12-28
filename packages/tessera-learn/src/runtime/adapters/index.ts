@@ -31,7 +31,7 @@ export function createAdapter(
     const adapter = LMS_ADAPTERS[profile.id].connect(config);
     if (adapter) return adapter;
     console.warn(
-      `Tessera (dev): ${profile.missingDetail} Falling back to localStorage.`,
+      `[tessera] ${profile.missingDetail} Falling back to localStorage.`,
     );
   }
   return new WebAdapter(config, manifest);

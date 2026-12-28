@@ -73,14 +73,14 @@ export class BuildContext {
     if (!this.isBuild) return;
     if (isInside(this.outDir, this.root)) {
       throw new Error(
-        `build.outDir (${this.outDir}) must not be or contain the project root.`,
+        `[tessera] build.outDir (${this.outDir}) must not be or contain the project root.`,
       );
     }
     // The build would empty the folder, then write the zip into what it packages.
     // On a case-insensitive disk, `Exports` is the same folder.
     if (relative(this.root, this.outDir).toLowerCase() === EXPORTS_DIR) {
       throw new Error(
-        `build.outDir (${this.outDir}) must not be the course's ${EXPORTS_DIR} folder, which holds the exported zips.`,
+        `[tessera] build.outDir (${this.outDir}) must not be the course's ${EXPORTS_DIR} folder, which holds the exported zips.`,
       );
     }
   }
@@ -95,7 +95,7 @@ export class BuildContext {
     reportValidationIssues(result);
     if (result.errors.length > 0) {
       throw new Error(
-        `Tessera validation failed with ${result.errors.length} error(s). Fix the errors above to continue.`,
+        `[tessera] Validation failed with ${result.errors.length} error(s). Fix the errors above to continue.`,
       );
     }
     if (!this.isBuild) return result;
@@ -121,7 +121,7 @@ export class BuildContext {
       .sort();
     if (changed.length > 0) {
       throw new Error(
-        `Tessera: ${changed.length} file(s) changed during the build, after validation: ${changed.join(', ')}. Run the build again. If it fails every time, a plugin is saving a source after validation: move that save into its buildStart hook.`,
+        `[tessera] ${changed.length} file(s) changed during the build, after validation: ${changed.join(', ')}. Run the build again. If it fails every time, a plugin is saving a source after validation: move that save into its buildStart hook.`,
       );
     }
   }

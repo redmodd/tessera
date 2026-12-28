@@ -186,7 +186,7 @@ describe('ending a CourseSession', () => {
     expect(saved.at(-1)!.u).toEqual({ note: 'kept' });
     expect(warn).toHaveBeenCalledOnce();
     expect(warn).toHaveBeenCalledWith(
-      "Tessera: usePersistence('big') holds a value that is not JSON-serializable; it is left out of the save",
+      "[tessera] usePersistence('big') holds a value that is not JSON-serializable; it is left out of the save",
       expect.any(TypeError),
     );
   });
@@ -285,7 +285,7 @@ describe('ending a CourseSession', () => {
 
     expect(session.exitPhase).toBe('ended');
     expect(warn).toHaveBeenCalledWith(
-      'Tessera: exit failed',
+      '[tessera] exit failed',
       expect.any(Error),
     );
     expect(close).toHaveBeenCalled();

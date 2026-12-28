@@ -114,7 +114,7 @@ export function lrsFetch(
   const bytes = byteLength(init.body ?? '');
   if (!fitsKeepalive(bytes)) {
     console.warn(
-      `Tessera: a ${bytes}-byte xAPI ${init.method ?? 'GET'} does not fit in ` +
+      `[tessera] a ${bytes}-byte xAPI ${init.method ?? 'GET'} does not fit in ` +
         `the 64 KiB browsers allow keepalive requests in flight ` +
         `(${keepaliveBytesInFlight} bytes in flight), so it is sent without ` +
         `keepalive and is lost if the page closes first.`,
@@ -437,7 +437,7 @@ export class XAPIPublisher {
     if (!this.#queueWarned && this.#unsent.length >= QUEUE_DEPTH_WARN) {
       this.#queueWarned = true;
       console.warn(
-        `Tessera: xAPI publisher queue depth ${this.#unsent.length} (>= ${QUEUE_DEPTH_WARN}). ` +
+        `[tessera] xAPI publisher queue depth ${this.#unsent.length} (>= ${QUEUE_DEPTH_WARN}). ` +
           `Each pending statement is retained in the promise chain's closure until it drains; ` +
           `consider rate-limiting authoring sends.`,
       );

@@ -34,7 +34,7 @@ describe('CourseSession bounds adapter.init()', () => {
     });
 
     await vi.advanceTimersByTimeAsync(15_000);
-    expect((await started)?.message).toBe('adapter init timed out');
+    expect((await started)?.message).toBe('[tessera] adapter init timed out');
     expect(session.persistenceReady).toBe(false);
   });
 

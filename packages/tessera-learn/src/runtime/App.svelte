@@ -193,7 +193,7 @@
     const loader = pageModules[page.importPath];
     if (!loader) {
       console.error(
-        `Tessera: No loader for page ${index} at ${page.importPath}`,
+        `[tessera] No loader for page ${index} at ${page.importPath}`,
       );
       pageError = new Error(`Page not found: ${page.importPath}`);
       PageComponent = null;
@@ -221,7 +221,7 @@
       })
       .catch((err) => {
         if (gen !== loadGeneration || session.exitPhase) return; // stale
-        console.error(`Tessera: Failed to load page ${index}`, err);
+        console.error(`[tessera] Failed to load page ${index}`, err);
         pageError = err;
         showPage(index);
       });
@@ -238,7 +238,7 @@
 
   let renderError = null;
   function showRenderError(err) {
-    console.error(`Tessera: Page ${renderedPageIndex} failed to render`, err);
+    console.error(`[tessera] Page ${renderedPageIndex} failed to render`, err);
     pageError = renderError = err;
   }
 
@@ -261,7 +261,7 @@
   onMount(async () => {
     launchError ??= await session.start();
     if (launchError) {
-      console.error('Tessera: launch failed', launchError);
+      console.error('[tessera] launch failed', launchError);
       pageLoading = false;
     }
   });

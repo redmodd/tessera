@@ -829,7 +829,7 @@ function fitResponse(
   checkValue(i, 'response', items, fmt);
   if (longPart) {
     console.warn(
-      `Tessera: interaction "${questionId}" has ${longPart} over the ${partMax} characters this export standard records; the LMS gets at most its first ${partMax} characters.`,
+      `[tessera] interaction "${questionId}" has ${longPart} over the ${partMax} characters this export standard records; the LMS gets at most its first ${partMax} characters.`,
     );
   }
   const value = items.join(fmt.itemDelim);
@@ -840,7 +840,7 @@ function fitResponse(
   const cut =
     !list || (!whole && i.type === 'performance') ? cutText(value, max) : whole;
   console.warn(
-    `Tessera: the response of interaction "${questionId}" is ${value.length} characters but this export standard records at most ${max}; ${cut ? `the LMS gets the first ${cut.length} characters` : 'it is left out of the LMS record'}.`,
+    `[tessera] the response of interaction "${questionId}" is ${value.length} characters but this export standard records at most ${max}; ${cut ? `the LMS gets the first ${cut.length} characters` : 'it is left out of the LMS record'}.`,
   );
   return cut || null;
 }
@@ -855,7 +855,7 @@ function recordable<T>(
   } catch (err) {
     if (!(err instanceof UnrecordableError)) throw err;
     console.warn(
-      `Tessera: the ${field} of interaction "${questionId}" is left out of the LMS record: ${err.message}.`,
+      `[tessera] the ${field} of interaction "${questionId}" is left out of the LMS record: ${err.message}.`,
     );
     return null;
   }
@@ -881,7 +881,7 @@ export function formatPatterns(
   return recordable(questionId, 'correct answer', () => {
     const { kept, warnings } = fitPatterns(i, fmt);
     for (const warning of warnings) {
-      console.warn(`Tessera: interaction "${questionId}" ${warning}.`);
+      console.warn(`[tessera] interaction "${questionId}" ${warning}.`);
     }
     return kept;
   });
@@ -902,7 +902,7 @@ function warnResponseIds(
     const invalid = ids.find((id) => !/^[0-9a-z]$/.test(fmt.responseId(id)));
     if (invalid !== undefined) {
       console.warn(
-        `Tessera: interaction "${questionId}" sends the id "${invalid}" without options; SCORM 1.2 allows one character (0-9, a-z) per id, so strict LMSs reject it. Pass options to record each id as its position.`,
+        `[tessera] interaction "${questionId}" sends the id "${invalid}" without options; SCORM 1.2 allows one character (0-9, a-z) per id, so strict LMSs reject it. Pass options to record each id as its position.`,
       );
     }
   } else {
@@ -911,7 +911,7 @@ function warnResponseIds(
     );
     if (long !== undefined) {
       console.warn(
-        `Tessera: interaction "${questionId}" records the id "${long}" cut to the 250 characters this export standard allows, so the LMS record loses its end. Give it a shorter id.`,
+        `[tessera] interaction "${questionId}" records the id "${long}" cut to the 250 characters this export standard allows, so the LMS record loses its end. Give it a shorter id.`,
       );
     }
   }
@@ -922,14 +922,14 @@ function warnResponseIds(
       recorded,
     } = merged;
     console.warn(
-      `Tessera: interaction "${questionId}" records the ids "${a}" and "${b}" both as "${recorded}", so the LMS record cannot tell them apart. Give them ids that differ in more than punctuation or accents.`,
+      `[tessera] interaction "${questionId}" records the ids "${a}" and "${b}" both as "${recorded}", so the LMS record cannot tell them apart. Give them ids that differ in more than punctuation or accents.`,
     );
   } else if (i.type === 'likert') {
     // Values from different learners can merge too, so this warns on any change.
     const changed = ids.find((v) => fmt.responseId(v, Infinity) !== v);
     if (changed !== undefined) {
       console.warn(
-        `Tessera: interaction "${questionId}" records the likert value "${changed}" as "${fmt.responseId(changed)}". SCORM records values that differ only in punctuation or accents as the same value, and letters of other scripts as code points. Send values of ASCII letters, digits and underscores.`,
+        `[tessera] interaction "${questionId}" records the likert value "${changed}" as "${fmt.responseId(changed)}". SCORM records values that differ only in punctuation or accents as the same value, and letters of other scripts as code points. Send values of ASCII letters, digits and underscores.`,
       );
     }
   }
@@ -955,7 +955,7 @@ function warnStepAnswers(
   const changed = correct.find(({ written, recorded }) => written !== recorded);
   if (changed) {
     console.warn(
-      `Tessera: interaction "${questionId}" records the correct step answer "${changed.written}" as "${changed.recorded}". To record a correct step answer as written, use only ASCII letters, digits, _ and ., or a negative decimal with 1 to 5 digits before the point and at most 18 after.`,
+      `[tessera] interaction "${questionId}" records the correct step answer "${changed.written}" as "${changed.recorded}". To record a correct step answer as written, use only ASCII letters, digits, _ and ., or a negative decimal with 1 to 5 digits before the point and at most 18 after.`,
     );
   }
   const steps = i.correct.map(([step]) => step);
@@ -980,7 +980,7 @@ function warnStepAnswers(
       (_, k) => fits('written', k) !== fits('recorded', k),
     );
     console.warn(
-      `Tessera: interaction "${questionId}" records the step answer "${response[k].written}" as "${response[k].recorded}", so the LMS record and the result disagree on whether it matches the correct answer "${correct[k].written}".`,
+      `[tessera] interaction "${questionId}" records the step answer "${response[k].written}" as "${response[k].recorded}", so the LMS record and the result disagree on whether it matches the correct answer "${correct[k].written}".`,
     );
   }
 }

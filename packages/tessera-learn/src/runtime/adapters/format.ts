@@ -82,7 +82,7 @@ export function parseMastery(
         : NaN;
   if (n >= min && n <= max) return Math.max(n, 0) / max;
   console.warn(
-    `Tessera: ${source} is not a decimal in [${min},${max}] (got "${raw}"); ignoring.`,
+    `[tessera] ${source} is not a decimal in [${min},${max}] (got "${raw}"); ignoring.`,
   );
   return null;
 }

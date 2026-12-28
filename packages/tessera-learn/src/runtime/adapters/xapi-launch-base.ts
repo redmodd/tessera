@@ -117,7 +117,7 @@ function interactionComponents(
     new Set(ids).size !== ids.length
   ) {
     console.warn(
-      `Tessera: interaction "${questionId}" leaves its ${list} list out of the LRS record: xAPI needs an array of options, each with a distinct string id.`,
+      `[tessera] interaction "${questionId}" leaves its ${list} list out of the LRS record: xAPI needs an array of options, each with a distinct string id.`,
     );
     return null;
   }
@@ -234,7 +234,7 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
     this.endpoint = (params.get('endpoint') || '').replace(/\/?$/, '/');
     if (!httpOrigin(this.endpoint)) {
       throw new Error(
-        `Tessera ${this.logName}: launch parameter 'endpoint' is not an absolute http(s) URL. The LMS did not send a usable LRS endpoint.`,
+        `[tessera ${this.logName}] launch parameter 'endpoint' is not an absolute http(s) URL. The LMS did not send a usable LRS endpoint.`,
       );
     }
     this.#activityId = params.get(this.activityIdParam) || '';
@@ -247,7 +247,7 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
     const invalidAuth = validateAuthCredential(this.#authToken);
     if (invalidAuth) {
       throw new Error(
-        `Tessera ${this.logName}: ${this.credentialLabel} ${invalidAuth}`,
+        `[tessera ${this.logName}] ${this.credentialLabel} ${invalidAuth}`,
       );
     }
     const publisher = new XAPIPublisher({
@@ -323,12 +323,12 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
       });
       if (!resp.ok) {
         console.warn(
-          `Tessera ${this.logName}: State API PUT returned ${resp.status}; learner progress did not persist.`,
+          `[tessera ${this.logName}] State API PUT returned ${resp.status}; learner progress did not persist.`,
         );
       }
       return resp.ok;
     } catch (err) {
-      console.warn(`Tessera ${this.logName}: Failed to save state`, err);
+      console.warn(`[tessera ${this.logName}] Failed to save state`, err);
       return false;
     }
   }
@@ -540,7 +540,7 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
       return actor;
     } catch (err) {
       throw new Error(
-        `Tessera ${this.logName}: launch parameter 'actor' is malformed (${errorMessage(err)}). The LMS did not send a valid Identified Agent JSON.`,
+        `[tessera ${this.logName}] launch parameter 'actor' is malformed (${errorMessage(err)}). The LMS did not send a valid Identified Agent JSON.`,
         { cause: err },
       );
     }
@@ -570,14 +570,14 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
       (outcome) => {
         if (!outcome.ok) {
           console.warn(
-            `Tessera ${this.logName}: ${label} statement rejected by LRS (${outcome.status ?? 'network error'})`,
+            `[tessera ${this.logName}] ${label} statement rejected by LRS (${outcome.status ?? 'network error'})`,
             outcome.error,
           );
         }
       },
       (err) => {
         console.warn(
-          `Tessera ${this.logName}: failed to send ${label} statement`,
+          `[tessera ${this.logName}] failed to send ${label} statement`,
           err,
         );
       },
@@ -657,7 +657,7 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
     this.state = null;
     if (this.#terminated) return;
     console.warn(
-      `Tessera ${this.logName}: State API GET failed after ${RETRY_ATTEMPTS} attempts (${lastDetail}); resume disabled, and progress will not be saved this launch so the unread state is left intact.`,
+      `[tessera ${this.logName}] State API GET failed after ${RETRY_ATTEMPTS} attempts (${lastDetail}); resume disabled, and progress will not be saved this launch so the unread state is left intact.`,
     );
   }
 
@@ -674,7 +674,7 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
       return JSON.parse(body);
     } catch {
       console.warn(
-        `Tessera ${this.logName}: State API returned an unparseable document; starting fresh and overwriting it.`,
+        `[tessera ${this.logName}] State API returned an unparseable document; starting fresh and overwriting it.`,
       );
       return null;
     }

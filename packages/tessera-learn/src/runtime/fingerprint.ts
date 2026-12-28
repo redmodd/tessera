@@ -30,7 +30,7 @@ export function shouldRestore(
   if (resume === 'never') return false;
   if (saved.f !== currentFingerprint) {
     console.warn(
-      'Tessera: discarding resume state saved for a different course structure or runtime version',
+      '[tessera] discarding resume state saved for a different course structure or runtime version',
     );
     return false;
   }

@@ -38,7 +38,7 @@ export class WebAdapter extends BaseAdapter {
     try {
       localStorage.setItem(this.#storageKey, JSON.stringify(state));
     } catch {
-      console.warn('Tessera: Failed to save state to localStorage');
+      console.warn('[tessera] Failed to save state to localStorage');
     }
   }
 }
