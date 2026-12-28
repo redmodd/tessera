@@ -317,6 +317,30 @@ describe('Matching accessible names', () => {
     expect(name(button('2 Alpha'))).toBe('2 Alpha (matched with B)');
     expect(target.querySelectorAll('.matched')).toHaveLength(2);
   });
+
+  it.each([
+    ['standalone', () => mountWidget(Matching, { pairs }), false],
+    [
+      'quiz',
+      () => mountWidget(QuestionQuiz, { widget: Matching, pairs }, {}),
+      true,
+    ],
+  ])('shows no selected item once locked (%s)', (_, mount, review) => {
+    const { target, button, click } = mount();
+    click(button('A'));
+    click(button('Alpha'));
+    click(button('B'));
+    click(button('Beta'));
+    click(button('1 Alpha'));
+    expect(button('1 Alpha').classList.contains('selected')).toBe(true);
+    expect(button('1 Alpha').getAttribute('aria-pressed')).toBe('true');
+
+    click(button('Submit'));
+    if (review) click(button('Review Answers'));
+    expect((button('1 Alpha') as HTMLButtonElement).disabled).toBe(true);
+    expect(target.querySelectorAll('.selected')).toHaveLength(0);
+    expect(target.querySelectorAll('[aria-pressed="true"]')).toHaveLength(0);
+  });
 });
 
 type Widget = ReturnType<typeof mountWidget>;
