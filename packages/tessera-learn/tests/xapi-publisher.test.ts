@@ -417,14 +417,16 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
 
   it('stops without retrying when the auth resolver fails after a 401', async () => {
     mockFetch.mockResolvedValue(respond(401));
+    const cause = new Error('token endpoint down');
     const resolver = vi
       .fn()
       .mockResolvedValueOnce('tok')
-      .mockRejectedValue(new Error('token endpoint down'));
+      .mockRejectedValue(cause);
     const pub = await initPublisher({ auth: resolver });
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
     expect(r).toMatchObject({ ok: false, status: 401 });
     expect(r.error?.message).toMatch(/token endpoint down/);
+    expect(r.error?.cause).toBe(cause);
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
@@ -436,7 +438,11 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
     const pub = await initPublisher({ auth: resolver });
     const r1 = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
     expect(mockFetch).toHaveBeenCalledTimes(2); // initial + one re-resolve attempt
-    expect(r1).toMatchObject({ ok: false, status: 401 });
+    expect(r1).toMatchObject({
+      ok: false,
+      status: 401,
+      error: { name: 'XAPIConfigError' },
+    });
 
     // Pretend the LRS would accept us now — the publisher must not
     // discover that, because the dead-flag short-circuits before fetch.
@@ -446,6 +452,7 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
     const r2 = await pub.sendStatement({ verb: { id: 'http://verb/b' } });
     expect(mockFetch).not.toHaveBeenCalled();
     expect(r2.ok).toBe(false);
+    expect(r2.error?.name).toBe('XAPIConfigError');
     expect(r2.error?.message).toMatch(/twice in a row/);
     expect(r2.error?.message).toMatch(/Reload the runtime/);
 
@@ -456,11 +463,14 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
 
   it('rejects if the auth resolver throws', async () => {
     mockFetch.mockResolvedValue(respond(204));
-    const resolver = vi.fn().mockRejectedValue(new Error('network'));
+    const cause = new Error('network');
+    const resolver = vi.fn().mockRejectedValue(cause);
     const pub = await initPublisher({ auth: resolver });
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
     expect(r.ok).toBe(false);
+    expect(r.error?.name).toBe('XAPIConfigError');
     expect(r.error?.message).toMatch(/auth resolver/);
+    expect(r.error?.cause).toBe(cause);
   });
 
   it.each([
@@ -497,10 +507,15 @@ describe('XAPIPublisher — function-form actor', () => {
   });
 
   it('throws if the resolver throws', async () => {
+    const cause = new Error('noauth');
     const pub = new XAPIPublisher(
-      basicOpts({ actor: () => Promise.reject(new Error('noauth')) }),
+      basicOpts({ actor: () => Promise.reject(cause) }),
     );
-    await expect(pub.init()).rejects.toThrow(/actor resolver/);
+    await expect(pub.init()).rejects.toMatchObject({
+      name: 'XAPIConfigError',
+      message: expect.stringMatching(/actor resolver/),
+      cause,
+    });
   });
 });
 
@@ -519,6 +534,24 @@ describe('XAPIPublisher — queue ordering', () => {
     pub.sendStatement({ verb: { id: 'http://verb/3' } });
     await flush();
     expect(order).toEqual(['http://verb/1', 'http://verb/2', 'http://verb/3']);
+  });
+
+  it('refuses a send with an XAPISendError once the queue is full', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    mockFetch.mockReturnValue(new Promise(() => {}));
+    const pub = await initPublisher();
+    const verb = { id: 'http://verb/a' };
+    for (let i = 0; i < 1000; i++) void pub.sendStatement({ verb });
+
+    const r = await pub.sendStatement({ verb });
+
+    expect(r).toMatchObject({
+      ok: false,
+      error: {
+        name: 'XAPISendError',
+        message: expect.stringMatching(/queue saturated/),
+      },
+    });
   });
 });
 
@@ -935,6 +968,7 @@ describe('XAPIClient — fan-out', () => {
       d.endpoint.includes('analytics'),
     );
     expect(launchOutcome?.ok).toBe(false);
+    expect(launchOutcome?.error?.name).toBe('XAPISendError');
     expect(launchOutcome?.error?.message).toMatch(
       /Terminated was already sent/,
     );
