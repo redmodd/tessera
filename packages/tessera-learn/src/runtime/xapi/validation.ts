@@ -4,18 +4,12 @@ import { isRecord } from '../types.js';
 
 /** A destination's config, or its auth or actor resolver, is at fault. */
 export class XAPIConfigError extends Error {
-  constructor(message: string, options?: ErrorOptions) {
-    super(message, options);
-    this.name = 'XAPIConfigError';
-  }
+  override name = 'XAPIConfigError';
 }
 
-/** The publisher refused a send that has nothing wrong with its config. */
+/** The publisher refused a send: its queue is full or Terminated was already sent. */
 export class XAPISendError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'XAPISendError';
-  }
+  override name = 'XAPISendError';
 }
 
 /** `sendStatement` rejects with this for partial-statement misuse. */

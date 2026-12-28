@@ -7,7 +7,6 @@ import {
 } from '../src/runtime/xapi/agent-rules.js';
 import {
   XAPIConfigError,
-  XAPISendError,
   XAPIStatementError,
 } from '../src/runtime/xapi/validation.js';
 import { XAPIClient } from '../src/runtime/xapi/client.js';
@@ -439,7 +438,11 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
     const pub = await initPublisher({ auth: resolver });
     const r1 = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
     expect(mockFetch).toHaveBeenCalledTimes(2); // initial + one re-resolve attempt
-    expect(r1).toMatchObject({ ok: false, status: 401 });
+    expect(r1).toMatchObject({
+      ok: false,
+      status: 401,
+      error: { name: 'XAPIConfigError' },
+    });
 
     // Pretend the LRS would accept us now — the publisher must not
     // discover that, because the dead-flag short-circuits before fetch.
@@ -449,6 +452,7 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
     const r2 = await pub.sendStatement({ verb: { id: 'http://verb/b' } });
     expect(mockFetch).not.toHaveBeenCalled();
     expect(r2.ok).toBe(false);
+    expect(r2.error?.name).toBe('XAPIConfigError');
     expect(r2.error?.message).toMatch(/twice in a row/);
     expect(r2.error?.message).toMatch(/Reload the runtime/);
 
@@ -464,7 +468,7 @@ describe('XAPIPublisher — function-form auth and 401 handling', () => {
     const pub = await initPublisher({ auth: resolver });
     const r = await pub.sendStatement({ verb: { id: 'http://verb/a' } });
     expect(r.ok).toBe(false);
-    expect(r.error).toBeInstanceOf(XAPIConfigError);
+    expect(r.error?.name).toBe('XAPIConfigError');
     expect(r.error?.message).toMatch(/auth resolver/);
     expect(r.error?.cause).toBe(cause);
   });
@@ -507,9 +511,8 @@ describe('XAPIPublisher — function-form actor', () => {
     const pub = new XAPIPublisher(
       basicOpts({ actor: () => Promise.reject(cause) }),
     );
-    const err = await pub.init().catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(XAPIConfigError);
-    expect(err).toMatchObject({
+    await expect(pub.init()).rejects.toMatchObject({
+      name: 'XAPIConfigError',
       message: expect.stringMatching(/actor resolver/),
       cause,
     });
@@ -542,10 +545,13 @@ describe('XAPIPublisher — queue ordering', () => {
 
     const r = await pub.sendStatement({ verb });
 
-    expect(r.ok).toBe(false);
-    expect(r.error).toBeInstanceOf(XAPISendError);
-    expect(r.error?.name).toBe('XAPISendError');
-    expect(r.error?.message).toMatch(/queue saturated/);
+    expect(r).toMatchObject({
+      ok: false,
+      error: {
+        name: 'XAPISendError',
+        message: expect.stringMatching(/queue saturated/),
+      },
+    });
   });
 });
 
@@ -962,7 +968,7 @@ describe('XAPIClient — fan-out', () => {
       d.endpoint.includes('analytics'),
     );
     expect(launchOutcome?.ok).toBe(false);
-    expect(launchOutcome?.error).toBeInstanceOf(XAPISendError);
+    expect(launchOutcome?.error?.name).toBe('XAPISendError');
     expect(launchOutcome?.error?.message).toMatch(
       /Terminated was already sent/,
     );

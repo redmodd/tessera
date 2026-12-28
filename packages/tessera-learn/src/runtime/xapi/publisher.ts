@@ -617,7 +617,7 @@ export class XAPIPublisher {
             return {
               ok: false,
               status: 401,
-              error: new Error(
+              error: new XAPIConfigError(
                 'LRS rejected re-resolved auth (consecutive 401s); auth resolver marked dead',
               ),
             };

@@ -113,11 +113,11 @@ const result = await xapi.sendStatement({ verb, object });
 
 Check `destinations[].error.name` to tell failures apart:
 
-| `error.name`      | Meaning                                                                                                                                                                |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `XAPIConfigError` | The `auth` resolver threw (`error.cause` holds what it threw) or returned an invalid credential, or the LRS rejected its credential twice in a row on an earlier send. |
-| `XAPISendError`   | Tessera refused the send: 1000 statements are already waiting, or the session has sent Terminated.                                                                     |
-| Anything else     | The request failed or the LRS rejected it. `status` is set when the LRS answered.                                                                                      |
+| `error.name`      | Meaning                                                                                                                                             |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `XAPIConfigError` | The `auth` resolver threw (`error.cause` holds what it threw) or returned an invalid credential, or the LRS rejected its credential twice in a row. |
+| `XAPISendError`   | Tessera refused the send: 1000 statements are already waiting, or the session has sent Terminated.                                                  |
+| Anything else     | The request failed or the LRS rejected it. `status` is set when the LRS answered.                                                                   |
 
 ## Not supported
 
