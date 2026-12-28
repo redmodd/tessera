@@ -10,6 +10,8 @@ import CustomChoice from './fixtures/custom-choice.svelte';
 import CustomChoiceQuiz from './fixtures/custom-choice-quiz.svelte';
 import CustomChoiceUnwrapped from './fixtures/custom-choice-unwrapped.svelte';
 import QuestionQuiz from './fixtures/question-quiz.svelte';
+import ResponseWidget from './fixtures/response-widget.svelte';
+import { setAdapterContext } from '../src/runtime/contexts.js';
 import type { QuizConfig } from '../src/runtime/types.js';
 import type { QuizPageState } from '../src/runtime/contexts.js';
 import { mountQuestion } from './helpers/mount.js';
@@ -766,6 +768,37 @@ describe('custom widget in a quiz', () => {
     click(submit);
 
     expect(document.activeElement).toBe(button('See Results'));
+  });
+
+  it('locks the answer it reports when immediate feedback shows', () => {
+    const reportInteraction = vi.fn();
+    const response = vi
+      .fn()
+      .mockReturnValueOnce({
+        type: 'true-false',
+        response: false,
+        correct: true,
+      })
+      .mockImplementation(() => {
+        throw new Error('boom');
+      });
+    const WithAdapter: Component<any> = (internals, props) => {
+      setAdapterContext({ adapter: { reportInteraction } } as any);
+      return QuestionQuiz(internals, props);
+    };
+    const { target, button, click } = mountWidget(
+      WithAdapter,
+      { widget: ResponseWidget, response },
+      { feedbackMode: 'immediate' },
+    );
+    flushSync();
+    const input = target.querySelector('input')!;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+    click(button('Submit'));
+
+    expect(input.disabled).toBe(true);
+    expect(reportInteraction).toHaveBeenCalledTimes(1);
   });
 
   const textIn = (target: HTMLElement, selector: string) =>
