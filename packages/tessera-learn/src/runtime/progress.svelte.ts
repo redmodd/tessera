@@ -180,7 +180,7 @@ export function scoredMean(
   return scored.length ? weightedScore(scored) : null;
 }
 
-interface AttemptScore {
+export interface AttemptScore {
   score: number;
   scored: boolean;
 }
