@@ -2,9 +2,6 @@
  * Resolve a `$assets/foo` URL to a document-relative path so the asset works
  * under any deployment root (dev server, static hosts, LMS subpaths, file://).
  * Pass-through for absolute or external URLs.
- *
- * Shared by Image / Audio / Video and any custom component that wants the
- * same alias semantics.
  */
 export function resolveAsset(src: string): string {
   if (!src) return src;
