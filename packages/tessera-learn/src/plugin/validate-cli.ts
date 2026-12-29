@@ -1,7 +1,7 @@
 import { basename } from 'node:path';
 import { styleText } from 'node:util';
 import { styleErr } from './cli-args.js';
-import { validateProject, reportValidationIssues } from './validation.js';
+import { validateCourse, reportValidationIssues } from './validation.js';
 import type { StandardId } from '../runtime/standards.js';
 
 export function runValidate(
@@ -11,7 +11,7 @@ export function runValidate(
     standardOverride,
   }: { showA11yTip?: boolean; standardOverride?: StandardId } = {},
 ): number {
-  const result = validateProject(courseRoot, standardOverride);
+  const result = validateCourse(courseRoot, standardOverride);
   const { errors, warnings } = result;
   reportValidationIssues(result);
 

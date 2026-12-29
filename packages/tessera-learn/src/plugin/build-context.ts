@@ -13,7 +13,7 @@ import type { Manifest } from '../runtime/types.js';
 import {
   readValidatedSources,
   reportValidationIssues,
-  validateProject,
+  validateCourse,
 } from './validation.js';
 import type { Diagnostic, Diagnostics } from './validation/diagnostics.js';
 
@@ -91,7 +91,7 @@ export class BuildContext {
     // Read ahead of the validation, so a save between the two reads shows as a change.
     const sources = this.isBuild ? readValidatedSources(this.root) : null;
     const read = readCourseConfig(this.root);
-    const result = validateProject(this.root, this.standardOverride, read);
+    const result = validateCourse(this.root, this.standardOverride, read);
     reportValidationIssues(result);
     if (result.errors.length > 0) {
       throw new Error(

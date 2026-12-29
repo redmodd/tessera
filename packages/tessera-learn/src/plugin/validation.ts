@@ -49,7 +49,7 @@ export function reportValidationIssues({
   }
 }
 
-/** The files `validateProject` reads from the course root, beside the pages. */
+/** The files `validateCourse` reads from the course root, beside the pages. */
 export const VALIDATED_ROOT_FILES = [COURSE_CONFIG_FILE, ...OVERRIDE_FILES];
 
 function readIfPresent(path: string): string | undefined {
@@ -62,7 +62,7 @@ function readIfPresent(path: string): string | undefined {
 }
 
 /**
- * The content of each file `validateProject` looks at and a build then reads
+ * The content of each file `validateCourse` looks at and a build then reads
  * again, by course-relative path. course.config.js is left out: a build keeps
  * the read it validated.
  */
@@ -87,7 +87,7 @@ export function readValidatedSources(courseRoot: string): Map<string, string> {
  * Validate the Tessera course at the given root.
  * Returns errors (block build) and warnings (informational).
  */
-export function validateProject(
+export function validateCourse(
   courseRoot: string,
   standardOverride?: StandardId,
   read: CourseConfigRead = readCourseConfig(courseRoot),

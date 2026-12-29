@@ -1038,7 +1038,7 @@ describe('dev revalidation', () => {
 
   it('reports a validation that throws instead of failing the hot update', async () => {
     const validation = startDev();
-    vi.spyOn(validationModule, 'validateProject').mockImplementation(() => {
+    vi.spyOn(validationModule, 'validateCourse').mockImplementation(() => {
       throw new Error('ENOENT: no such file or directory');
     });
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { validateProject } from './validation-text.js';
+import { validateCourse } from './validation-text.js';
 import { tempDir, titledPage } from './helpers.js';
 
 function makeCourse(): string {
@@ -48,7 +48,7 @@ describe('validation with $shared imports', () => {
       ),
     );
 
-    const { errors } = validateProject(course);
+    const { errors } = validateCourse(course);
     expect(errors).toEqual([]);
     // No error should mention the unresolved workspace alias.
     const joined = JSON.stringify(errors);

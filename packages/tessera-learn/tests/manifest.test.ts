@@ -10,7 +10,7 @@ import {
   stripPrefix,
 } from '../src/plugin/manifest.js';
 import { defaultExportObjectLiteral } from '../src/plugin/ast.js';
-import { validateProject } from '../src/plugin/validation.js';
+import { validateCourse } from '../src/plugin/validation.js';
 import { normalizeWeight } from '../src/runtime/progress.svelte.js';
 import { tempDir, titledPage, writeLessonPage } from './helpers.js';
 
@@ -401,7 +401,7 @@ describe('generateManifest', () => {
   it('reuses the pages a validation has parsed', () => {
     const projectRoot = validProject();
 
-    validateProject(projectRoot);
+    validateCourse(projectRoot);
     vi.mocked(parse).mockClear();
     const manifest = generateManifest(resolve(projectRoot, 'pages'));
 
@@ -414,10 +414,10 @@ describe('generateManifest', () => {
     const edited = resolve(projectRoot, 'pages/01-section/01-lesson/b.svelte');
     writeFileSync(edited, '<h1>Before</h1>');
 
-    validateProject(projectRoot);
+    validateCourse(projectRoot);
     writeFileSync(edited, '<h1>After</h1>');
     vi.mocked(parse).mockClear();
-    validateProject(projectRoot);
+    validateCourse(projectRoot);
 
     expect(parse).toHaveBeenCalledOnce();
   });
@@ -427,12 +427,12 @@ describe('generateManifest', () => {
     const config = resolve(projectRoot, 'course.config.js');
     const source = readFileSync(config, 'utf-8');
 
-    validateProject(projectRoot);
+    validateCourse(projectRoot);
     rmSync(config);
-    validateProject(projectRoot);
+    validateCourse(projectRoot);
     writeFileSync(config, source);
     vi.mocked(parse).mockClear();
-    validateProject(projectRoot);
+    validateCourse(projectRoot);
 
     expect(parse).not.toHaveBeenCalled();
   });

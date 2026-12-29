@@ -34,7 +34,7 @@ import {
   type StandardProfile,
 } from '../runtime/standards.js';
 import {
-  validateProject,
+  validateCourse,
   reportValidationIssues,
   VALIDATED_ROOT_FILES,
 } from './validation.js';
@@ -415,7 +415,7 @@ function tesseraValidationPlugin(ctx: BuildContext): Plugin {
     const { reported } = session;
     let result: Diagnostics;
     try {
-      result = validateProject(ctx.root, ctx.standardOverride);
+      result = validateCourse(ctx.root, ctx.standardOverride);
     } catch (err) {
       result = new Diagnostics();
       result.partial = true;

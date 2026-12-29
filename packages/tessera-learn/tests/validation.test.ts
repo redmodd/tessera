@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
-import { validateProject } from './validation-text.js';
+import { validateCourse } from './validation-text.js';
 import { readCourseConfig } from '../src/plugin/manifest.js';
 import { tempDir, titledPage } from './helpers.js';
 
@@ -92,19 +92,19 @@ beforeEach(() => {
 
 describe('config validation', () => {
   it('errors when course.config.js is missing', () => {
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toEqual(['course.config.js: not found in project root']);
   });
 
   it('reports only the missing course.config.js beside a broken course.runtime.js', () => {
     writeFile(testRoot, 'course.runtime.js', 'export default {');
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toEqual(['course.config.js: not found in project root']);
   });
 
   it('passes with valid config', () => {
     createValidProject(testRoot);
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(errors).toHaveLength(0);
     expect(warnings).toHaveLength(0);
   });
@@ -122,7 +122,7 @@ describe('config validation', () => {
   export: { standard: "web" },
 };`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(expect.stringContaining('no "id" set'));
   });
 
@@ -139,7 +139,7 @@ describe('config validation', () => {
   export: { standard: "scorm12" },
 };`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).not.toContainEqual(expect.stringContaining('no "id" set'));
   });
 
@@ -156,10 +156,10 @@ describe('config validation', () => {
   export: { standard: "scorm12" },
 };`,
     );
-    expect(validateProject(testRoot).warnings).not.toContainEqual(
+    expect(validateCourse(testRoot).warnings).not.toContainEqual(
       expect.stringContaining('no "id" set'),
     );
-    expect(validateProject(testRoot, 'web').warnings).toContainEqual(
+    expect(validateCourse(testRoot, 'web').warnings).toContainEqual(
       expect.stringContaining('no "id" set'),
     );
   });
@@ -177,10 +177,10 @@ describe('config validation', () => {
   export: { standard: "web" },
 };`,
     );
-    expect(validateProject(testRoot).warnings).toContainEqual(
+    expect(validateCourse(testRoot).warnings).toContainEqual(
       expect.stringContaining('no "id" set'),
     );
-    expect(validateProject(testRoot, 'scorm12').warnings).not.toContainEqual(
+    expect(validateCourse(testRoot, 'scorm12').warnings).not.toContainEqual(
       expect.stringContaining('no "id" set'),
     );
   });
@@ -198,7 +198,7 @@ describe('config validation', () => {
   unknownField: true,
 };`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining('unknown field "unknownField"'),
     );
@@ -216,7 +216,7 @@ describe('config validation', () => {
   export: { standard: "web" },
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining(
         '"navigation.mode" must be "free" or "sequential", got "chaos"',
@@ -235,7 +235,7 @@ describe('config validation', () => {
       testRoot,
       `export default { title: "Test", language: "en", ${key}: ${value} };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContain(
       `course.config.js: "${key}" must be an object, got ${type}`,
     );
@@ -247,7 +247,7 @@ describe('config validation', () => {
       testRoot,
       `export default { title: "Test", id: "x", language: "en", navigation: null, completion: null, scoring: null, export: null };`,
     );
-    expect(validateProject(testRoot).errors).toEqual([]);
+    expect(validateCourse(testRoot).errors).toEqual([]);
   });
 
   it('skips web-only checks when export is not an object', () => {
@@ -256,7 +256,7 @@ describe('config validation', () => {
       testRoot,
       `export default { title: "Test", language: "en", export: "scorm12" };`,
     );
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect([...errors, ...warnings]).not.toContainEqual(
       expect.stringContaining('web'),
     );
@@ -265,7 +265,7 @@ describe('config validation', () => {
   it('names the static-literal rule for a function default export', () => {
     createValidProject(testRoot);
     writeConfig(testRoot, `export default () => ({ title: "Test" });`);
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContain(
       'course.config.js: the default export must be a static object literal (no variables, function calls, template literals, or computed values)',
     );
@@ -275,7 +275,7 @@ describe('config validation', () => {
     writeConfig(testRoot, `export default { title: someTitle };`);
     const read = readCourseConfig(testRoot);
     createValidProject(testRoot);
-    const { errors } = validateProject(testRoot, undefined, read);
+    const { errors } = validateCourse(testRoot, undefined, read);
     expect(errors).toContain(
       'course.config.js: the default export must be a static object literal (no variables, function calls, template literals, or computed values)',
     );
@@ -293,7 +293,7 @@ describe('config validation', () => {
   export: { standard: "web" },
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining(
         '"completion.mode" must be "quiz", "percentage", or "manual", got "everything"',
@@ -313,7 +313,7 @@ describe('config validation', () => {
   export: { standard: "tin-can" },
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining(
         '"export.standard" must be "web", "scorm12", "scorm2004", "cmi5", or "xapi", got "tin-can"',
@@ -333,7 +333,7 @@ describe('config validation', () => {
   export: { standard: "xapi" },
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors.filter((e) => e.includes('export.standard'))).toHaveLength(0);
   });
 
@@ -349,7 +349,7 @@ describe('config validation', () => {
   export: { standard: "web", csp: { "font-src": ["https://fonts.gstatic.com"] } },
 };`,
     );
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(errors.filter((e) => e.includes('export.csp'))).toHaveLength(0);
     expect(warnings.filter((w) => w.includes('export.csp'))).toHaveLength(0);
   });
@@ -366,7 +366,7 @@ describe('config validation', () => {
   export: { standard: "web", csp: { "font-src": "https://x" } },
 };`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining(
         '"export.csp" must be false or an object of directive',
@@ -386,7 +386,7 @@ describe('config validation', () => {
   export: { standard: "scorm12", csp: { "font-src": ["https://x"] } },
 };`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining('"export.csp" is ignored when "export.standard"'),
     );
@@ -404,7 +404,7 @@ describe('config validation', () => {
   export: { standard: "web" },
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('"scoring.passingScore" must be 0–100, got 150'),
     );
@@ -422,7 +422,7 @@ describe('config validation', () => {
   export: { standard: "web" },
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('"scoring.passingScore" must be 0–100, got -10'),
     );
@@ -440,7 +440,7 @@ describe('config validation', () => {
   export: { standard: "web" },
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining(
         '"completion.percentageThreshold" must be 0–100, got 200',
@@ -460,7 +460,7 @@ describe('config validation', () => {
   export: { standard: "web" },
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('"scoring.passingScore" must be 0–100, got "70"'),
     );
@@ -478,7 +478,7 @@ describe('config validation', () => {
   export: { standard: "web" },
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('"scoring.passingScore" must be 0–100, got NaN'),
     );
@@ -498,7 +498,7 @@ describe('config validation', () => {
       testRoot,
       `export default { ${title} language: "en", export: { standard: "web" } };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContain(`course.config.js: ${message}`);
   });
 
@@ -514,7 +514,7 @@ describe('config validation', () => {
   export: { standard: "web" },
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('"title" must be a string, got number'),
     );
@@ -532,7 +532,7 @@ describe('config validation', () => {
   export: { standard: "web" },
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('"title" must be a string, got null'),
     );
@@ -557,10 +557,10 @@ describe('config validation', () => {
           w ===
           'course.config.js: "branding.logo": "$assets/logo.png" not found in assets/ directory',
       );
-    expect(logoWarning(validateProject(testRoot).warnings)).toHaveLength(1);
+    expect(logoWarning(validateCourse(testRoot).warnings)).toHaveLength(1);
 
     writeFile(testRoot, 'assets/logo.png', 'fake-image');
-    expect(logoWarning(validateProject(testRoot).warnings)).toHaveLength(0);
+    expect(logoWarning(validateCourse(testRoot).warnings)).toHaveLength(0);
   });
 
   it('warns on branding fields other than logo', () => {
@@ -576,7 +576,7 @@ describe('config validation', () => {
   export: { standard: "web" },
 };`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining(
         'unknown field "branding.primaryColor" will be ignored',
@@ -602,7 +602,7 @@ describe('config validation', () => {
   export: { standard: "web" },
 };`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining('"branding" must be an object, got array'),
     );
@@ -623,7 +623,7 @@ describe('config validation', () => {
     );
     writeFile(testRoot, 'pages/01-s/01-l/p.svelte', '<p>Hi</p>');
 
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(expect.stringContaining('could not parse'));
   });
 });
@@ -638,7 +638,7 @@ describe('_meta.js validation', () => {
       'pages/01-section/_meta.js',
       `export default { title: "S" };\nconst broken =`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('_meta.js: could not parse'),
     );
@@ -651,7 +651,7 @@ describe('_meta.js validation', () => {
       'pages/01-section/_meta.js',
       'export const title = "S";',
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContain(
       'pages/01-section/_meta.js: must use `export default { ... }` syntax',
     );
@@ -664,7 +664,7 @@ describe('_meta.js validation', () => {
       'pages/01-section/_meta.js',
       'export default { title: sectionTitle };',
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContain(
       'pages/01-section/_meta.js: the default export must be a static object literal (no variables, function calls, template literals, or computed values)',
     );
@@ -677,7 +677,7 @@ describe('_meta.js validation', () => {
       'pages/01-section/_meta.js',
       'export default { pages: ["page"] };',
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('_meta.js: missing required "title" field'),
     );
@@ -688,7 +688,7 @@ describe('_meta.js validation', () => {
     (meta) => {
       createValidProject(testRoot);
       rmSync(resolve(testRoot, meta));
-      const { errors } = validateProject(testRoot);
+      const { errors } = validateCourse(testRoot);
       expect(errors).toContain(
         `${meta}: missing. Every section and lesson folder with pages needs a _meta.js with a "title".`,
       );
@@ -700,7 +700,7 @@ describe('_meta.js validation', () => {
     mkdirSync(resolve(testRoot, 'pages/02-empty/01-draft'), {
       recursive: true,
     });
-    expect(validateProject(testRoot).errors).toEqual([]);
+    expect(validateCourse(testRoot).errors).toEqual([]);
   });
 
   it('ignores the _meta.js of a folder with no pages', () => {
@@ -710,7 +710,7 @@ describe('_meta.js validation', () => {
       'pages/01-section/02-draft/_meta.js',
       'export default { title: 5 };',
     );
-    expect(validateProject(testRoot).errors).toEqual([]);
+    expect(validateCourse(testRoot).errors).toEqual([]);
   });
 
   it('errors when pages array references missing file', () => {
@@ -720,7 +720,7 @@ describe('_meta.js validation', () => {
       'pages/01-section/01-lesson/_meta.js',
       'export default { title: "Lesson", pages: ["page", "missing-page"] };',
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining(
         'pages array lists "missing-page" but missing-page.svelte not found',
@@ -735,7 +735,7 @@ describe('_meta.js validation', () => {
       'pages/01-section/01-lesson/_meta.js',
       'export default { title: "Lesson", pages: ["page", "page.svelte", "page"] };',
     );
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(errors).toEqual([]);
     expect(warnings).toContain(
       'pages/01-section/01-lesson/_meta.js: pages array lists the same page as "page" and "page.svelte", so only the first entry counts',
@@ -752,7 +752,7 @@ describe('_meta.js validation', () => {
       'pages/01-section/_meta.js',
       'export default { title: { en: "Intro" } };',
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       'pages/01-section/_meta.js: "title" must be a string, got object',
     );
@@ -765,7 +765,7 @@ describe('_meta.js validation', () => {
       'pages/01-section/01-lesson/_meta.js',
       'export default { title: "Lesson", pages: null };',
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toEqual([]);
   });
 
@@ -776,7 +776,7 @@ describe('_meta.js validation', () => {
       'pages/01-section/01-lesson/_meta.js',
       'export default { title: "Lesson", pages: "page" };',
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       'pages/01-section/01-lesson/_meta.js: "pages" must be an array of page file names, got "page"',
     );
@@ -801,7 +801,7 @@ describe('pageConfig validation', () => {
   ])('errors when a page %s', (_, source, message) => {
     createValidProject(testRoot);
     writeFile(testRoot, 'pages/01-section/01-lesson/page.svelte', source);
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining(
         `pages/01-section/01-lesson/page.svelte: ${message}`,
@@ -819,7 +819,7 @@ export const pageConfig = { title: "Hello" };
 </script>
 <h1>Hello</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('<script context="module"> is not supported'),
     );
@@ -846,7 +846,7 @@ export const pageConfig = { title: "Hello" };
 ${extra}
 <h1>Hello</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors.filter((e) => e.includes('context="module"'))).toHaveLength(
       0,
     );
@@ -862,7 +862,7 @@ export const pageConfig = getConfig();
 </script>
 <h1>Hello</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('pageConfig must be a static object literal'),
     );
@@ -879,7 +879,7 @@ export const pageConfig = cfg;
 </script>
 <h1>Hello</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('pageConfig must be a static object literal'),
     );
@@ -895,7 +895,7 @@ export const pageConfig = { title: "ok", quiz: { graded: function() {} } };
 </script>
 <h1>Hello</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('pageConfig must be a static object literal'),
     );
@@ -911,7 +911,7 @@ export const pageConfig = { title: "Quiz", weight: Infinity, quiz: { graded: tru
 </script>
 <h1>Quiz</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining(
         'pageConfig.weight Infinity is not a positive finite number',
@@ -929,7 +929,7 @@ export const pageConfig = { title: "Quiz", weight: 0, quiz: { graded: true } };
 </script>
 <h1>Quiz</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining(
         'pageConfig.weight 0 is not a positive finite number',
@@ -947,7 +947,7 @@ export const pageConfig = { title: "Exam", graded: "yes" };
 </script>
 <h1>Exam</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('pageConfig.graded must be a boolean'),
     );
@@ -956,7 +956,7 @@ export const pageConfig = { title: "Exam", graded: "yes" };
   it('errors on a non-boolean pageConfig.required', () => {
     createValidProject(testRoot);
     writeGradedPage(testRoot, 'page', 'required: "no"');
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('pageConfig.required must be a boolean'),
     );
@@ -977,7 +977,7 @@ export const pageConfig = { title: "Just Prose", ${field}: ${value} };
 </script>
 <h1>Just prose</h1>`,
       );
-      const { warnings } = validateProject(testRoot);
+      const { warnings } = validateCourse(testRoot);
       expect(warnings).toContainEqual(
         expect.stringContaining(
           `pageConfig.${field} only applies to a graded page`,
@@ -989,7 +989,7 @@ export const pageConfig = { title: "Just Prose", ${field}: ${value} };
   it('warns on pageConfig fields it ignores', () => {
     createValidProject(testRoot);
     writeGradedPage(testRoot, 'practice', 'requried: false');
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining('unknown field pageConfig.requried is ignored'),
     );
@@ -1038,7 +1038,7 @@ export const pageConfig = { title: "Just Prose", ${field}: ${value} };
   <MultipleChoice graded id="qb" question="B?" options={['x', 'y']} correct={0} />
 {/await}`,
     );
-    const branchWarnings = validateProject(testRoot).warnings.filter((w) =>
+    const branchWarnings = validateCourse(testRoot).warnings.filter((w) =>
       w.includes('different branches of one {#if}, {#each} or {#await}'),
     );
     expect(branchWarnings).toEqual([
@@ -1058,7 +1058,7 @@ export const pageConfig = { title: "Practice", quiz: { graded: true, required: f
 </script>
 <h1>Practice</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toEqual(
       expect.arrayContaining([
         expect.stringContaining(
@@ -1075,7 +1075,7 @@ export const pageConfig = { title: "Practice", quiz: { graded: true, required: f
   it('warns when every graded page is optional under a quiz verdict', () => {
     createValidProject(testRoot);
     writeGradedPage(testRoot, 'page', 'required: false');
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining('every graded page sets required: false'),
     );
@@ -1085,7 +1085,7 @@ export const pageConfig = { title: "Practice", quiz: { graded: true, required: f
     createValidProject(testRoot);
     writeGradedPage(testRoot, 'page', 'required: false');
     writeGradedPage(testRoot, 'exam');
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(
       warnings.filter((w) => w.includes('every graded page sets required')),
     ).toEqual([]);
@@ -1096,7 +1096,7 @@ export const pageConfig = { title: "Practice", quiz: { graded: true, required: f
     writeGradedPage(testRoot, 'exam', 'weight: 40');
     writeGradedPage(testRoot, 'p1', 'required: false, weight: 30');
     writeGradedPage(testRoot, 'p2', 'required: false, weight: 30');
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     const sum = warnings.filter((w) => w.includes('weights sum to'));
     expect(sum).toHaveLength(1);
     expect(sum[0]).toContain('sum to 40, not 100');
@@ -1108,7 +1108,7 @@ export const pageConfig = { title: "Practice", quiz: { graded: true, required: f
     writeGradedPage(testRoot, 'a', 'weight: 2');
     writeGradedPage(testRoot, 'b', 'weight: 3');
     writeGradedPage(testRoot, 'practice', 'required: false, weight: 10');
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings.filter((w) => w.includes('weights sum to'))).toEqual([]);
   });
 
@@ -1116,7 +1116,7 @@ export const pageConfig = { title: "Practice", quiz: { graded: true, required: f
     createValidProject(testRoot);
     writeGradedPage(testRoot, 'a', 'required: false, weight: 25');
     writeGradedPage(testRoot, 'b', 'required: false, weight: 75');
-    const { infos, warnings } = validateProject(testRoot);
+    const { infos, warnings } = validateCourse(testRoot);
     const weighting = infos!.filter((i) => i.includes('score weighting'));
     expect(weighting).toHaveLength(1);
     expect(weighting[0]).toContain('no graded page is required');
@@ -1129,7 +1129,7 @@ export const pageConfig = { title: "Practice", quiz: { graded: true, required: f
     writeGradedPage(testRoot, 'page', 'weight: 25');
     writeGradedPage(testRoot, 'exam', 'weight: 75');
     writeGradedPage(testRoot, 'practice', 'required: false, weight: 100');
-    const { infos } = validateProject(testRoot);
+    const { infos } = validateCourse(testRoot);
     expect(infos).toContainEqual(expect.stringContaining('page.svelte 25.0%'));
     expect(infos).toContainEqual(expect.stringContaining('exam.svelte 75.0%'));
     expect(infos).toContainEqual(
@@ -1150,7 +1150,7 @@ export const pageConfig = { title: "Practice", quiz: { graded: true, required: f
 };`,
     );
     writeGradedPage(testRoot, 'page', 'required: false');
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('the course can never complete'),
     );
@@ -1174,7 +1174,7 @@ export const pageConfig = { title: "Exam", graded: true };
 </script>
 <h1>Exam</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining('graded without a pageConfig.weight'),
     );
@@ -1199,7 +1199,7 @@ export const pageConfig = { title: "Exam", graded: true, weight: 75 };
 </script>
 <h1>Exam</h1>`,
     );
-    const { warnings, infos } = validateProject(testRoot);
+    const { warnings, infos } = validateCourse(testRoot);
     expect(infos).toContainEqual(expect.stringContaining('25.0%'));
     expect(infos).toContainEqual(expect.stringContaining('75.0%'));
     expect(warnings.filter((w) => w.includes('weight'))).toEqual([]);
@@ -1223,7 +1223,7 @@ export const pageConfig = { title: "Exam", graded: true, weight: 0.5 };
 </script>
 <h1>Exam</h1>`,
     );
-    const { warnings, infos } = validateProject(testRoot);
+    const { warnings, infos } = validateCourse(testRoot);
     expect(infos).toContainEqual(expect.stringContaining('33.3%'));
     expect(warnings).toContainEqual(
       expect.stringContaining('weights sum to 0.75, not 1'),
@@ -1248,7 +1248,7 @@ export const pageConfig = { title: "Exam", graded: true, weight: 3 };
 </script>
 <h1>Exam</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings.filter((w) => w.includes('weights sum to'))).toEqual([]);
   });
 
@@ -1262,7 +1262,7 @@ export const pageConfig = { title: "Exam", graded: true, weight: 10 };
 </script>
 <h1>Exam</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings.filter((w) => w.includes('weights sum to'))).toEqual([]);
   });
 
@@ -1284,7 +1284,7 @@ export const pageConfig = { title: "Exam", graded: true, weight: 3 };
 </script>
 <h1>Exam</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings.filter((w) => w.includes('weights sum to'))).toEqual([]);
   });
 
@@ -1300,7 +1300,7 @@ export const pageConfig = { title: "${name}", graded: true, weight: 25 };
 <h1>${name}</h1>`,
       );
     }
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining('weights sum to 50, not 100'),
     );
@@ -1322,7 +1322,7 @@ export const pageConfig = { title: "${name}", graded: true, weight: ${weight} };
 <h1>${name}</h1>`,
       );
     }
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining('weights sum to 94, not 100'),
     );
@@ -1354,7 +1354,7 @@ export const pageConfig = { title: "Extra", graded: true };
 </script>
 <h1>Extra</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining('weights sum to 101, not 100'),
     );
@@ -1370,7 +1370,7 @@ export const pageConfig = { title: "Quiz", quiz: { maxAttempts: -1, graded: true
 </script>
 <h1>Quiz</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining(
         'quiz.maxAttempts must be a positive number or Infinity, got -1',
@@ -1393,7 +1393,7 @@ export const pageConfig = { title: "Quiz", quiz: ${quiz} };
 </script>
 <h1>Quiz</h1>`,
     );
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(errors).toContain(
       `pages/01-section/01-lesson/page.svelte: pageConfig.quiz must be an object, got ${type}`,
     );
@@ -1410,7 +1410,7 @@ export const pageConfig = { title: "Quiz", quiz: { maxAttempts: "3" } };
 </script>
 <h1>Quiz</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining(
         'quiz.maxAttempts must be a positive number or Infinity, got "3"',
@@ -1428,7 +1428,7 @@ export const pageConfig = { title: "Quiz", quiz: { maxAttempts: 0 } };
 </script>
 <h1>Quiz</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining(
         'quiz.maxAttempts must be a positive number or Infinity, got 0',
@@ -1446,7 +1446,7 @@ export const pageConfig = { title: "Quiz", quiz: { maxAttempts: Infinity, graded
 </script>
 <h1>Quiz</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors.filter((e) => e.includes('maxAttempts'))).toHaveLength(0);
   });
 
@@ -1460,7 +1460,7 @@ export const pageConfig = { title: "Quiz", quiz: { graded: "yes" } };
 </script>
 <h1>Quiz</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('quiz.graded must be a boolean, got "yes"'),
     );
@@ -1476,7 +1476,7 @@ export const pageConfig = { title: "Quiz", quiz: { gatesProgress: "yes" } };
 </script>
 <h1>Quiz</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining(
         'quiz.gatesProgress must be a boolean, got "yes"',
@@ -1494,7 +1494,7 @@ export const pageConfig = { title: "Quiz", quiz: { feedbackMode: "imediate" } };
 </script>
 <h1>Quiz</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining(
         'quiz.feedbackMode must be "review", "immediate", or "never", got "imediate"',
@@ -1512,7 +1512,7 @@ export const pageConfig = { title: "Quiz", quiz: { retryMode: "partial" } };
 </script>
 <h1>Quiz</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining(
         'quiz.retryMode must be "full" or "incorrect-only", got "partial"',
@@ -1535,7 +1535,7 @@ export const pageConfig = { title: "Quiz", quiz: ${quiz} };
 <h1>Quiz</h1>
 ${questions}`,
       );
-      return validateProject(testRoot);
+      return validateCourse(testRoot);
     }
 
     const mc = (id: string, pool?: string) =>
@@ -1697,7 +1697,7 @@ export const pageConfig = { title: "Quiz", quiz: { feedbackMode: "immediate", re
 </script>
 <h1>Quiz</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(
       errors.filter(
         (e) => e.includes('feedbackMode') || e.includes('retryMode'),
@@ -1720,7 +1720,7 @@ describe('structure validation', () => {
   export: { standard: "web" },
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(expect.stringContaining('No pages found'));
   });
 
@@ -1736,14 +1736,14 @@ describe('structure validation', () => {
 };`,
     );
     mkdirp(testRoot, 'pages');
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(expect.stringContaining('No pages found'));
   });
 
   it('warns on stray .svelte file at pages root', () => {
     createValidProject(testRoot);
     writeFile(testRoot, 'pages/stray.svelte', '<p>Stray</p>');
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining(
         'stray.svelte: this file is outside the section/lesson structure',
@@ -1760,7 +1760,7 @@ describe('structure validation', () => {
         resolve(testRoot, 'pages', entry),
         'junction',
       );
-      const { errors, warnings } = validateProject(testRoot);
+      const { errors, warnings } = validateCourse(testRoot);
       expect(errors).toEqual([]);
       expect(warnings).toContainEqual(
         expect.stringContaining(`pages/${entry}: symlink does not resolve`),
@@ -1780,7 +1780,7 @@ describe('structure validation', () => {
       resolve(testRoot, 'pages/01-section', link),
       'junction',
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining(`${link}${page}: unknown field pageConfig.extra`),
     );
@@ -1805,7 +1805,7 @@ describe('structure validation', () => {
     createValidProject(testRoot);
     const link = resolve(testRoot, 'pages/01-section/01-lesson/loop.svelte');
     symlinkSync(link, link, 'junction');
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(errors).toEqual([]);
     expect(warnings).toContainEqual(
       expect.stringContaining('loop.svelte: symlink does not resolve'),
@@ -1821,7 +1821,7 @@ describe('structure validation', () => {
         resolve(testRoot, 'pages', entry),
         'junction',
       );
-      const { errors, warnings } = validateProject(testRoot);
+      const { errors, warnings } = validateCourse(testRoot);
       expect(errors).toEqual([]);
       expect(warnings).not.toContainEqual(
         expect.stringContaining('symlink does not resolve'),
@@ -1836,7 +1836,7 @@ describe('structure validation', () => {
       'pages/01-section/flat-page.svelte',
       titledPage('<p>Flat page</p>'),
     );
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(errors).toEqual([]);
     expect(warnings).not.toContainEqual(
       expect.stringContaining(
@@ -1852,7 +1852,7 @@ describe('structure validation', () => {
       'pages/02-empty/_meta.js',
       'export default { title: "Empty" };',
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining(
         '02-empty: section has no pages, so it is left out of the course',
@@ -1872,7 +1872,7 @@ describe('structure validation', () => {
       'pages/02-empty/01-draft/_meta.js',
       'export default { title: "Draft" };',
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       'pages/01-section/02-nested: lesson has no pages, so it is left out of the course',
     );
@@ -1893,7 +1893,7 @@ describe('structure validation', () => {
       'pages/01-section/01-lesson/extras.svelte',
       '<h1>Extra</h1>',
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       'pages/01-section/01-lesson/_meta.js: pages array does not list extras.svelte, so it is appended at the end',
     );
@@ -1910,7 +1910,7 @@ describe('asset reference validation', () => {
       'pages/01-section/01-lesson/page.svelte',
       '<img src="$assets/missing.png" />',
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining(
         '"$assets/missing.png" not found in assets/ directory',
@@ -1926,7 +1926,7 @@ describe('asset reference validation', () => {
       'pages/01-section/01-lesson/page.svelte',
       '<img src="$assets/logo.png" />',
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings.filter((w) => w.includes('$assets/logo.png'))).toHaveLength(
       0,
     );
@@ -1942,7 +1942,7 @@ describe('asset reference validation', () => {
         'pages/01-section/01-lesson/page.svelte',
         `<script>import intro from '$assets/intro.txt${suffix}';</script>`,
       );
-      const { warnings } = validateProject(testRoot);
+      const { warnings } = validateCourse(testRoot);
       expect(
         warnings.filter((w) => w.includes('$assets/intro.txt')),
       ).toHaveLength(0);
@@ -1963,7 +1963,7 @@ describe('question component validation', () => {
       `<script>import { MultipleChoice } from 'tessera-learn';</script>
 <MultipleChoice question="Pick one" options={["a", "b"]} />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining(
         '<MultipleChoice> is missing required prop "correct"',
@@ -1977,7 +1977,7 @@ describe('question component validation', () => {
       `<script>import { MultipleChoice } from 'tessera-learn';</script>
 <MultipleChoice question="Q" options={["a", "b", "c"]} correct={5} />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('correct={5} is out of range for 3 options'),
     );
@@ -1989,7 +1989,7 @@ describe('question component validation', () => {
       `<script>import { MultipleChoice } from 'tessera-learn';</script>
 <MultipleChoice id="q1" question="Q" options={["a", "b", "c"]} correct={2} />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors.filter((e) => e.includes('MultipleChoice'))).toHaveLength(0);
   });
 
@@ -2003,7 +2003,7 @@ describe('question component validation', () => {
 </script>
 <MultipleChoice id="q1" question="Q" options={opts} correct={answer} />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors.filter((e) => e.includes('MultipleChoice'))).toHaveLength(0);
   });
 
@@ -2013,7 +2013,7 @@ describe('question component validation', () => {
       `<script>import { Sorting } from 'tessera-learn';</script>
 <Sorting question="Q" items={["x", "y", "z"]} targets={["A", "B"]} correct={[0, 1]} />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('correct has 2 entries but items has 3'),
     );
@@ -2025,7 +2025,7 @@ describe('question component validation', () => {
       `<script>import { Sorting } from 'tessera-learn';</script>
 <Sorting question="Q" items={["x", "y"]} targets={["A", "B"]} correct={[0, 4]} />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('correct contains 4, out of range for 2 targets'),
     );
@@ -2038,7 +2038,7 @@ describe('question component validation', () => {
 <MultipleChoice id="q1" question="A" options={["a", "b"]} correct={0} />
 <MultipleChoice id="q1" question="B" options={["a", "b"]} correct={1} />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('duplicate question id "q1"'),
     );
@@ -2050,7 +2050,7 @@ describe('question component validation', () => {
       `<script>import { MultipleChoice } from 'tessera-learn';</script>
 <MultipleChoice question="What is water?" options={["a", "b"]} correct={0} />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('<MultipleChoice> is missing required prop "id"'),
     );
@@ -2072,7 +2072,7 @@ let a = {};</script>
 <MultipleChoice id question="What is frost?" options={["a", "b"]} correct={0} />
 <MultipleChoice {...a} id="" question="What is sleet?" options={["a", "b"]} correct={0} />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(
       errors.filter((e) =>
         e.includes('<MultipleChoice> id must be a string that is not blank'),
@@ -2091,7 +2091,7 @@ let a = { id: 'planet' }; let n = 'moon';</script>
 <MultipleChoice id="q-{n}" question="What is snow?" options={["a", "b"]} correct={0} />
 <MultipleChoice id="" {...a} question="What is fog?" options={["a", "b"]} correct={0} />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors.filter((e) => e.includes('id must be'))).toHaveLength(0);
   });
 
@@ -2103,7 +2103,7 @@ let a = { id: 'planet' }; let n = 'moon';</script>
 <MultipleChoice id={'a-b'} question="What is water?" options={["a", "b"]} correct={0} />
 <MultipleChoice id={"a-b"} question="What is ice?" options={["a", "b"]} correct={0} />`,
     );
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('duplicate question id "a-b"'),
     );
@@ -2119,7 +2119,7 @@ let a = { id: 'planet' }; let n = 'moon';</script>
 let a = {};</script>
 <MultipleChoice question="What is water?" options={["a", "b"]} correct={0} {...a} />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors.filter((e) => e.includes('"id"'))).toHaveLength(0);
   });
 
@@ -2129,7 +2129,7 @@ let a = {};</script>
       `<script>import { Matching } from 'tessera-learn';</script>
 <Matching question="Match them" />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('<Matching> is missing required prop "pairs"'),
     );
@@ -2141,7 +2141,7 @@ let a = {};</script>
       `<script>import { Matching } from 'tessera-learn';</script>
 <Matching question="Q" pairs={[{ left: "France" }]} />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining(
         '<Matching> pairs must be an array of { left: string, right: string }',
@@ -2155,7 +2155,7 @@ let a = {};</script>
       `<script>import { Matching } from 'tessera-learn';</script>
 <Matching id="q1" question="Q" pairs={[{ left: "France", right: "Paris" }]} />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors.filter((e) => e.includes('Matching'))).toHaveLength(0);
   });
 
@@ -2168,7 +2168,7 @@ let a = {};</script>
 <FillInTheBlank question="S" answers />
 <FillInTheBlank question="T" answers={undefined} />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(
       errors.filter((e) =>
         e.includes(
@@ -2186,7 +2186,7 @@ let a = {};</script>
 <FillInTheBlank question="R" answers=" " />
 <FillInTheBlank question="S" answers={['', ' ']} />`,
     );
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(
       errors.filter((e) =>
         e.includes('<FillInTheBlank> answers must not be empty'),
@@ -2204,7 +2204,7 @@ let a = {};</script>
 <FillInTheBlank id="q1" question="Q" answers="Oxygen" />
 <FillInTheBlank id="q2" question="R" answers={'Oxygen'} />`,
     );
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(errors.filter((e) => e.includes('FillInTheBlank'))).toHaveLength(0);
     expect(warnings.filter((w) => w.includes('FillInTheBlank'))).toHaveLength(
       0,
@@ -2217,7 +2217,7 @@ let a = {};</script>
       `<script>import { MultipleChoice } from 'tessera-learn';</script>
 <MultipleChoice question="Q" options={["a", "b"]} correct={0} weight="2" />`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining(
         'weight="2" is a string and is ignored (treated as 1)',
@@ -2231,7 +2231,7 @@ let a = {};</script>
       `<script>import { MultipleChoice } from 'tessera-learn';</script>
 <MultipleChoice question="Q" options={["a", "b"]} correct={0} weight={Infinity} />`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining(
         'weight Infinity is not a positive finite number and is ignored',
@@ -2245,7 +2245,7 @@ let a = {};</script>
       `<script>import { MultipleChoice } from 'tessera-learn';</script>
 <MultipleChoice question="Q" options={["a", "b"]} correct={0} weight={0} />`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining(
         'weight 0 is not a positive finite number and is ignored',
@@ -2259,7 +2259,7 @@ let a = {};</script>
       `<script>import { MultipleChoice } from 'tessera-learn';</script>
 <MultipleChoice question="Q" options={["a", "b"]} correct={0} weight={2} />`,
     );
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(
       [...errors, ...warnings].filter((m) => m.includes('weight')),
     ).toHaveLength(0);
@@ -2271,7 +2271,7 @@ let a = {};</script>
       `<script>import { MultipleChoice } from 'tessera-learn';</script>
 <MultipleChoice question="Q" options={["a", "b"]} correct={0} optionFeedback={["x", "y", "z"]} />`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining(
         'optionFeedback has 3 entries but only 2 options',
@@ -2285,7 +2285,7 @@ let a = {};</script>
       `<script>import { MultipleChoice } from 'tessera-learn';</script>
 <MultipleChoice question="Q" options={["a", "b", "c"]} correct={0} optionFeedback={["x"]} />`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings.filter((w) => w.includes('optionFeedback'))).toHaveLength(
       0,
     );
@@ -2306,7 +2306,7 @@ let a = {};</script>
         `<script>import { MultipleChoice } from 'tessera-learn';</script>
 <MultipleChoice id="${id}" question="Q" options={["a", "b"]} correct={0} />`,
       );
-      const { warnings } = validateProject(testRoot);
+      const { warnings } = validateCourse(testRoot);
       expect(warnings).toContainEqual(
         expect.stringContaining(
           `question id "${id}" will be rewritten to "${recorded}" for ${name}; use only ASCII letters, digits and underscores`,
@@ -2326,7 +2326,7 @@ let a = {};</script>
 <MultipleChoice id="${id}" question="A" options={["a", "b"]} correct={0} />
 <MultipleChoice id="q_1" question="B" options={["a", "b"]} correct={1} />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining(
         `collides with a prior id after ${name} sanitization ("q_1")`,
@@ -2346,7 +2346,7 @@ let a = {};</script>
       `<script>import { MultipleChoice } from 'tessera-learn';</script>
 <MultipleChoice id="${id}" question="Q" options={["a", "b"]} correct={0} />`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(
       warnings.filter((w) => w.includes('will be rewritten')),
     ).toHaveLength(0);
@@ -2363,9 +2363,9 @@ let a = {};</script>
 <Sorting id="q3" question="Q" items={${list((i) => `i${i}`)}} targets={${list((i) => `t${i}`)}} correct={${list((i) => i)}} />`,
     );
     const tooMany = (w: string) => w.includes('has 37 ');
-    expect(validateProject(testRoot).warnings.filter(tooMany)).toHaveLength(0);
+    expect(validateCourse(testRoot).warnings.filter(tooMany)).toHaveLength(0);
     writeStandardConfig('scorm12');
-    expect(validateProject(testRoot).warnings.filter(tooMany)).toEqual([
+    expect(validateCourse(testRoot).warnings.filter(tooMany)).toEqual([
       expect.stringContaining(
         '<MultipleChoice> has 37 options but SCORM 1.2 records at most 36; any response or correct answer that uses one past the 36th',
       ),
@@ -2380,7 +2380,7 @@ let a = {};</script>
       ),
     ]);
     writeStandardConfig('scorm2004');
-    expect(validateProject(testRoot).warnings.filter(tooMany)).toEqual([
+    expect(validateCourse(testRoot).warnings.filter(tooMany)).toEqual([
       expect.stringContaining(
         '<Matching> has 37 pairs but SCORM 2004 records at most 36; every response and correct answer',
       ),
@@ -2410,7 +2410,7 @@ let a = {};</script>
 <FillInTheBlank id="q1" question="Q" answers={["ok", "${'x'.repeat(251)}", "${'x'.repeat(256)}"]} />`,
     );
     expect(
-      validateProject(testRoot).warnings.filter((w) =>
+      validateCourse(testRoot).warnings.filter((w) =>
         w.includes('<FillInTheBlank> "q1" has'),
       ),
     ).toEqual(warning ? [expect.stringContaining(warning)] : []);
@@ -2424,7 +2424,7 @@ let a = {};</script>
 <FillInTheBlank answers={["${'x'.repeat(256)}"]} {...cfg} id="q1" question="Q" />`,
     );
     expect(
-      validateProject(testRoot).warnings.filter((w) =>
+      validateCourse(testRoot).warnings.filter((w) =>
         w.includes('<FillInTheBlank> "q1" has'),
       ),
     ).toEqual([]);
@@ -2446,7 +2446,7 @@ let a = {};</script>
 <FillInTheBlank id="q1" question="Q" answers={["{case_matters=true}Paris", "Rome"]} />`,
       );
       expect(
-        validateProject(testRoot).warnings.filter((w) =>
+        validateCourse(testRoot).warnings.filter((w) =>
           w.includes('<FillInTheBlank> "q1" has'),
         ),
       ).toEqual(
@@ -2469,7 +2469,7 @@ let a = {};</script>
 <FillInTheBlank caseSensitive id="q1" question="Q" answers={["${'x'.repeat(250)}"]} />`,
     );
     expect(
-      validateProject(testRoot).warnings.filter((w) =>
+      validateCourse(testRoot).warnings.filter((w) =>
         w.includes('<FillInTheBlank> "q1" has'),
       ),
     ).toEqual([]);
@@ -2497,7 +2497,7 @@ let a = {};</script>
 <FillInTheBlank id="q3" question="Q" answers={[${answers.slice(1)}, ""]} />`,
       );
       expect(
-        validateProject(testRoot).warnings.filter((w) =>
+        validateCourse(testRoot).warnings.filter((w) =>
           w.includes('answers but'),
         ),
       ).toEqual(warning ? [expect.stringContaining(warning)] : []);
@@ -2514,7 +2514,7 @@ let a = {};</script>
 <FillInTheBlank id="q2" question="Q" answers={"${long}"} />`,
     );
     expect(
-      validateProject(testRoot).warnings.filter((w) =>
+      validateCourse(testRoot).warnings.filter((w) =>
         w.includes('has 1 correct answer(s) over the 255 characters'),
       ),
     ).toHaveLength(2);
@@ -2528,7 +2528,7 @@ let a = {};</script>
 <MultipleChoice id="q1" question="A" options={["a", "b"]} correct={0} />
 <MultipleChoice id="q1" question="B" options={["a", "b"]} correct={1} />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(
       errors.filter((e) => e.includes('duplicate question id')),
     ).toHaveLength(1);
@@ -2555,7 +2555,7 @@ describe('contract bypass detection', () => {
 </script>
 <h1>Page</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('dispatches "tessera-quiz-complete" directly'),
     );
@@ -2569,7 +2569,7 @@ describe('contract bypass detection', () => {
 </script>
 <h1>Page</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('imports from tessera-learn/runtime/*'),
     );
@@ -2584,7 +2584,7 @@ describe('contract bypass detection', () => {
   import { internal } from 'tessera-learn/runtime/hooks.svelte.js';
 </script>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining(
         'quiz.svelte: imports from tessera-learn/runtime/*',
@@ -2600,7 +2600,7 @@ export const pageConfig = { title: "Quiz", quiz: { graded: true } };
 </script>
 <h1>Empty quiz</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining(
         'quiz page has no question components or useQuestion() calls',
@@ -2617,7 +2617,7 @@ export const pageConfig = { title: "Quiz", quiz: { graded: true } };
 <h1>Empty quiz</h1>
 <pre><code>import Widget from "./Widget.svelte"</code></pre>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining(
         'quiz page has no question components or useQuestion() calls',
@@ -2637,7 +2637,7 @@ export const pageConfig = { title: "Exam", graded: true };
 </script>
 <h1>Exam</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining('no question on the page is graded'),
     );
@@ -2659,7 +2659,7 @@ export const pageConfig = { title: "Exam", graded: true };
 </script>
 <h1>Exam</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).not.toContainEqual(
       expect.stringContaining('no question on the page is graded'),
     );
@@ -2682,7 +2682,7 @@ export const pageConfig = { title: "Exam", graded: true };
 </script>
 <h1>Exam</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).not.toContainEqual(
       expect.stringContaining('no question on the page is graded'),
     );
@@ -2701,7 +2701,7 @@ export const pageConfig = { title: "Exam", graded: true };
 </script>
 <h1>Exam</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining('no question on the page is graded'),
     );
@@ -2723,7 +2723,7 @@ export const pageConfig = { title: "Exam", graded: true };
 </script>
 <MultipleChoice question="Q" options={["a", "b"]} correct={0} ${attr} />`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining('no question on the page is graded'),
     );
@@ -2741,7 +2741,7 @@ export const pageConfig = { title: "Exam", graded: true };
 </script>
 <MultipleChoice question={threshold > 0 ? "A" : "B"} options={["a", "b"]} correct={0} graded />`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).not.toContainEqual(
       expect.stringContaining('no question on the page is graded'),
     );
@@ -2758,7 +2758,7 @@ export const pageConfig = { title: "Check" };
 </script>
 <MultipleChoice question="A" options={["a", "b"]} correct={0} graded />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('pageConfig does not declare graded: true'),
     );
@@ -2780,7 +2780,7 @@ export const pageConfig = { title: "Check" };
 </script>
 <h1>Check</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('pageConfig does not declare graded: true'),
     );
@@ -2798,7 +2798,7 @@ export const pageConfig = { title: "Check" };
 </script>
 <MultipleChoice question="A" options={["a", "b"]} correct={0} graded={isFinal} />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).not.toContainEqual(
       expect.stringContaining('pageConfig does not declare graded: true'),
     );
@@ -2817,7 +2817,7 @@ export const pageConfig = { title: "Exam", graded: true };
 </script>
 <h1>Exam</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining('no question on the page is graded'),
     );
@@ -2831,7 +2831,7 @@ export const pageConfig = { title: "Exam", graded: true, quiz: {} };
 </script>
 <h1>Exam</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('quiz page whose quiz is not graded'),
     );
@@ -2853,7 +2853,7 @@ export const pageConfig = { title: "Lesson", graded: true, quiz: { graded: false
 </script>
 <h1>Lesson</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('quiz page whose quiz is not graded'),
     );
@@ -2872,7 +2872,7 @@ export const pageConfig = { title: "Exam", graded: true };
 <h1>Exam</h1>
 <p>{q.id}</p>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toEqual([]);
   });
 
@@ -2901,7 +2901,7 @@ export const pageConfig = { title: "Exam", graded: true };
 </script>
 <h1>Exam</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).not.toContainEqual(
       expect.stringContaining('no question on the page is graded'),
     );
@@ -2919,7 +2919,7 @@ export const pageConfig = { title: "Exam", graded: true };
 </script>
 <h1>Exam</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toEqual([]);
   });
 
@@ -2936,7 +2936,7 @@ export const pageConfig = { title: "Exam", graded: true };
 </script>
 <h1>Exam</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).not.toContainEqual(
       expect.stringContaining('no question on the page is graded'),
     );
@@ -2954,7 +2954,7 @@ export const pageConfig = { title: "Exam", graded: true };
 <h1>Exam</h1>
 <ExamQuestion />`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toEqual([]);
   });
 
@@ -2976,7 +2976,7 @@ export const pageConfig = { title: "Exam", graded: true };
 </script>
 <h1>Exam</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining('no question on the page is graded'),
     );
@@ -2994,7 +2994,7 @@ export const pageConfig = { title: "Exam", graded: true };
 <h1>Exam</h1>
 <MultipleChoice graded question="Pick one" options={['a', 'b']} correct={0} />`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).not.toContainEqual(
       expect.stringContaining('no question on the page is graded'),
     );
@@ -3012,7 +3012,7 @@ export const pageConfig = { title: "Exam", graded: true };
 <h1>Exam</h1>
 <MultipleChoice question="Pick one" options={['a', 'b']} correct={0} />`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining('no question on the page is graded'),
     );
@@ -3026,7 +3026,7 @@ export const pageConfig = { title: "Exam", graded: true, quiz: { graded: true } 
 </script>
 <h1>Exam</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).not.toContainEqual(
       expect.stringContaining('quiz page whose quiz is not graded'),
     );
@@ -3051,7 +3051,7 @@ export const pageConfig = { title: "Exam", graded: true };
 <script>import { MultipleChoice } from 'tessera-learn';</script>
 <MultipleChoice question="Q" options={["a", "b"]} correct={0} />`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining(
         'the page is graded under completion.mode: "manual"',
@@ -3067,7 +3067,7 @@ export const pageConfig = { title: "Exam", graded: true };
 </script>
 <h1>Empty exam</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining(
         'graded page has no question components or useQuestion() calls',
@@ -3084,7 +3084,7 @@ export const pageConfig = { title: "Quiz", quiz: { graded: true } };
 <script>import { MultipleChoice } from 'tessera-learn';</script>
 <MultipleChoice question="Q" options={["a", "b"]} correct={0} />`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(
       warnings.filter((w) => w.includes('quiz page has no question')),
     ).toHaveLength(0);
@@ -3102,7 +3102,7 @@ export const pageConfig = { title: "Quiz", quiz: { graded: true } };
 </script>
 <h1>Custom question</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(
       warnings.filter((w) => w.includes('quiz page has no question')),
     ).toHaveLength(0);
@@ -3119,7 +3119,7 @@ export const pageConfig = { title: "Quiz", quiz: { graded: true } };
 </script>
 {#each [1, 2, 3] as i}<CustomRound {i} />{/each}`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(
       warnings.filter((w) => w.includes('quiz page has no question')),
     ).toHaveLength(0);
@@ -3141,7 +3141,7 @@ describe('cross-cutting validation', () => {
   export: { standard: "web" },
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining(
         'completion.mode is "quiz" but no pages declare quiz: { graded: true } or graded: true',
@@ -3169,7 +3169,7 @@ export const pageConfig = { title: "Quiz", quiz: { graded: true } };
 </script>
 <h1>Quiz</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(
       errors.filter((e) => e.includes('completion.mode is "quiz"')),
     ).toHaveLength(0);
@@ -3194,7 +3194,7 @@ export const pageConfig = { title: "Quiz", quiz: { graded: true } };
 </script>
 <h1>Quiz</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining(
         'scoring.passingScore is not set, so it defaults to 70%',
@@ -3222,7 +3222,7 @@ export const pageConfig = { title: "Quiz", quiz: { graded: true } };
 </script>
 <h1>Quiz</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(
       warnings.filter((w) => w.includes('passingScore is not set')),
     ).toHaveLength(0);
@@ -3256,7 +3256,7 @@ export const pageConfig = { title: "Quiz", quiz: { graded: true } };
       );
     }
 
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining(`may exceed the ${limit}-byte limit`),
     );
@@ -3265,7 +3265,7 @@ export const pageConfig = { title: "Quiz", quiz: { graded: true } };
   it('no SCORM 1.2 warning for small course', () => {
     createValidProject(testRoot);
     writeStandardConfig('scorm12');
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings.filter((w) => w.includes('SCORM 1.2'))).toHaveLength(0);
   });
 });
@@ -3284,35 +3284,35 @@ describe('a11y rule 1.3 — Image alt-or-decorative', () => {
   it('errors when <Image> has no alt and is not decorative', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<Image src="$assets/x.png" />`);
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'tessera/image-alt')).toBe(true);
   });
 
   it('passes when alt is present', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<Image src="$assets/x.png" alt="A diagram" />`);
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'tessera/image-alt')).toBe(false);
   });
 
   it('passes when marked decorative', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<Image src="$assets/x.png" decorative={true} />`);
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'tessera/image-alt')).toBe(false);
   });
 
   it('errors on empty alt with no decorative', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<Image src="$assets/x.png" alt="" />`);
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'tessera/image-alt')).toBe(true);
   });
 
   it('warns when decorative but alt text is also supplied', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<Image src="$assets/x.png" decorative alt="X" />`);
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(has(errors, 'tessera/image-alt')).toBe(false);
     expect(has(warnings, 'tessera/image-alt')).toBe(true);
   });
@@ -3320,14 +3320,14 @@ describe('a11y rule 1.3 — Image alt-or-decorative', () => {
   it('skips a non-static alt expression (no false positive)', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<Image src="$assets/x.png" alt={someVar} />`);
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'tessera/image-alt')).toBe(false);
   });
 
   it('requires alt for a non-static decorative expression', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<Image src="$assets/x.png" decorative={maybe} />`);
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'tessera/image-alt')).toBe(true);
   });
 });
@@ -3336,14 +3336,14 @@ describe('a11y rule 1.4 — media title / captions / transcript', () => {
   it('errors when <Video> has no title', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<Video src="https://youtu.be/abcdefghijk" />`);
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'tessera/media-title')).toBe(true);
   });
 
   it('errors when <Audio> has no title', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<Audio src="$assets/a.mp3" transcript="…" />`);
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'tessera/media-title')).toBe(true);
   });
 
@@ -3353,14 +3353,14 @@ describe('a11y rule 1.4 — media title / captions / transcript', () => {
       testRoot,
       `<Video src="https://www.youtube.com/watch?v=abcdefghijk" title="T" />`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(has(warnings, 'tessera/media-transcript')).toBe(true);
   });
 
   it('warns when a native video has neither tracks nor transcript', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<Video src="$assets/clip.mp4" title="T" />`);
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(has(warnings, 'tessera/media-captions')).toBe(true);
   });
 
@@ -3370,14 +3370,14 @@ describe('a11y rule 1.4 — media title / captions / transcript', () => {
       testRoot,
       `<Video src="$assets/clip.mp4" title="T" tracks={[{ src: '$assets/c.vtt', kind: 'captions' }]} />`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(has(warnings, 'tessera/media-captions')).toBe(false);
   });
 
   it('warns when <Audio> has no transcript', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<Audio src="$assets/a.mp3" title="T" />`);
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(has(warnings, 'tessera/media-transcript')).toBe(true);
   });
 });
@@ -3386,14 +3386,14 @@ describe('a11y — spread props suppress false positives', () => {
   it('does not error on <Image> whose props come via spread', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<Image {...img} />`);
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'tessera/image-alt')).toBe(false);
   });
 
   it('does not error on <Video>/<Audio> title supplied via spread', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<Video {...vid} />\n<Audio {...aud} />`);
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(has(errors, 'tessera/media-title')).toBe(false);
     expect(has(warnings, 'tessera/media-captions')).toBe(false);
     expect(has(warnings, 'tessera/media-transcript')).toBe(false);
@@ -3402,21 +3402,21 @@ describe('a11y — spread props suppress false positives', () => {
   it('does not flag a question component missing required props via spread', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<MultipleChoice {...q} />`);
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'missing required prop')).toBe(false);
   });
 
   it('still errors on an explicit missing alt alongside other props', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<Image src="$assets/x.png" />`);
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'tessera/image-alt')).toBe(true);
   });
 
   it('still errors on a missing alt when another prop is shorthand', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<Image {src} />`);
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'tessera/image-alt')).toBe(true);
   });
 });
@@ -3428,7 +3428,7 @@ describe('AST reach — constructs the regex scanner used to skip', () => {
       testRoot,
       `<MultipleChoice class:highlight question="Q" options={['a', 'b']} />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'missing required prop "correct"')).toBe(true);
   });
 
@@ -3438,7 +3438,7 @@ describe('AST reach — constructs the regex scanner used to skip', () => {
       testRoot,
       `<MultipleChoice\n  question="Q"\n  options={['a', 'b', 'c']}\n  correct={5}\n/>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'out of range for 3 options')).toBe(true);
   });
 
@@ -3448,21 +3448,21 @@ describe('AST reach — constructs the regex scanner used to skip', () => {
       testRoot,
       `{#if show}<MultipleChoice question="Q" options={['a', 'b']} />{/if}`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'missing required prop "correct"')).toBe(true);
   });
 
   it('does not validate a commented-out component', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<!-- <MultipleChoice question="Q" /> -->`);
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'missing required prop')).toBe(false);
   });
 
   it('does not validate a commented-out <Image>', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<!-- <Image src="$assets/x.png" /> -->`);
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'tessera/image-alt')).toBe(false);
   });
 
@@ -3472,14 +3472,14 @@ describe('AST reach — constructs the regex scanner used to skip', () => {
       testRoot,
       `<!-- <Video src="https://youtu.be/abcdefghijk" /> -->`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'tessera/media-title')).toBe(false);
   });
 
   it('does not validate a commented-out <Audio>', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<!-- <Audio src="$assets/a.mp3" /> -->`);
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(has(errors, 'tessera/media-title')).toBe(false);
     expect(has(warnings, 'tessera/media-transcript')).toBe(false);
   });
@@ -3500,7 +3500,7 @@ describe('parse failures', () => {
   ])('names a course.config.js with %s', (_case, source, message) => {
     createValidProject(testRoot);
     writeConfig(testRoot, source);
-    expect(validateProject(testRoot).errors).toContain(
+    expect(validateCourse(testRoot).errors).toContain(
       `course.config.js: ${message}`,
     );
   });
@@ -3522,7 +3522,7 @@ describe('parse failures', () => {
   ])('names a course.config.js with %s', (_case, literal, others: string[]) => {
     createValidProject(testRoot);
     writeConfig(testRoot, `const t = "T";\nexport default ${literal};`);
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toEqual([
       expect.stringContaining('course.config.js: "onX" is a function'),
       ...others,
@@ -3532,7 +3532,7 @@ describe('parse failures', () => {
   it('names a parenthesized function inside an array', () => {
     createValidProject(testRoot);
     writeConfig(testRoot, 'export default { title: "T", onX: [(() => 1)] };');
-    expect(validateProject(testRoot).errors).toEqual([
+    expect(validateCourse(testRoot).errors).toEqual([
       expect.stringContaining('course.config.js: "onX[0]" is a function'),
     ]);
   });
@@ -3576,7 +3576,7 @@ describe('parse failures', () => {
   ])('says where the syntax error in %s is', (file, source, message) => {
     createValidProject(testRoot);
     writeFile(testRoot, file, source);
-    expect(validateProject(testRoot).errors).toContain(
+    expect(validateCourse(testRoot).errors).toContain(
       `${file}: could not parse, ${message}`,
     );
   });
@@ -3584,7 +3584,7 @@ describe('parse failures', () => {
   it('does not cascade content errors on an unparseable page', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<MultipleChoice question={ />`);
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'missing required prop')).toBe(false);
   });
 
@@ -3601,7 +3601,7 @@ describe('parse failures', () => {
 };`,
     );
     writePage(testRoot, `<MultipleChoice question={ />`);
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'could not parse')).toBe(true);
     expect(
       has(errors, 'no pages declare quiz: { graded: true } or graded: true'),
@@ -3620,7 +3620,7 @@ export const pageConfig: PageConfig = { title: 'T' };
 </script>
 <h1>page</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'pageConfig must be a static object literal')).toBe(
       false,
     );
@@ -3635,7 +3635,7 @@ export const pageConfig = { title: 'T' } as const;
 </script>
 <h1>page</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'pageConfig must be a static object literal')).toBe(
       false,
     );
@@ -3651,7 +3651,7 @@ export const pageConfig = { title: 'T' } satisfies PageConfig;
 </script>
 <h1>page</h1>`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'pageConfig must be a static object literal')).toBe(
       false,
     );
@@ -3666,7 +3666,7 @@ describe('bind: on a question component is treated as the prop being set', () =>
       `<script>let c = 0;</script>
 <MultipleChoice question="Q" options={['a', 'b']} bind:correct={c} />`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'missing required prop "correct"')).toBe(false);
   });
 });
@@ -3678,7 +3678,7 @@ describe('a11y rule 1.5 — question option/answer labels', () => {
       testRoot,
       `<MultipleChoice question="Q" options={['A', '']} correct={0} />`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(has(warnings, 'tessera/question-label')).toBe(true);
   });
 
@@ -3688,7 +3688,7 @@ describe('a11y rule 1.5 — question option/answer labels', () => {
       testRoot,
       `<FillInTheBlank question="Q" answers={['Paris', ' ']} />`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(has(warnings, 'tessera/question-label')).toBe(true);
   });
 
@@ -3698,7 +3698,7 @@ describe('a11y rule 1.5 — question option/answer labels', () => {
       testRoot,
       `<MultipleChoice question="Q" options={['A', 'B']} correct={0} />`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(has(warnings, 'tessera/question-label')).toBe(false);
   });
 });
@@ -3707,14 +3707,14 @@ describe('a11y rule 1.6 — heading order', () => {
   it('warns on a skipped heading level', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<h1>Title</h1>\n<h3>Sub</h3>`);
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(has(warnings, 'tessera/heading-order')).toBe(true);
   });
 
   it('does not warn on a well-ordered hierarchy', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<h1>Title</h1>\n<h2>Sub</h2>\n<h3>Sub-sub</h3>`);
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(has(warnings, 'tessera/heading-order')).toBe(false);
   });
 
@@ -3734,14 +3734,14 @@ describe('a11y rule 1.6 — heading order', () => {
 {#if true}<h2>Sub</h2>{/if}
 <style>h4 { color: red; }</style>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(has(warnings, 'tessera/heading-order')).toBe(false);
   });
 
   it('warns on a skipped level inside a block', () => {
     createValidProject(testRoot);
     writePage(testRoot, `<h1>Title</h1>\n{#if true}<h4>Deep</h4>{/if}`);
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(has(warnings, 'tessera/heading-order')).toBe(true);
   });
 
@@ -3751,7 +3751,7 @@ describe('a11y rule 1.6 — heading order', () => {
   ])('counts headings an {@html} tag writes out: %s', (tag) => {
     createValidProject(testRoot);
     writePage(testRoot, `<h2>Intro</h2>\n${tag}`);
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(has(warnings, 'tessera/heading-order')).toBe(true);
   });
 });
@@ -3772,7 +3772,7 @@ describe('language tag', () => {
   export: { standard: "web" },
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, '"language" is required')).toBe(true);
     expect(has(errors, lookup)).toBe(true);
   });
@@ -3790,7 +3790,7 @@ describe('language tag', () => {
   export: { standard: "web" },
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'is not a supported BCP-47 tag')).toBe(true);
     expect(has(errors, lookup)).toBe(true);
   });
@@ -3810,7 +3810,7 @@ describe('language tag', () => {
   export: { standard: "web" },
 };`,
       );
-      const { errors, warnings } = validateProject(testRoot);
+      const { errors, warnings } = validateCourse(testRoot);
       expect(has(errors, '"language"')).toBe(false);
       expect(has(warnings, '"language"')).toBe(false);
     },
@@ -3832,7 +3832,7 @@ describe('a11y config block — level and ignore', () => {
   export: { standard: "web" },
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'a11y.level')).toBe(true);
   });
 
@@ -3851,7 +3851,7 @@ describe('a11y config block — level and ignore', () => {
   export: { standard: "web" },
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(has(errors, 'tessera/image-alt')).toBe(false);
   });
 
@@ -3862,7 +3862,7 @@ describe('a11y config block — level and ignore', () => {
       `<h1>Title</h1><h3>Skipped</h3><Image src="$assets/x.png" />`,
     );
     writeConfig(testRoot, 'export default {');
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(has(errors, 'course.config.js: could not parse')).toBe(true);
     expect(has(errors, 'tessera/image-alt')).toBe(false);
     expect(has(warnings, 'tessera/heading-order')).toBe(false);
@@ -3883,7 +3883,7 @@ describe('a11y config block — level and ignore', () => {
   export: { standard: "web" },
 };`,
     );
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(has(errors, 'tessera/heading-order')).toBe(true);
     expect(has(warnings, 'tessera/heading-order')).toBe(false);
   });
@@ -3905,7 +3905,7 @@ describe('resume policy validation', () => {
   resume: "never",
 };`,
     );
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(errors).toHaveLength(0);
     expect(warnings).not.toContainEqual(
       expect.stringContaining('unknown field "resume"'),
@@ -3926,7 +3926,7 @@ describe('resume policy validation', () => {
   resume: "sometimes",
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('"resume" must be "auto" or "never"'),
     );
@@ -3946,7 +3946,7 @@ describe('resume policy validation', () => {
   chrome: "cutsom",
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       'course.config.js: "chrome" must be "default" or "custom", got "cutsom"',
     );
@@ -3966,7 +3966,7 @@ describe('resume policy validation', () => {
   resume: ["auto"],
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       'course.config.js: "resume" must be "auto" or "never", got ["auto"]',
     );
@@ -3986,7 +3986,7 @@ describe('resume policy validation', () => {
   resume: [NaN, { n: -Infinity }],
 };`,
     );
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       'course.config.js: "resume" must be "auto" or "never", got [NaN,{n:-Infinity}]',
     );
@@ -4012,7 +4012,7 @@ describe('success block validation', () => {
   it('accepts a well-formed success block', () => {
     createValidProject(testRoot);
     withSuccess('{ from: "none" }');
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(errors).toHaveLength(0);
     expect(warnings).not.toContainEqual(
       expect.stringContaining('unknown field "success"'),
@@ -4022,7 +4022,7 @@ describe('success block validation', () => {
   it('errors on an unknown success.from', () => {
     createValidProject(testRoot);
     withSuccess('{ from: "vibes" }');
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining(
         '"success.from" must be "quiz", "fixed", or "none", got "vibes"',
@@ -4033,7 +4033,7 @@ describe('success block validation', () => {
   it('errors on success.from "fixed" without a status', () => {
     createValidProject(testRoot);
     withSuccess('{ from: "fixed" }');
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('"success.status" must be "passed" or "failed"'),
     );
@@ -4042,7 +4042,7 @@ describe('success block validation', () => {
   it('warns that success.status is ignored unless success.from is "fixed"', () => {
     createValidProject(testRoot);
     withSuccess('{ from: "quiz", status: "passed" }');
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(errors).toHaveLength(0);
     expect(warnings).toContainEqual(
       expect.stringContaining(
@@ -4054,7 +4054,7 @@ describe('success block validation', () => {
   it('warns that success outranks requireSuccessStatus when both are set', () => {
     createValidProject(testRoot);
     withSuccess('{ from: "none" }', ', requireSuccessStatus: "passed"');
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining(
         '"completion.requireSuccessStatus" is ignored when "success" is set',
@@ -4065,7 +4065,7 @@ describe('success block validation', () => {
   it('checks the requireSuccessStatus value even when success outranks it', () => {
     createValidProject(testRoot);
     withSuccess('{ from: "none" }', ', requireSuccessStatus: "maybe"');
-    const { errors } = validateProject(testRoot);
+    const { errors } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining(
         '"completion.requireSuccessStatus" must be "passed" or "failed"',
@@ -4086,7 +4086,7 @@ describe('success block validation', () => {
   export: { standard: "web" },
 };`,
     );
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('completion.mode is "quiz" but no pages declare'),
     );
@@ -4098,7 +4098,7 @@ describe('success block validation', () => {
   it('warns on a quiz verdict with no graded pages', () => {
     createValidProject(testRoot);
     withSuccess('{ from: "quiz" }');
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining('success.from is "quiz" but no pages declare'),
     );
@@ -4124,7 +4124,7 @@ export const pageConfig = { title: "Quiz", quiz: { graded: true } };
 </script>
 <h1>Quiz</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining(
         'completion.mode is "quiz" but scoring.passingScore is not set',
@@ -4135,7 +4135,7 @@ export const pageConfig = { title: "Quiz", quiz: { graded: true } };
   it('leaves requireSuccessStatus in charge when success is malformed', () => {
     createValidProject(testRoot);
     withSuccess('null', ', requireSuccessStatus: "passed"');
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(errors).toContainEqual(
       expect.stringContaining('"success" must be an object'),
     );
@@ -4150,7 +4150,7 @@ export const pageConfig = { title: "Quiz", quiz: { graded: true } };
     createValidProject(testRoot);
     withSuccess('null');
     writeGradedPage(testRoot, 'quiz');
-    expect(validateProject(testRoot).errors).toContainEqual(
+    expect(validateCourse(testRoot).errors).toContainEqual(
       expect.stringContaining('"success" must be an object'),
     );
   });
@@ -4176,7 +4176,7 @@ export const pageConfig = { title: "Quiz", quiz: { graded: true } };
 </script>
 <h1>Quiz</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(
       warnings.filter((w) => w.includes('completion.requireSuccessStatus')),
     ).toEqual([
@@ -4203,7 +4203,7 @@ export const pageConfig = { title: "Quiz", quiz: { graded: true } };
 </script>
 <h1>Quiz</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).toContainEqual(
       expect.stringContaining('scoring.passingScore is not set'),
     );
@@ -4221,7 +4221,7 @@ export const pageConfig = { title: "Quiz", quiz: { graded: true } };
   export: { standard: "web" },
 };`,
     );
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(errors).toHaveLength(0);
     expect(warnings).not.toContainEqual(
       expect.stringContaining('scoring.passingScore'),
@@ -4239,7 +4239,7 @@ export const pageConfig = { title: "Quiz", quiz: { graded: true } };
 </script>
 <h1>Quiz</h1>`,
     );
-    const { warnings } = validateProject(testRoot);
+    const { warnings } = validateCourse(testRoot);
     expect(warnings).not.toContainEqual(
       expect.stringContaining('is graded under completion.mode: "manual"'),
     );
