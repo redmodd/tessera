@@ -11,6 +11,7 @@ import {
 import {
   COURSE_CONFIG_FILE,
   generateManifest,
+  OVERRIDE_FILES,
   pageSourcePaths,
   titleOf,
   walkPages,
@@ -296,12 +297,7 @@ function tesseraConfigDefaultsPlugin(): Plugin {
           // doesn't run vite-plugin-svelte's preprocessor, so skip pre-bundling.
           exclude: ['tessera-learn'],
           // Vite scans HTML files by default, and a course has none in dev.
-          entries: [
-            'pages/**/*.svelte',
-            LAYOUT_OVERRIDE.courseFile,
-            QUIZ_OVERRIDE.courseFile,
-            COURSE_RUNTIME_OVERRIDE.courseFile,
-          ],
+          entries: ['pages/**/*.svelte', ...OVERRIDE_FILES],
         },
       };
     },

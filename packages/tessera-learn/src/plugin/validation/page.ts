@@ -608,7 +608,7 @@ function validateContractBypass(content: string, d: Diagnostics): void {
   }
 }
 
-export const SHELL_FILES = [LAYOUT_FILE, QUIZ_FILE];
+const SHELL_FILES = [LAYOUT_FILE, QUIZ_FILE];
 
 export function validateShells(courseRoot: string, d: Diagnostics): void {
   for (const shellFile of SHELL_FILES) {

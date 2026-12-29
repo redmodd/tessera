@@ -99,6 +99,7 @@ export const COURSE_CONFIG_FILE = 'course.config.js';
 export const COURSE_RUNTIME_FILE = 'course.runtime.js';
 export const LAYOUT_FILE = 'layout.svelte';
 export const QUIZ_FILE = 'quiz.svelte';
+export const OVERRIDE_FILES = [COURSE_RUNTIME_FILE, LAYOUT_FILE, QUIZ_FILE];
 
 export type CourseConfigRead =
   { ok: true; config: Partial<CourseConfig> } | ReadFailure;

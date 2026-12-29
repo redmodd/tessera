@@ -6,7 +6,7 @@ import { dropUnreadParses } from './ast.js';
 import { relativePath } from './relative-path.js';
 import {
   COURSE_CONFIG_FILE,
-  COURSE_RUNTIME_FILE,
+  OVERRIDE_FILES,
   pageSourcePaths,
   readCourseConfig,
   walkPages,
@@ -25,11 +25,7 @@ import {
 } from './validation/diagnostics.js';
 import { parseConfig } from './validation/config.js';
 import { crossValidate } from './validation/course.js';
-import {
-  SHELL_FILES,
-  validatePages,
-  validateShells,
-} from './validation/page.js';
+import { validatePages, validateShells } from './validation/page.js';
 import { readRuntimeXAPIHooks, validateXAPIConfig } from './validation/xapi.js';
 
 /** Print notes (cyan), then warnings (yellow), then errors (red). Shared by the dev/build plugin and the CLI. */
@@ -54,11 +50,7 @@ export function reportValidationIssues({
 }
 
 /** The files `validateProject` reads from the course root, beside the pages. */
-export const VALIDATED_ROOT_FILES = [
-  COURSE_CONFIG_FILE,
-  COURSE_RUNTIME_FILE,
-  ...SHELL_FILES,
-];
+export const VALIDATED_ROOT_FILES = [COURSE_CONFIG_FILE, ...OVERRIDE_FILES];
 
 function readIfPresent(path: string): string | undefined {
   try {
@@ -79,9 +71,7 @@ export function readValidatedSources(courseRoot: string): Map<string, string> {
   const { sections, strayFiles } = walkPages(pagesDir);
   const sources = new Map<string, string>();
   const files = [
-    ...VALIDATED_ROOT_FILES.filter((file) => file !== COURSE_CONFIG_FILE).map(
-      (file) => resolve(courseRoot, file),
-    ),
+    ...OVERRIDE_FILES.map((file) => resolve(courseRoot, file)),
     ...strayFiles.map((file) => resolve(pagesDir, file)),
     ...pageSourcePaths(sections),
   ];

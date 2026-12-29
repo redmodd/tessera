@@ -31,7 +31,7 @@ describe('BuildContext.configure', () => {
     },
   );
 
-  it('accepts an outDir inside or beside the project', () => {
+  it('accepts an outDir inside or beside the course', () => {
     expect(() => configureWith('build')).not.toThrow();
     expect(() => configureWith('../out')).not.toThrow();
   });
@@ -74,7 +74,7 @@ describe('courseFileRel', () => {
     ['a missing filename', undefined],
     ['a \\0 virtual id', '\0virtual:tessera-pages'],
     ['a bare virtual id', 'virtual:tessera-main'],
-    ['a file outside the project', resolve(root, '..', 'other', 'x.svelte')],
+    ['a file outside the course', resolve(root, '..', 'other', 'x.svelte')],
     ['a dependency', resolve(root, 'node_modules', 'lib', 'x.svelte')],
   ])('skips %s', (_label, filename) => {
     vi.spyOn(process, 'cwd').mockReturnValue(root);
@@ -85,7 +85,7 @@ describe('courseFileRel', () => {
     ['whose name contains node_modules', 'node_modules-demo'],
     ['named node_modules', 'node_modules'],
     ['whose name contains virtual:', 'virtual:labs'],
-  ])('checks a project under a folder %s', (_label, folder) => {
+  ])('checks a course under a folder %s', (_label, folder) => {
     const nested = resolve('/work', folder, 'course');
     expect(courseFileRel(resolve(nested, page), nested)).toBe(page);
   });

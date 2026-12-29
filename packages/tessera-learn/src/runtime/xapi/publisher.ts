@@ -249,8 +249,7 @@ export class XAPIPublisher {
   #cachedActor: XAPIAgent | null = null;
   #initPromise: Promise<void> | null = null;
 
-  // Sequential send chain: chains promises so statements arrive at the
-  // LRS in the order they were enqueued.
+  // Chains promises so statements reach the LRS in the order they were enqueued.
   #queue: Promise<void> = Promise.resolve();
   #queueWarned = false;
   #unloading = false;
