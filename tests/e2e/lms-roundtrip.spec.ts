@@ -785,12 +785,7 @@ test.describe.serial('LMS round-trip — CMI5', () => {
     await page.goto(cmi5LaunchURL(BASE));
     await waitForTesseraContent(page);
 
-    // Give the adapter a moment to fire the Initialized statement
-    await page.waitForTimeout(500);
-
-    // Find an Initialized statement
-    const initStmt = findStatement(statements, 'initialized');
-    expect(initStmt).toBeTruthy();
+    const initStmt = await waitForStatement(statements, 'initialized');
     expect(initStmt.actor?.account?.name).toBe('learner-1');
     expect(initStmt.object?.id).toBe('http://tessera.test/activity/course-1');
     expect(initStmt.context?.registration).toBe('test-registration-123');
@@ -1259,10 +1254,8 @@ test.describe.serial('LMS round-trip — xAPI', () => {
 
     await page.goto(xapiLaunchURL(BASE));
     await waitForTesseraContent(page);
-    await page.waitForTimeout(500);
 
-    const initStmt = findStatement(statements, 'initialized');
-    expect(initStmt).toBeTruthy();
+    const initStmt = await waitForStatement(statements, 'initialized');
     expect(initStmt.actor?.account?.name).toBe('learner-1');
     expect(initStmt.object).toEqual({
       id: 'http://tessera.test/activity/course-1',
@@ -1341,15 +1334,12 @@ test.describe.serial('LMS round-trip — xAPI', () => {
 
     // Plain xAPI carries the launch registration but none of cmi5's Defined-
     // Statement context (no cmi5/moveOn Category Activity).
-    await expect
-      .poll(() => findStatement(statements, 'passed'), { timeout: 5000 })
-      .toMatchObject({
-        result: { success: true, score: { scaled: 1 } },
-        context: { registration: 'test-registration-xapi' },
-      });
-    expect(
-      findStatement(statements, 'passed').context?.contextActivities?.category,
-    ).toBeUndefined();
+    const passed = await waitForStatement(statements, 'passed');
+    expect(passed).toMatchObject({
+      result: { success: true, score: { scaled: 1 } },
+      context: { registration: 'test-registration-xapi' },
+    });
+    expect(passed.context.contextActivities?.category).toBeUndefined();
 
     await exitCourse(page);
     await waitForStatement(statements, 'terminated');
