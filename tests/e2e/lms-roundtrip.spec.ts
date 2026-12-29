@@ -1334,15 +1334,12 @@ test.describe.serial('LMS round-trip — xAPI', () => {
 
     // Plain xAPI carries the launch registration but none of cmi5's Defined-
     // Statement context (no cmi5/moveOn Category Activity).
-    await expect
-      .poll(() => findStatement(statements, 'passed'), { timeout: 5000 })
-      .toMatchObject({
-        result: { success: true, score: { scaled: 1 } },
-        context: { registration: 'test-registration-xapi' },
-      });
-    expect(
-      findStatement(statements, 'passed').context?.contextActivities?.category,
-    ).toBeUndefined();
+    const passed = await waitForStatement(statements, 'passed');
+    expect(passed).toMatchObject({
+      result: { success: true, score: { scaled: 1 } },
+      context: { registration: 'test-registration-xapi' },
+    });
+    expect(passed.context.contextActivities?.category).toBeUndefined();
 
     await exitCourse(page);
     await waitForStatement(statements, 'terminated');
