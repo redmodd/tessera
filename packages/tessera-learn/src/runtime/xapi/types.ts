@@ -1,6 +1,6 @@
 /**
  * xAPI types used by the publisher and registry. These mirror the relevant
- * subset of the xAPI 1.0.3 spec — the publisher only models Agents (not
+ * subset of the xAPI 1.0.3 spec: the publisher only models Agents (not
  * Groups) for v1, and only the statement fields actually exercised by
  * Tessera or surfaced to authors.
  */

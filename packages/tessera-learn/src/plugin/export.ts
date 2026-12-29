@@ -96,7 +96,7 @@ function collectFiles(
 
 /**
  * Derive a stable URN IRI from a seed string. cmi5 §13.1 / xs:anyURI
- * require course / AU ids to be IRIs — bare hex or UUID-shaped strings
+ * require course / AU ids to be IRIs: bare hex or UUID-shaped strings
  * (without correct version/variant bits) aren't conformant URNs and may
  * be rejected by strict LMS importers.
  *
@@ -249,7 +249,7 @@ function generateTincanXml(config: ExportConfig): string {
   const lang = config.language;
   // Reuse the cmi5/SCORM stable-id scheme so re-exports don't orphan LRS records.
   const auId = auIdFor(config);
-  // tincan.xml carries NO xAPI version — the version is set at runtime by the
+  // tincan.xml carries NO xAPI version: the version is set at runtime by the
   // adapter's X-Experience-API-Version header, not declared in the manifest.
   return `<?xml version="1.0" encoding="UTF-8"?>
 <tincan xmlns="http://projecttincan.com/tincan.xsd">
@@ -390,7 +390,7 @@ export const LMS_MANIFESTS: Record<
  * Writes manifest XML into the build output, then packages into ZIP if needed.
  */
 export async function runExport(
-  projectRoot: string,
+  courseRoot: string,
   outDir: string,
   config: ExportConfig,
   profile: StandardProfile,
@@ -401,7 +401,7 @@ export async function runExport(
     let totalSize = 0;
     for (const f of files) totalSize += statSync(resolve(outDir, f)).size;
     console.log(
-      `✓ Web export: ${relativePath(projectRoot, outDir)}/ (${formatSize(totalSize)})`,
+      `✓ Web export: ${relativePath(courseRoot, outDir)}/ (${formatSize(totalSize)})`,
     );
     return;
   }
@@ -421,13 +421,13 @@ export async function runExport(
     'utf-8',
   );
   const zipPath = resolve(
-    projectRoot,
+    courseRoot,
     EXPORTS_DIR,
     zipFileName(config.title, version, profile.id),
   );
   mkdirSync(dirname(zipPath), { recursive: true });
   const zipSize = await createZip(outDir, zipPath);
   console.log(
-    `✓ ${profile.name} export: ${relativePath(projectRoot, zipPath)} (${formatSize(zipSize)})`,
+    `✓ ${profile.name} export: ${relativePath(courseRoot, zipPath)} (${formatSize(zipSize)})`,
   );
 }

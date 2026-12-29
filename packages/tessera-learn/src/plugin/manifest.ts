@@ -106,8 +106,8 @@ export type CourseConfigRead =
  * and parse rules live in one place. On failure, `message` is the validator's
  * error; callers that just need a value can fall back on `!ok`.
  */
-export function readCourseConfig(projectRoot: string): CourseConfigRead {
-  const read = readDefaultExport(resolve(projectRoot, COURSE_CONFIG_FILE));
+export function readCourseConfig(courseRoot: string): CourseConfigRead {
+  const read = readDefaultExport(resolve(courseRoot, COURSE_CONFIG_FILE));
   return read.ok
     ? { ok: true, config: read.value as Partial<CourseConfig> }
     : read;
@@ -235,7 +235,7 @@ type PageConfigParseResult =
   | { kind: 'none' }
   /** Found and successfully parsed. */
   | { kind: 'ok'; value: PageConfig }
-  /** Found but couldn't parse as a static object literal — non-literal RHS or JSON5 failure. */
+  /** Found but couldn't parse as a static object literal: non-literal RHS or JSON5 failure. */
   | { kind: 'invalid' };
 
 /** Source-level pageConfig extraction shared by manifest generation and build-time validation. */
@@ -256,9 +256,9 @@ export function parsePageConfigFromSource(
 export function entryStat(dirPath: string, name: string) {
   try {
     return statSync(resolve(dirPath, name), { throwIfNoEntry: false });
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ELOOP') return undefined;
-    throw error;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ELOOP') return undefined;
+    throw err;
   }
 }
 
@@ -422,7 +422,7 @@ export function generateManifest(
     };
 
     for (const walkedLesson of walkedSection.lessons) {
-      // The flat lesson uses the section _meta for ordering and has no title —
+      // The flat lesson uses the section _meta for ordering and has no title:
       // the sidebar renders its pages without a lesson header.
       const isFlat = walkedLesson.name === null;
       const lessonMeta = isFlat
@@ -451,8 +451,8 @@ export function generateManifest(
         let source = '';
         try {
           source = readFileSync(filePath, 'utf-8');
-        } catch (e) {
-          console.warn(`[tessera warning] ${errorMessage(e)}`);
+        } catch (err) {
+          console.warn(`[tessera warning] ${errorMessage(err)}`);
         }
         const parsed = parsePageConfigFromSource(source);
         const pageConfig: PageConfig = parsed.kind === 'ok' ? parsed.value : {};

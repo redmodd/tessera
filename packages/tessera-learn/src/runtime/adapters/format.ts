@@ -24,7 +24,7 @@ export function formatHHMMSS(totalSeconds: number): string {
 }
 
 /**
- * SCORM 2004 4E §4.2/§4.3 define CMIDecimal-like elements as real(10,7) —
+ * SCORM 2004 4E §4.2/§4.3 define CMIDecimal-like elements as real(10,7);
  * `String(1/3)` exceeds that and trips SCORM Cloud with error 406. Rounds,
  * then trims trailing zeros (no padded "0.8500000" forms).
  */
@@ -42,7 +42,7 @@ export function toScaled(score: number): number {
 }
 
 /**
- * SCORM 2004 4E §3.3.10.1 references ISO 8601 §5.3.3 — local date+time, no
+ * SCORM 2004 4E §3.3.10.1 references ISO 8601 §5.3.3: local date+time, no
  * zone designator. Strict validators reject `Z`, `±hh:mm`, and fractional
  * seconds with error 406. UTC components are used so writes don't drift
  * across local-TZ flips even though the format is zone-free.

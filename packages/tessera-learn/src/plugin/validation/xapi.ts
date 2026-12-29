@@ -36,10 +36,10 @@ type XAPIHookRead = RuntimeXAPIHooks | 'none' | 'unknown';
 export const COURSE_RUNTIME_FILE = 'course.runtime.js';
 
 export function readRuntimeXAPIHooks(
-  projectRoot: string,
+  courseRoot: string,
   d: Diagnostics,
 ): XAPIHookRead {
-  const runtimePath = resolve(projectRoot, COURSE_RUNTIME_FILE);
+  const runtimePath = resolve(courseRoot, COURSE_RUNTIME_FILE);
   if (!existsSync(runtimePath)) return 'none';
   const runtime = readCourseRuntimeExports(readFileSync(runtimePath, 'utf-8'));
   return d.within(COURSE_RUNTIME_FILE, () => {

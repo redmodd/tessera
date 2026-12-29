@@ -4,7 +4,7 @@ import type { StandardId } from './standards.js';
 
 /**
  * Enum domains as runtime tuples. The unions below derive from these, and
- * the build-time validator imports them too — so the accepted value set has a
+ * the build-time validator imports them too, so the accepted value set has a
  * single source and can't drift between the types and the validator.
  */
 export const FEEDBACK_MODES = ['review', 'immediate', 'never'] as const;
@@ -365,7 +365,7 @@ export interface XAPIExplicitConfig {
   actor?: XAPIAgent;
   /** xAPI activity IRI scoped to this destination. */
   activityId: string;
-  /** Optional UUID v4 — primarily a cmi5 launch concept. */
+  /** Optional UUID v4, primarily a cmi5 launch concept. */
   registration?: string;
   /**
    * Override for the SCORM-derived actor's `account.homePage`. Defaults

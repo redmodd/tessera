@@ -55,7 +55,7 @@ export function formatLMSErrorDetail(
   } catch {}
   let detail = ` (LMS error ${code}`;
   if (msg) detail += `: ${msg}`;
-  if (diag && diag !== msg) detail += ` — ${diag}`;
+  if (diag && diag !== msg) detail += `; ${diag}`;
   detail += ')';
   return detail;
 }
@@ -100,7 +100,7 @@ interface QueueHooks {
  * Initialization Failure").
  *
  * Note: During page unload (pagehide/beforeunload), only the first
- * synchronous attempt will execute — async retries with setTimeout
+ * synchronous attempt will execute: async retries with setTimeout
  * won't run because the page is being torn down. This is acceptable
  * for SCORM adapters where the underlying API calls are synchronous.
  */

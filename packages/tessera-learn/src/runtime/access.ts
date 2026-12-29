@@ -13,7 +13,7 @@ export interface AccessContext {
 /**
  * Predicate deciding whether a page is accessible to the learner.
  *
- * Runs synchronously on every derived re-evaluation — keep it cheap. It is a
+ * Runs synchronously on every derived re-evaluation, so keep it cheap. It is a
  * runtime-side check only: the LMS does not enforce these rules. Authors who
  * need true sequencing must rely on the LMS standard's own activity rules.
  */

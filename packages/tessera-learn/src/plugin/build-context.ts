@@ -39,13 +39,13 @@ export function isInside(parent: string, child: string): boolean {
 // framework's own warnings.
 export function projectFileRel(
   filename: string | undefined,
-  projectRoot: string,
+  courseRoot: string,
 ): string | null {
   if (!filename || filename.startsWith('\0')) return null;
   const abs = resolve(filename);
-  if (!isInside(projectRoot, abs)) return null;
+  if (!isInside(courseRoot, abs)) return null;
   if (filename.startsWith('virtual:') && !existsSync(abs)) return null;
-  const rel = relativePath(projectRoot, abs);
+  const rel = relativePath(courseRoot, abs);
   return rel.split('/').includes('node_modules') ? null : rel;
 }
 

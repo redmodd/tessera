@@ -1,5 +1,5 @@
 /**
- * Learner interaction data — the payload `useQuestion` returns to the runtime
+ * Learner interaction data: the payload `useQuestion` returns to the runtime
  * and that adapters translate into SCORM `cmi.interactions.n.*` or xAPI
  * `cmi.interaction` activity statements.
  *
@@ -113,9 +113,9 @@ export function restoreResponse(
 
 /**
  * Decide whether a learner response is correct. Returns:
- *  - `true`  — response matches the correct pattern
- *  - `false` — response does not match
- *  - `null`  — `correct` was not provided; the author will decide externally
+ *  - `true`: response matches the correct pattern
+ *  - `false`: response does not match
+ *  - `null`: `correct` was not provided; the author will decide externally
  */
 export function isCorrect(i: Interaction): boolean | null {
   if (i.correct === undefined) return null;

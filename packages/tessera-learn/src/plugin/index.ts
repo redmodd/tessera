@@ -205,7 +205,7 @@ function tesseraIndexHtmlPlugin(ctx: BuildContext): Plugin {
   };
 }
 
-// Web export only — never on LMS packages (whose iframe JS bridges a meta CSP
+// Web export only, never on LMS packages (whose iframe JS bridges a meta CSP
 // could break) and never on the dev server (a meta connect-src would block
 // Vite's HMR websocket). `export.csp` extends the baseline per-directive, or
 // `false` drops the meta for deployments that set a CSP header themselves.
@@ -231,12 +231,12 @@ function generateIndexHtml(lang: string, csp = ''): string {
 </html>`;
 }
 
-function stylesDir(projectRoot: string): string {
-  return normalizePath(resolve(projectRoot, 'styles'));
+function stylesDir(courseRoot: string): string {
+  return normalizePath(resolve(courseRoot, 'styles'));
 }
 
-function userStylesheets(projectRoot: string): string[] {
-  const dir = stylesDir(projectRoot);
+function userStylesheets(courseRoot: string): string[] {
+  const dir = stylesDir(courseRoot);
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .filter((file) => file.endsWith('.css'))
@@ -386,7 +386,7 @@ interface DevSession {
   changes: ChangeBurst;
 }
 
-// Kept per project root while a server is open on it, not per plugin instance:
+// Kept per course root while a server is open on it, not per plugin instance:
 // Vite reloads vite.config.js on a restart and builds a new instance from it,
 // and that restart must not be taken for a first start.
 const devSessions = new Map<string, DevSession>();
@@ -397,17 +397,17 @@ function remember(session: DevSession, result: Diagnostics): void {
   }
 }
 
-function isPageSource(projectRoot: string, file: string): boolean {
+function isPageSource(courseRoot: string, file: string): boolean {
   return (
-    isInside(resolve(projectRoot, 'pages'), file) &&
+    isInside(resolve(courseRoot, 'pages'), file) &&
     (file.endsWith('.svelte') || file.endsWith('/_meta.js'))
   );
 }
 
-function isValidatedSource(projectRoot: string, file: string): boolean {
+function isValidatedSource(courseRoot: string, file: string): boolean {
   return (
-    isPageSource(projectRoot, file) ||
-    VALIDATED_ROOT_FILES.includes(relative(projectRoot, file))
+    isPageSource(courseRoot, file) ||
+    VALIDATED_ROOT_FILES.includes(relative(courseRoot, file))
   );
 }
 
@@ -420,10 +420,10 @@ function tesseraValidationPlugin(ctx: BuildContext): Plugin {
     let result: Diagnostics;
     try {
       result = validateProject(ctx.root, ctx.standardOverride);
-    } catch (error) {
+    } catch (err) {
       result = new Diagnostics();
       result.partial = true;
-      result.error(`validation could not run: ${errorMessage(error)}`);
+      result.error(`validation could not run: ${errorMessage(err)}`);
     }
     const unreported = (notice: Diagnostic) =>
       !reported.has(formatDiagnostic(notice));

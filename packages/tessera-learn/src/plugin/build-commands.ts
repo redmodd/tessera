@@ -3,10 +3,10 @@ import { resolveTesseraConfig } from './inline-config.js';
 import type { StandardId } from '../runtime/standards.js';
 
 export async function runDev(
-  projectRoot: string,
+  courseRoot: string,
   workspaceRoot: string,
 ): Promise<number> {
-  const config = await resolveTesseraConfig(projectRoot, workspaceRoot, {
+  const config = await resolveTesseraConfig(courseRoot, workspaceRoot, {
     command: 'serve',
     mode: 'development',
   });
@@ -24,12 +24,12 @@ export async function runDev(
 }
 
 export async function runBuild(
-  projectRoot: string,
+  courseRoot: string,
   workspaceRoot: string,
   standardOverride?: StandardId,
 ): Promise<number> {
   const config = await resolveTesseraConfig(
-    projectRoot,
+    courseRoot,
     workspaceRoot,
     { command: 'build', mode: 'production' },
     { standardOverride },

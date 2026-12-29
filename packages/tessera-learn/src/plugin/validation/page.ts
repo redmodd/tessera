@@ -217,17 +217,17 @@ function validatePageFile(
 }
 
 export function validatePages(
-  projectRoot: string,
+  courseRoot: string,
   d: Diagnostics,
   profile: StandardProfile | undefined,
 ): PagesValidationResult {
   const ctx: PageContext = {
     d,
     profile,
-    assetsDir: resolve(projectRoot, 'assets'),
+    assetsDir: resolve(courseRoot, 'assets'),
     assetExistsCache: new Map(),
   };
-  const pagesDir = resolve(projectRoot, 'pages');
+  const pagesDir = resolve(courseRoot, 'pages');
   const pages: PageInfo[] = [];
   let hasParseErrors = false;
 
@@ -241,7 +241,7 @@ export function validatePages(
   if (!existsSync(pagesDir)) return noPages();
 
   const within = <T>(path: string, check: (fileRel: string) => T): T => {
-    const fileRel = relativePath(projectRoot, path);
+    const fileRel = relativePath(courseRoot, path);
     return d.within(fileRel, () => check(fileRel));
   };
   const validateMeta = (metaPath: string) =>
@@ -608,9 +608,9 @@ function validateContractBypass(content: string, d: Diagnostics): void {
 
 export const SHELL_FILES = ['layout.svelte', 'quiz.svelte'];
 
-export function validateShells(projectRoot: string, d: Diagnostics): void {
+export function validateShells(courseRoot: string, d: Diagnostics): void {
   for (const shellFile of SHELL_FILES) {
-    const shellPath = resolve(projectRoot, shellFile);
+    const shellPath = resolve(courseRoot, shellFile);
     if (existsSync(shellPath)) {
       d.within(shellFile, () =>
         validateContractBypass(readFileSync(shellPath, 'utf-8'), d),

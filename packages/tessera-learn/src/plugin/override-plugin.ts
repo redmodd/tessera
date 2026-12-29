@@ -36,7 +36,7 @@ export const COURSE_RUNTIME_OVERRIDE: OverridePluginOptions = {
 };
 
 /**
- * A virtual module that resolves to a project-root override file when present,
+ * A virtual module that resolves to a course-root override file when present,
  * and to the built-in (or a null export) otherwise.
  */
 export function createOverridePlugin(

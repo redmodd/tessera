@@ -250,7 +250,7 @@ export class ProgressState {
   readonly visitedPages = new SvelteSet<number>();
 
   /**
-   * Chunk progress — for pages that reveal content in stages (Continue buttons).
+   * Chunk progress, for pages that reveal content in stages (Continue buttons).
    * Maps pageIndex → highest revealed chunk index (0-based).
    */
   readonly chunkProgress = new SvelteMap<number, number>();
@@ -270,14 +270,14 @@ export class ProgressState {
     return this.#config.scoring.passingScore;
   }
 
-  /** Idempotent — only the first call per session has an effect. */
+  /** Idempotent: only the first call per session has an effect. */
   markCompleteManually(): void {
     if (this.#manuallyCompleted) return;
     this.#manuallyCompleted = true;
     this.#changed();
   }
 
-  markVisited(pageIndex: number) {
+  markVisited(pageIndex: number): void {
     if (!isPageIndex(pageIndex, this.#totalPages)) return;
     if (this.visitedPages.has(pageIndex)) return;
     this.visitedPages.add(pageIndex);
@@ -309,7 +309,7 @@ export class ProgressState {
     };
   }
 
-  quizDraw(pageIndex: number, questionIds: readonly string[]) {
+  quizDraw(pageIndex: number, questionIds: readonly string[]): void {
     this.#write(pageIndex, { drawn: questionIds });
   }
 
@@ -323,7 +323,7 @@ export class ProgressState {
     responses: Iterable<[string, unknown]> = [],
     scored = true,
     questionIds?: readonly string[],
-  ) {
+  ): void {
     const unit = this.gradedUnits.get(pageIndex);
     const encoded = encodeResponses(responses);
     // An unscored attempt's 100 is a placeholder, so any scored attempt beats it.
@@ -345,7 +345,7 @@ export class ProgressState {
   }
 
   /** Record the highest chunk index revealed on a page. Only advances forward. */
-  markChunk(pageIndex: number, chunkIndex: number) {
+  markChunk(pageIndex: number, chunkIndex: number): void {
     if (!isPageIndex(pageIndex, this.#totalPages)) return;
     if (!Number.isInteger(chunkIndex)) return;
     const current = this.chunkProgress.get(pageIndex) ?? -1;
@@ -354,7 +354,7 @@ export class ProgressState {
     this.#changed();
   }
 
-  assertDeclaredGraded(pageIndex: number, slug: string) {
+  assertDeclaredGraded(pageIndex: number, slug: string): void {
     if (this.#declaredGradedIndices.has(pageIndex)) return;
     const message = `[tessera] page "${slug}" has a graded question but does not declare pageConfig.graded: true, so it will not count toward the course score or passed/failed. Add graded: true to its pageConfig.`;
     if (import.meta.env?.DEV) throw new Error(message);
@@ -370,7 +370,7 @@ export class ProgressState {
     graded: boolean,
     weight?: number,
     { retries, response, correct, unscored, final }: StandaloneSubmit = {},
-  ) {
+  ): void {
     const questions =
       this.gradedUnits.get(pageIndex)?.questions ??
       new Map<string, StandaloneResult>();
@@ -390,7 +390,7 @@ export class ProgressState {
   }
 
   /** The standalone side of the graded quiz warning in QuizEngine.submit. */
-  #warnUnscoredPage(pageIndex: number, questionId: string) {
+  #warnUnscoredPage(pageIndex: number, questionId: string): void {
     if (
       !import.meta.env?.DEV ||
       this.#replaying ||
@@ -441,7 +441,7 @@ export class ProgressState {
     pageIndex: number,
     questionId: string,
     { graded, weight, maxRetries, customScore = false }: StandaloneRegistration,
-  ) {
+  ): void {
     this.#unconfirmed.get(pageIndex)?.delete(questionId);
     const expectedChanged = this.#expect(pageIndex, [questionId], graded);
     const questions = this.gradedUnits.get(pageIndex)?.questions;
@@ -475,7 +475,7 @@ export class ProgressState {
     if (expectedChanged) this.#changed();
   }
 
-  pageMounted(pageIndex: number) {
+  pageMounted(pageIndex: number): void {
     const stale = this.#unconfirmed.get(pageIndex);
     if (!stale) return;
     this.#unconfirmed.delete(pageIndex);
@@ -557,7 +557,7 @@ export class ProgressState {
 
   // Replaces the entry rather than mutating it: SvelteMap tracks the value it
   // holds for a key, not the fields of that value.
-  #write(pageIndex: number, patch: Partial<GradedUnit>) {
+  #write(pageIndex: number, patch: Partial<GradedUnit>): void {
     this.gradedUnits.set(pageIndex, {
       attempts: 0,
       ...this.gradedUnits.get(pageIndex),
@@ -825,12 +825,12 @@ export class ProgressState {
     this.#latch();
   }
 
-  #changed() {
+  #changed(): void {
     this.version++;
     if (!this.#replaying) this.#latch();
   }
 
-  #latch() {
+  #latch(): void {
     untrack(() => {
       this.#gradedScoreDecided ||= this.gradedScoreFinal;
       this.#completionReached ||= this.completionStatus === 'complete';
