@@ -74,7 +74,7 @@ function readIfPresent(path: string): string | undefined {
 
 /**
  * The content of each file `validateProject` looks at and a build then reads
- * again, by project-relative path. course.config.js is left out: a build keeps
+ * again, by course-relative path. course.config.js is left out: a build keeps
  * the read it validated.
  */
 export function readValidatedSources(courseRoot: string): Map<string, string> {

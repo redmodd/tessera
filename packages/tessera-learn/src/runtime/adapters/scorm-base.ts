@@ -124,7 +124,6 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
   /** After a refused Initialize: whether the LMS refused only because the session is already open. */
   protected abstract sessionOpen(code: string): boolean;
 
-  // SCORM 2004 overrides this to block writes in browse/review mode (§4.2.1.5).
   protected canWrite(): boolean {
     return !this.#terminated;
   }

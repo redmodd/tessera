@@ -34,7 +34,7 @@ export function isInside(parent: string, child: string): boolean {
 
 // Svelte's onwarn filename is relative to process.cwd() (Svelte's default
 // rootDir) when the file sits under it, and absolute otherwise; Rollup log ids
-// are absolute. Return the project-relative path for a real author file, or
+// are absolute. Return the course-relative path for a real author file, or
 // null to skip framework, node_modules and virtual modules. Tier 0 owns the
 // framework's own warnings.
 export function projectFileRel(

@@ -231,7 +231,7 @@ export function getParseError(source: string): string | null {
 /**
  * Find every question/media component in a `.svelte` source, anywhere in the
  * markup, with its props. Returns null if the source can't be parsed; callers
- * then skip component validation, matching the old "skip when unsure" stance.
+ * then skip component validation.
  */
 export function findComponents(
   source: string,

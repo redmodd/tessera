@@ -259,7 +259,7 @@ export interface CourseConfig {
     logo?: string;
   };
   /** 'custom' hides the built-in layout so a course-owned shell can take over.
-   * A project-root layout.svelte outranks it. */
+   * A course-root layout.svelte outranks it. */
   chrome?: (typeof CHROME_MODES)[number];
   navigation: {
     mode: (typeof NAVIGATION_MODES)[number];
@@ -385,7 +385,7 @@ export interface XAPIDestinationHooks {
   actor?: () => XAPIAgent | Promise<XAPIAgent>;
 }
 
-/** Named exports of the optional project-root `course.runtime.js`. */
+/** Named exports of the optional course-root `course.runtime.js`. */
 export interface CourseRuntime {
   /** Page-access predicate. Replaces the `navigation.mode` preset. */
   canAccess?: AccessFn;

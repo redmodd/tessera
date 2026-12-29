@@ -114,7 +114,7 @@
   setUserStateStore(session.userStateStore);
 
   // ---- Chrome mode ----
-  // A project-supplied layout.svelte at the project root takes precedence.
+  // A layout.svelte at the course root takes precedence.
   // Otherwise: "default" renders the built-in DefaultLayout; "custom" hides
   // the chrome entirely so a course-owned shell can take over.
   if (UserLayout && config.chrome === 'custom' && import.meta.env?.DEV) {

@@ -296,7 +296,7 @@ export class QuizEngine implements UseQuizHandle {
     this.#deps.onDraw?.(ids);
   }
 
-  #drawGroups(): { count: number; members: readonly InternalQuestion[] }[] {
+  #drawGroups(): ReturnType<typeof drawGroups<InternalQuestion>> {
     return drawGroups(
       this.#deps.quizConfig.draw,
       this.#internalQuestions,
