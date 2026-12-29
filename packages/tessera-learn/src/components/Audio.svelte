@@ -11,7 +11,7 @@
    *   below the player (WCAG 1.2.1). To load it from a file, import the file with
    *   Vite's ?raw suffix: `import t from '$assets/x.txt?raw'` then `transcript={t}`.
    */
-  import { resolveAsset } from './util.js';
+  import { resolveAsset } from '../shared/util.js';
   import MediaTracks from './MediaTracks.svelte';
   import Transcript from './Transcript.svelte';
 

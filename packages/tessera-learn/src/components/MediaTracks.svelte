@@ -6,7 +6,7 @@
    *
    * @prop {Array<{ src: string, kind?: 'captions'|'subtitles', srclang?: string, label?: string }>} [tracks]
    */
-  import { resolveAsset } from './util.js';
+  import { resolveAsset } from '../shared/util.js';
 
   let { tracks = [] } = $props();
 </script>

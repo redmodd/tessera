@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { findComponents, isLiteralTrue } from '../ast.js';
-import { resolveVideoEmbedUrl } from '../../components/video-embed.js';
+import { resolveVideoEmbedUrl } from '../../shared/video-embed.js';
 import { A11Y_IDS } from './a11y.js';
 import { formatValue, type Diagnostics } from './diagnostics.js';
 

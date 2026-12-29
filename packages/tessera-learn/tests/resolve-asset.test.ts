@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveAsset } from '../src/components/util.js';
+import { resolveAsset } from '../src/shared/util.js';
 
 describe('resolveAsset', () => {
   it('rewrites the $assets/ prefix to a document-relative path', () => {

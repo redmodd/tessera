@@ -10,7 +10,7 @@ import {
   fitPatterns,
 } from '../../runtime/interaction-format.js';
 import { isRecord, isStringArray } from '../../runtime/types.js';
-import { fillInAnswers } from '../../components/util.js';
+import { fillInAnswers } from '../../shared/util.js';
 import { A11Y_IDS } from './a11y.js';
 import { formatValue, type Diagnostics } from './diagnostics.js';
 

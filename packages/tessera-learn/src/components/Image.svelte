@@ -10,7 +10,7 @@
    *   empty alt so assistive tech skips it.
    * @prop {string} [caption] - Optional caption below image
    */
-  import { resolveAsset } from './util.js';
+  import { resolveAsset } from '../shared/util.js';
 
   /** @type {{ src: string; alt?: string; decorative?: boolean; caption?: string }} */
   let { src, alt, decorative = false, caption = '' } = $props();
