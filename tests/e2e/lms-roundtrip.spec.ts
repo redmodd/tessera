@@ -785,12 +785,7 @@ test.describe.serial('LMS round-trip — CMI5', () => {
     await page.goto(cmi5LaunchURL(BASE));
     await waitForTesseraContent(page);
 
-    // Give the adapter a moment to fire the Initialized statement
-    await page.waitForTimeout(500);
-
-    // Find an Initialized statement
-    const initStmt = findStatement(statements, 'initialized');
-    expect(initStmt).toBeTruthy();
+    const initStmt = await waitForStatement(statements, 'initialized');
     expect(initStmt.actor?.account?.name).toBe('learner-1');
     expect(initStmt.object?.id).toBe('http://tessera.test/activity/course-1');
     expect(initStmt.context?.registration).toBe('test-registration-123');
@@ -1259,10 +1254,8 @@ test.describe.serial('LMS round-trip — xAPI', () => {
 
     await page.goto(xapiLaunchURL(BASE));
     await waitForTesseraContent(page);
-    await page.waitForTimeout(500);
 
-    const initStmt = findStatement(statements, 'initialized');
-    expect(initStmt).toBeTruthy();
+    const initStmt = await waitForStatement(statements, 'initialized');
     expect(initStmt.actor?.account?.name).toBe('learner-1');
     expect(initStmt.object).toEqual({
       id: 'http://tessera.test/activity/course-1',
