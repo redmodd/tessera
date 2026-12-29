@@ -10,7 +10,9 @@ import {
   listedGradedQuestions,
   literalValue,
   staticQuestionId,
+  LAYOUT_FILE,
   QUESTION_COMPONENT_NAMES,
+  QUIZ_FILE,
   STATIC_LITERAL_RULE,
   type MetaFile,
   type PageConfig,
@@ -606,7 +608,7 @@ function validateContractBypass(content: string, d: Diagnostics): void {
   }
 }
 
-export const SHELL_FILES = ['layout.svelte', 'quiz.svelte'];
+export const SHELL_FILES = [LAYOUT_FILE, QUIZ_FILE];
 
 export function validateShells(courseRoot: string, d: Diagnostics): void {
   for (const shellFile of SHELL_FILES) {

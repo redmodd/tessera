@@ -6,6 +6,7 @@ import {
   drawGroups,
   drawShortfalls,
   poolProblem,
+  type DrawGroup,
   type QuizConfig,
 } from './types.js';
 import type { QuizPageState } from './contexts.js';
@@ -296,7 +297,7 @@ export class QuizEngine implements UseQuizHandle {
     this.#deps.onDraw?.(ids);
   }
 
-  #drawGroups(): ReturnType<typeof drawGroups<InternalQuestion>> {
+  #drawGroups(): DrawGroup<InternalQuestion>[] {
     return drawGroups(
       this.#deps.quizConfig.draw,
       this.#internalQuestions,

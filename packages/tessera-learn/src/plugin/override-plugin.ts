@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { virtualModule } from './virtual-module.js';
 import { PACKAGE_ROOT } from './package-root.js';
-import { COURSE_RUNTIME_FILE } from './validation/xapi.js';
+import { COURSE_RUNTIME_FILE, LAYOUT_FILE, QUIZ_FILE } from './manifest.js';
 import type { BuildContext } from './build-context.js';
 
 interface OverridePluginOptions {
@@ -19,13 +19,13 @@ interface OverridePluginOptions {
 export const LAYOUT_OVERRIDE: OverridePluginOptions = {
   name: 'tessera:layout',
   virtualId: 'virtual:tessera-layout',
-  courseFile: 'layout.svelte',
+  courseFile: LAYOUT_FILE,
 };
 
 export const QUIZ_OVERRIDE: OverridePluginOptions = {
   name: 'tessera:quiz',
   virtualId: 'virtual:tessera-quiz',
-  courseFile: 'quiz.svelte',
+  courseFile: QUIZ_FILE,
   builtinFile: 'src/components/Quiz.svelte',
 };
 

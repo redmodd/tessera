@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { readCourseRuntimeExports, type RuntimeXAPIHooks } from '../ast.js';
+import { COURSE_RUNTIME_FILE } from '../manifest.js';
 import {
   validateAgent,
   validateAuthCredential,
@@ -32,8 +33,6 @@ const ACTOR_DERIVING_STANDARDS = STANDARD_IDS.filter(
 ).join('/');
 
 type XAPIHookRead = RuntimeXAPIHooks | 'none' | 'unknown';
-
-export const COURSE_RUNTIME_FILE = 'course.runtime.js';
 
 export function readRuntimeXAPIHooks(
   courseRoot: string,

@@ -96,12 +96,15 @@ function readDefaultExport(
 }
 
 export const COURSE_CONFIG_FILE = 'course.config.js';
+export const COURSE_RUNTIME_FILE = 'course.runtime.js';
+export const LAYOUT_FILE = 'layout.svelte';
+export const QUIZ_FILE = 'quiz.svelte';
 
 export type CourseConfigRead =
   { ok: true; config: Partial<CourseConfig> } | ReadFailure;
 
 /**
- * Read and JSON5-parse the `export default { ... }` literal from a project's
+ * Read and JSON5-parse the `export default { ... }` literal from a course's
  * course.config.js. Shared by the build plugin and the validator so the read
  * and parse rules live in one place. On failure, `message` is the validator's
  * error; callers that just need a value can fall back on `!ok`.
@@ -125,7 +128,7 @@ export type ResolvedConfigRead = CourseConfigRead & {
 };
 
 /**
- * Resolve a project's effective export standard once: the CLI `--standard`
+ * Resolve a course's effective export standard once: the CLI `--standard`
  * override wins, else `export.standard`, else `DEFAULT_STANDARD`. An unreadable
  * config with no override, or a standard outside the table, fails closed with
  * no `profile` so the validator skips standard-specific checks rather than

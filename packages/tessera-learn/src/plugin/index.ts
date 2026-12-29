@@ -364,7 +364,7 @@ function tesseraConfigPlugin(ctx: BuildContext): Plugin {
 
 /**
  * Provides a virtual module that exports an import.meta.glob map for all .svelte
- * pages. This runs in the user's project context so the glob resolves against their
+ * pages. This runs in the course's context so the glob resolves against its
  * pages/ directory, and Vite can statically analyze it for code splitting.
  */
 function tesseraPagesPlugin(): Plugin {

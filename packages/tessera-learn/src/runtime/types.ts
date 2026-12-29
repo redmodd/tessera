@@ -153,6 +153,12 @@ export function poolProblem(
   return undefined;
 }
 
+export interface DrawGroup<T> {
+  pool?: string;
+  count: number;
+  members: readonly T[];
+}
+
 /**
  * The questions each `draw` count draws from. Without a count (no `draw`, or
  * the questions with no `pool` under `{ pool: count }`), every one is drawn;
@@ -162,7 +168,7 @@ export function drawGroups<T>(
   draw: QuizConfig['draw'],
   items: readonly T[],
   poolOf: (item: T) => string | undefined,
-): { pool?: string; count: number; members: readonly T[] }[] {
+): DrawGroup<T>[] {
   if (!isRecord(draw)) return [{ count: draw ?? items.length, members: items }];
   const unpooled = items.filter((item) => poolOf(item) === undefined);
   return [

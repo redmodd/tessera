@@ -6,6 +6,7 @@ import { dropUnreadParses } from './ast.js';
 import { relativePath } from './relative-path.js';
 import {
   COURSE_CONFIG_FILE,
+  COURSE_RUNTIME_FILE,
   pageSourcePaths,
   readCourseConfig,
   walkPages,
@@ -29,11 +30,7 @@ import {
   validatePages,
   validateShells,
 } from './validation/page.js';
-import {
-  COURSE_RUNTIME_FILE,
-  readRuntimeXAPIHooks,
-  validateXAPIConfig,
-} from './validation/xapi.js';
+import { readRuntimeXAPIHooks, validateXAPIConfig } from './validation/xapi.js';
 
 /** Print notes (cyan), then warnings (yellow), then errors (red). Shared by the dev/build plugin and the CLI. */
 export function reportValidationIssues({
@@ -97,7 +94,7 @@ export function readValidatedSources(courseRoot: string): Map<string, string> {
 }
 
 /**
- * Validate a Tessera project at the given root.
+ * Validate the Tessera course at the given root.
  * Returns errors (block build) and warnings (informational).
  */
 export function validateProject(
