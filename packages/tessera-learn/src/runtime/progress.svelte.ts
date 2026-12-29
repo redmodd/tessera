@@ -180,6 +180,22 @@ export function scoredMean(
   return scored.length ? weightedScore(scored) : null;
 }
 
+interface AttemptScore {
+  score: number;
+  scored: boolean;
+}
+
+/** An unscored attempt's 100 is a placeholder, so any scored attempt beats it. */
+export function isBestAttempt(
+  attempt: AttemptScore,
+  best: AttemptScore | undefined,
+): boolean {
+  if (!best) return true;
+  return attempt.scored === best.scored
+    ? attempt.score >= best.score
+    : attempt.scored;
+}
+
 /**
  * Score state for one gradable page. A page can carry both a <Quiz> and
  * standalone `useQuestion` answers; `quizScore` wins when it does.
@@ -326,10 +342,12 @@ export class ProgressState {
   ): void {
     const unit = this.gradedUnits.get(pageIndex);
     const encoded = encodeResponses(responses);
-    // An unscored attempt's 100 is a placeholder, so any scored attempt beats it.
-    const best =
-      unit?.quizScore === undefined ||
-      (scored === !unit.unscored ? score >= unit.quizScore : scored);
+    const best = isBestAttempt(
+      { score, scored },
+      unit?.quizScore === undefined
+        ? undefined
+        : { score: unit.quizScore, scored: !unit.unscored },
+    );
     this.#write(pageIndex, {
       attempts: (unit?.attempts ?? 0) + 1,
       drawn: undefined,

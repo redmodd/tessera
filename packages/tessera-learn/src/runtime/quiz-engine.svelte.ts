@@ -1,6 +1,10 @@
 import { untrack } from 'svelte';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-import { normalizeWeight, scoredMean } from './progress.svelte.js';
+import {
+  isBestAttempt,
+  normalizeWeight,
+  scoredMean,
+} from './progress.svelte.js';
 import { isCorrect, restoreResponse, type Interaction } from './interaction.js';
 import {
   drawGroups,
@@ -547,10 +551,12 @@ export class QuizEngine implements UseQuizHandle {
     }
     this.#score = score;
     this.#scored = scored;
-    // Same rule as ProgressState.quizCompleted: a scored attempt beats a placeholder.
-    const best =
-      this.#attemptCount === 0 ||
-      (scored === this.#bestScored ? score >= this.#bestScore : scored);
+    const best = isBestAttempt(
+      { score, scored },
+      this.#attemptCount === 0
+        ? undefined
+        : { score: this.#bestScore, scored: this.#bestScored },
+    );
     if (best) {
       this.#bestScore = score;
       this.#bestScored = scored;
