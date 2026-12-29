@@ -1,6 +1,11 @@
 import { untrack } from 'svelte';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-import { normalizeWeight, scoredMean } from './progress.svelte.js';
+import {
+  isBestAttempt,
+  normalizeWeight,
+  scoredMean,
+  type AttemptScore,
+} from './progress.svelte.js';
 import { isCorrect, restoreResponse, type Interaction } from './interaction.js';
 import {
   drawGroups,
@@ -85,9 +90,8 @@ export class QuizEngine implements UseQuizHandle {
   #submitted = $state(false);
   #reviewing = $state(false);
   #score = $state(0);
-  #bestScore = $state(0);
+  #best = $state.raw<AttemptScore>();
   #scored = $state(true);
-  #bestScored = true;
   #attemptCount = $state(0);
   #fromSave = $state(false);
   #answerMissing = $state(false);
@@ -118,9 +122,8 @@ export class QuizEngine implements UseQuizHandle {
     if (deps.restore && deps.restore.attempts > 0) {
       this.#attemptCount = deps.restore.attempts;
       this.#score = deps.restore.score;
-      this.#bestScore = deps.restore.score;
       this.#scored = !deps.restore.unscored;
-      this.#bestScored = this.#scored;
+      this.#best = { score: this.#score, scored: this.#scored };
       this.#submitted = true;
       this.#fromSave = true;
       this.#submitCalled = true;
@@ -214,7 +217,7 @@ export class QuizEngine implements UseQuizHandle {
   }
 
   get bestScore(): number {
-    return this.#bestScore;
+    return this.#best?.score ?? 0;
   }
 
   get scored(): boolean {
@@ -547,14 +550,8 @@ export class QuizEngine implements UseQuizHandle {
     }
     this.#score = score;
     this.#scored = scored;
-    // Same rule as ProgressState.quizCompleted: a scored attempt beats a placeholder.
-    const best =
-      this.#attemptCount === 0 ||
-      (scored === this.#bestScored ? score >= this.#bestScore : scored);
-    if (best) {
-      this.#bestScore = score;
-      this.#bestScored = scored;
-    }
+    const result = { score, scored };
+    if (isBestAttempt(result, this.#best)) this.#best = result;
     this.#submitted = true;
     this.#fromSave = false;
     this.#attemptCount++;
