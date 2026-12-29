@@ -93,13 +93,13 @@ beforeEach(() => {
 describe('config validation', () => {
   it('errors when course.config.js is missing', () => {
     const { errors } = validateCourse(testRoot);
-    expect(errors).toEqual(['course.config.js: not found in project root']);
+    expect(errors).toEqual(['course.config.js: not found in course root']);
   });
 
   it('reports only the missing course.config.js beside a broken course.runtime.js', () => {
     writeFile(testRoot, 'course.runtime.js', 'export default {');
     const { errors } = validateCourse(testRoot);
-    expect(errors).toEqual(['course.config.js: not found in project root']);
+    expect(errors).toEqual(['course.config.js: not found in course root']);
   });
 
   it('passes with valid config', () => {

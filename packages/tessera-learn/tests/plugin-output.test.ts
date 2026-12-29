@@ -1016,7 +1016,7 @@ describe('dev revalidation', () => {
     });
 
     expect(errors).toHaveBeenCalledWith(
-      expect.stringContaining('course.config.js: not found in project root'),
+      expect.stringContaining('course.config.js: not found in course root'),
     );
   });
 
@@ -1031,7 +1031,7 @@ describe('dev revalidation', () => {
     });
 
     expect(errors).toHaveBeenCalledWith(
-      expect.stringContaining('course.config.js: not found in project root'),
+      expect.stringContaining('course.config.js: not found in course root'),
     );
     expect(read).not.toHaveBeenCalled();
   });

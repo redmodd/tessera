@@ -69,7 +69,7 @@ function readDefaultExport(
     return {
       ok: false,
       reason: 'missing',
-      message: 'not found in project root',
+      message: 'not found in course root',
     };
   const source = readFileSync(path, 'utf-8');
   const result = defaultExportObjectLiteral(source);

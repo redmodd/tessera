@@ -18,7 +18,7 @@ function configureWith(outDir: string, command: 'build' | 'serve' = 'build') {
 describe('BuildContext.configure', () => {
   it.each(['.', '..'])('rejects a build outDir of "%s"', (outDir) => {
     expect(() => configureWith(outDir)).toThrow(
-      /must not be or contain the project root/,
+      /must not be or contain the course root/,
     );
   });
 

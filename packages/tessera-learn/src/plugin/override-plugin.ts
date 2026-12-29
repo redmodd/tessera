@@ -47,7 +47,7 @@ export function createOverridePlugin(
     virtualId,
     courseFile,
     builtinFile,
-    namespace = false,
+    namespace,
   }: OverridePluginOptions,
 ): Plugin {
   const fallback = builtinFile

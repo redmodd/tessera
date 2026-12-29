@@ -73,7 +73,7 @@ export class BuildContext {
     if (!this.isBuild) return;
     if (isInside(this.outDir, this.root)) {
       throw new Error(
-        `[tessera] build.outDir (${this.outDir}) must not be or contain the project root.`,
+        `[tessera] build.outDir (${this.outDir}) must not be or contain the course root.`,
       );
     }
     // The build would empty the folder, then write the zip into what it packages.
