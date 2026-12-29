@@ -51,7 +51,7 @@ describe('isInside', () => {
 describe('courseFileRel', () => {
   const page = 'pages/welcome.svelte';
 
-  it('returns the project-relative path for an author file', () => {
+  it('returns the course-relative path for an author file', () => {
     expect(courseFileRel(resolve(root, page), root)).toBe(page);
     expect(courseFileRel(resolve(root, '..foo', 'x.svelte'), root)).toBe(
       '..foo/x.svelte',

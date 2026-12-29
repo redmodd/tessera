@@ -3,15 +3,16 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { virtualModule } from './virtual-module.js';
 import { PACKAGE_ROOT } from './package-root.js';
+import { COURSE_RUNTIME_FILE } from './validation/xapi.js';
 import type { BuildContext } from './build-context.js';
 
 interface OverridePluginOptions {
   name: string;
   virtualId: string;
   courseFile: string;
-  /** Package-relative built-in re-exported when the project file is absent; null export otherwise. */
+  /** Package-relative built-in re-exported when the course file is absent; null export otherwise. */
   builtinFile?: string;
-  /** Default-export the project file's module namespace, for files with named exports. */
+  /** Default-export the course file's module namespace, for files with named exports. */
   namespace?: boolean;
 }
 
@@ -31,7 +32,7 @@ export const QUIZ_OVERRIDE: OverridePluginOptions = {
 export const COURSE_RUNTIME_OVERRIDE: OverridePluginOptions = {
   name: 'tessera:course-runtime',
   virtualId: 'virtual:tessera-course-runtime',
-  courseFile: 'course.runtime.js',
+  courseFile: COURSE_RUNTIME_FILE,
   namespace: true,
 };
 
