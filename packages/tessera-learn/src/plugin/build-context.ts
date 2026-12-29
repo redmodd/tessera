@@ -37,7 +37,7 @@ export function isInside(parent: string, child: string): boolean {
 // are absolute. Return the course-relative path for a real author file, or
 // null to skip framework, node_modules and virtual modules. Tier 0 owns the
 // framework's own warnings.
-export function projectFileRel(
+export function courseFileRel(
   filename: string | undefined,
   courseRoot: string,
 ): string | null {

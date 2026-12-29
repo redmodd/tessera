@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import {
   BuildContext,
   isInside,
-  projectFileRel,
+  courseFileRel,
 } from '../src/plugin/build-context.js';
 import { resolvedConfig } from './helpers/plugin.js';
 import { tempDir } from './helpers.js';
@@ -48,12 +48,12 @@ describe('isInside', () => {
   });
 });
 
-describe('projectFileRel', () => {
+describe('courseFileRel', () => {
   const page = 'pages/welcome.svelte';
 
   it('returns the project-relative path for an author file', () => {
-    expect(projectFileRel(resolve(root, page), root)).toBe(page);
-    expect(projectFileRel(resolve(root, '..foo', 'x.svelte'), root)).toBe(
+    expect(courseFileRel(resolve(root, page), root)).toBe(page);
+    expect(courseFileRel(resolve(root, '..foo', 'x.svelte'), root)).toBe(
       '..foo/x.svelte',
     );
   });
@@ -64,8 +64,8 @@ describe('projectFileRel', () => {
     const course = join('courses', 'intro');
     const courseRoot = resolve(ws, course);
 
-    expect(projectFileRel(join(course, page), courseRoot)).toBe(page);
-    expect(projectFileRel(join('shared', 'Button.svelte'), courseRoot)).toBe(
+    expect(courseFileRel(join(course, page), courseRoot)).toBe(page);
+    expect(courseFileRel(join('shared', 'Button.svelte'), courseRoot)).toBe(
       null,
     );
   });
@@ -78,7 +78,7 @@ describe('projectFileRel', () => {
     ['a dependency', resolve(root, 'node_modules', 'lib', 'x.svelte')],
   ])('skips %s', (_label, filename) => {
     vi.spyOn(process, 'cwd').mockReturnValue(root);
-    expect(projectFileRel(filename, root)).toBeNull();
+    expect(courseFileRel(filename, root)).toBeNull();
   });
 
   it.each([
@@ -87,7 +87,7 @@ describe('projectFileRel', () => {
     ['whose name contains virtual:', 'virtual:labs'],
   ])('checks a project under a folder %s', (_label, folder) => {
     const nested = resolve('/work', folder, 'course');
-    expect(projectFileRel(resolve(nested, page), nested)).toBe(page);
+    expect(courseFileRel(resolve(nested, page), nested)).toBe(page);
   });
 
   // Windows does not allow `:` in a folder name.
@@ -101,7 +101,7 @@ describe('projectFileRel', () => {
       mkdirSync(resolve(courseRoot, 'pages'), { recursive: true });
       writeFileSync(resolve(courseRoot, page), '');
 
-      expect(projectFileRel(join(course, page), courseRoot)).toBe(page);
+      expect(courseFileRel(join(course, page), courseRoot)).toBe(page);
     },
   );
 });

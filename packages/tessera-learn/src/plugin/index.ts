@@ -60,7 +60,7 @@ import {
 import {
   BuildContext,
   isInside,
-  projectFileRel,
+  courseFileRel,
   type ContextPluginApi,
   type ValidatedConfig,
 } from './build-context.js';
@@ -98,7 +98,7 @@ export function tesseraPlugin(options: TesseraPluginOptions = {}) {
       compilerOptions: { css: 'external' },
       onwarn(warning, defaultHandler) {
         if (warning.code?.startsWith('a11y')) {
-          const rel = projectFileRel(warning.filename, ctx.root);
+          const rel = courseFileRel(warning.filename, ctx.root);
           if (rel !== null) {
             const diagnostic: Diagnostic = {
               id: warning.code,
@@ -298,9 +298,9 @@ function tesseraConfigDefaultsPlugin(): Plugin {
           // Vite scans HTML files by default, and a course has none in dev.
           entries: [
             'pages/**/*.svelte',
-            LAYOUT_OVERRIDE.projectFile,
-            QUIZ_OVERRIDE.projectFile,
-            COURSE_RUNTIME_OVERRIDE.projectFile,
+            LAYOUT_OVERRIDE.courseFile,
+            QUIZ_OVERRIDE.courseFile,
+            COURSE_RUNTIME_OVERRIDE.courseFile,
           ],
         },
       };
@@ -564,7 +564,7 @@ function tesseraExportPlugin(ctx: BuildContext): Plugin {
 
     onLog(_level, log) {
       if (log.code !== 'IMPORT_IS_UNDEFINED') return;
-      if (projectFileRel(log.id, ctx.root) === null) return;
+      if (courseFileRel(log.id, ctx.root) === null) return;
       written = false;
       for (const file of emitted) rmSync(file, { force: true });
       emitted = [];

@@ -110,7 +110,7 @@ describe('override plugin dev reload', () => {
     const plugin = createOverridePlugin(resolvedContext(projectRoot), {
       name: 'test',
       virtualId: 'virtual:layout',
-      projectFile: 'course.layout.svelte',
+      courseFile: 'course.layout.svelte',
     });
 
     hotUpdate(plugin, environment, 'update', 'course.layout.svelte');

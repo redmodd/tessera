@@ -8,7 +8,7 @@ import type { BuildContext } from './build-context.js';
 interface OverridePluginOptions {
   name: string;
   virtualId: string;
-  projectFile: string;
+  courseFile: string;
   /** Package-relative built-in re-exported when the project file is absent; null export otherwise. */
   builtinFile?: string;
   /** Default-export the project file's module namespace, for files with named exports. */
@@ -18,20 +18,20 @@ interface OverridePluginOptions {
 export const LAYOUT_OVERRIDE: OverridePluginOptions = {
   name: 'tessera:layout',
   virtualId: 'virtual:tessera-layout',
-  projectFile: 'layout.svelte',
+  courseFile: 'layout.svelte',
 };
 
 export const QUIZ_OVERRIDE: OverridePluginOptions = {
   name: 'tessera:quiz',
   virtualId: 'virtual:tessera-quiz',
-  projectFile: 'quiz.svelte',
+  courseFile: 'quiz.svelte',
   builtinFile: 'src/components/Quiz.svelte',
 };
 
 export const COURSE_RUNTIME_OVERRIDE: OverridePluginOptions = {
   name: 'tessera:course-runtime',
   virtualId: 'virtual:tessera-course-runtime',
-  projectFile: 'course.runtime.js',
+  courseFile: 'course.runtime.js',
   namespace: true,
 };
 
@@ -44,7 +44,7 @@ export function createOverridePlugin(
   {
     name,
     virtualId,
-    projectFile,
+    courseFile,
     builtinFile,
     namespace = false,
   }: OverridePluginOptions,
@@ -57,7 +57,7 @@ export function createOverridePlugin(
     name,
     virtualId,
     () => {
-      const filePath = resolve(ctx.root, projectFile);
+      const filePath = resolve(ctx.root, courseFile);
       if (!existsSync(filePath)) return fallback;
       const path = JSON.stringify(normalizePath(filePath));
       return namespace
@@ -67,6 +67,6 @@ export function createOverridePlugin(
     // Only create/delete swaps override vs fallback; Svelte HMR does updates.
     (type, file) =>
       type !== 'update' &&
-      file === normalizePath(resolve(ctx.root, projectFile)),
+      file === normalizePath(resolve(ctx.root, courseFile)),
   );
 }
