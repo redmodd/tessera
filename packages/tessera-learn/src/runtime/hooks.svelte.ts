@@ -21,7 +21,7 @@ import {
   StandaloneQuestion,
   type StandaloneQuestionDeps,
 } from './standalone-question.svelte.js';
-import { resolveAsset } from '../components/util.js';
+import { resolveAsset } from '../shared/util.js';
 
 /**
  * Per-question handle exposed to both the quiz shell (via `useQuiz().questions`)

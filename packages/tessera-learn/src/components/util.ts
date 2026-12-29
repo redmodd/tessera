@@ -1,18 +1,3 @@
-/**
- * Resolve a `$assets/foo` URL to a document-relative path so the asset works
- * under any deployment root (dev server, static hosts, LMS subpaths, file://).
- * Pass-through for absolute or external URLs.
- *
- * Shared by Image / Audio / Video and any custom component that wants the
- * same alias semantics.
- */
-export function resolveAsset(src: string): string {
-  if (!src) return src;
-  return src.startsWith('$assets/')
-    ? src.replace('$assets/', './assets/')
-    : src;
-}
-
 /** Matching pair badge colors, cycled by pair index. Each carries a white number. */
 export const MATCH_PAIR_COLORS = [
   '#2563eb',
@@ -35,13 +20,6 @@ export function savedIndex(value: unknown, list: readonly unknown[]): number {
   if (typeof value !== 'string' || !/^\d+$/.test(value) || !(value in list))
     throw new RangeError('the saved answer points past this question');
   return Number(value);
-}
-
-/** FillInTheBlank's accepted answers: trimmed, blanks dropped. */
-export function fillInAnswers(answers: string | string[]): string[] {
-  return (Array.isArray(answers) ? answers : [answers])
-    .map((a) => a.trim())
-    .filter((a) => a !== '');
 }
 
 /**
@@ -70,14 +48,4 @@ export function rovingIndex(
   if (e.key === 'Home') return 0;
   if (e.key === 'End') return length - 1;
   return undefined;
-}
-
-/** Fisher-Yates shuffle returning a fresh array. */
-export function shuffle<T>(arr: readonly T[]): T[] {
-  const result = arr.slice();
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
 }

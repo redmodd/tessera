@@ -14,8 +14,8 @@
    *   below the player. To load it from a file, import the file with Vite's ?raw
    *   suffix: `import t from '$assets/x.txt?raw'` then `transcript={t}`.
    */
-  import { resolveAsset } from './util.js';
-  import { resolveVideoEmbedUrl } from './video-embed.js';
+  import { resolveAsset } from '../shared/util.js';
+  import { resolveVideoEmbedUrl } from '../shared/video-embed.js';
   import MediaTracks from './MediaTracks.svelte';
   import Transcript from './Transcript.svelte';
 

@@ -5,8 +5,8 @@
     indexOptions,
     rovingIndex,
     savedIndex,
-    shuffle,
   } from './util.js';
+  import { shuffle } from '../shared/util.js';
   import { questionOptions } from './question.js';
   import QuestionShell from './QuestionShell.svelte';
   import QuestionReview from './QuestionReview.svelte';

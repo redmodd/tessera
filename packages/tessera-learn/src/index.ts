@@ -13,7 +13,7 @@ export {
   usePersistence,
   useCourse,
 } from './runtime/hooks.svelte.js';
-export { resolveAsset } from './components/util.js';
+export { resolveAsset } from './shared/util.js';
 
 // ---- Access ----
 export {

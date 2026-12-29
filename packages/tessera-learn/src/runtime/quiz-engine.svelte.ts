@@ -9,7 +9,7 @@ import {
   type QuizConfig,
 } from './types.js';
 import type { QuizPageState } from './contexts.js';
-import { shuffle } from '../components/util.js';
+import { shuffle } from '../shared/util.js';
 import type {
   UseQuizHandle,
   UseQuizQuestionApi,

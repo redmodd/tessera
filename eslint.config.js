@@ -95,9 +95,9 @@ export default defineConfig(
         {
           patterns: [
             {
-              regex: '^\\.\\./(?!runtime/hooks\\.svelte\\.js$)',
+              regex: '^\\.\\./(?!runtime/hooks\\.svelte\\.js$|shared/)',
               message:
-                'Built-in components use only the public tessera-learn API.',
+                'Built-in components use only the public tessera-learn API and src/shared/.',
             },
           ],
         },
