@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { validateProject } from './validation-text.js';
+import { validateCourse } from './validation-text.js';
 import { ProgressState } from '../src/runtime/progress.svelte.js';
 import {
   createManifest,
@@ -65,7 +65,7 @@ describe('manual completion — validation', () => {
 
   function validate(...args: Parameters<typeof createProject>) {
     createProject(...args);
-    return validateProject(testRoot);
+    return validateCourse(testRoot);
   }
 
   it('accepts completion.mode: "manual" with no scoring block', () => {
@@ -137,7 +137,7 @@ describe('manual completion — validation', () => {
         'quiz: { graded: true, gatesProgress: false, maxAttempts: 3 }',
       ),
     });
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(errors).toHaveLength(0);
     expect(warnings).toContainEqual(
       expect.stringMatching(

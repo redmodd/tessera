@@ -1,4 +1,7 @@
-import { BaseXAPILaunchAdapter } from './xapi-launch-base.js';
+import {
+  BaseXAPILaunchAdapter,
+  type PublisherLaunchOptions,
+} from './xapi-launch-base.js';
 import { STANDARDS, XAPI_COURSE_TYPE } from '../standards.js';
 import type { CourseConfig } from '../types.js';
 
@@ -34,7 +37,7 @@ export class XAPIAdapter extends BaseXAPILaunchAdapter {
     return auth.replace(/^Basic(\s+|$)/i, '');
   }
 
-  protected override async prepareLaunch() {
+  protected override async prepareLaunch(): Promise<PublisherLaunchOptions> {
     return { activityDefinition: this.#activityDefinition };
   }
 }

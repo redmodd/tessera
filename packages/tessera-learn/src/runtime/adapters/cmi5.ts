@@ -1,5 +1,8 @@
 import { parseMastery } from './format.js';
-import { BaseXAPILaunchAdapter } from './xapi-launch-base.js';
+import {
+  BaseXAPILaunchAdapter,
+  type PublisherLaunchOptions,
+} from './xapi-launch-base.js';
 import { CMI5_SESSIONID_EXT, toActivityList } from '../xapi/publisher.js';
 import { STANDARDS, httpOrigin } from '../standards.js';
 import type { CompletionStatus, SuccessStatus } from '../persistence.js';
@@ -10,7 +13,7 @@ import { errorMessage } from '../errors.js';
 const CMI5_MASTERYSCORE_EXT =
   'https://w3id.org/xapi/cmi5/context/extensions/masteryscore';
 
-// cmi5 §9.6.2 — Defined Statements MUST carry the "cmi5" Category; completed/
+// cmi5 §9.6.2: Defined Statements MUST carry the "cmi5" Category; completed/
 // passed/failed MUST also carry "moveOn", or the LRS won't roll them up into
 // cmi5 lifecycle state and the LMS never sees the AU as completed.
 const CMI5_CATEGORY_CMI5 = 'https://w3id.org/xapi/cmi5/context/categories/cmi5';
@@ -67,7 +70,7 @@ function readContextTemplate(raw: unknown): XAPIContext | undefined {
  * Agent Profile GET.
  */
 export class CMI5Adapter extends BaseXAPILaunchAdapter {
-  /** cmi5 §10.2.2 — Browse/Review forbid every Defined Statement except Initialized/Terminated. */
+  /** cmi5 §10.2.2: Browse/Review forbid every Defined Statement except Initialized/Terminated. */
   #restricted = false;
   #heldFailed = false;
 
@@ -94,7 +97,7 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
       );
     }
     const text = (await resp.text()).trim();
-    // cmi5 §8.2.1 — response is `{"auth-token": "..."}`. Some
+    // cmi5 §8.2.1: response is `{"auth-token": "..."}`. Some
     // non-conformant LMSes return bare text with an `auth-token=`
     // prefix, so we fall back to that. The token value is the literal
     // Basic credential (already base64); we don't re-encode.
@@ -133,7 +136,9 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
     return token;
   }
 
-  protected override async prepareLaunch(params: URLSearchParams) {
+  protected override async prepareLaunch(
+    params: URLSearchParams,
+  ): Promise<PublisherLaunchOptions> {
     this.masteryScore = parseMastery(
       params.get('masteryScore'),
       "cmi5 launch parameter 'masteryScore'",
@@ -218,7 +223,7 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
   }
 
   /**
-   * cmi5 §9.3.4 / §9.3.5 — Passed-with-score requires scaled >=
+   * cmi5 §9.3.4 / §9.3.5: Passed-with-score requires scaled >=
    * masteryScore; Failed-with-score requires scaled < masteryScore. The
    * author asserted the verb, so on contradiction keep the verb and drop
    * the score (and warn).
@@ -264,7 +269,7 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
     };
   }
 
-  /** cmi5 §11 — Agent Profile URL. Scoped to agent only (no activity/registration). */
+  /** cmi5 §11: Agent Profile URL. Scoped to agent only (no activity/registration). */
   #buildAgentProfileUrl(profileId: string): string {
     const agentJson = JSON.stringify(this.actor);
     const params = new URLSearchParams({
@@ -274,7 +279,7 @@ export class CMI5Adapter extends BaseXAPILaunchAdapter {
     return `${this.endpoint}agents/profile?${params.toString()}`;
   }
 
-  /** GET the cmi5 §10 `LMS.LaunchData` document. Null if absent — strict LRSes will then reject Defined Statements. */
+  /** GET the cmi5 §10 `LMS.LaunchData` document. Null if absent; strict LRSes will then reject Defined Statements. */
   async #fetchLaunchData(): Promise<Record<string, unknown> | null> {
     try {
       const url = this.buildStateUrl(LMS_LAUNCH_DATA_STATE_ID);

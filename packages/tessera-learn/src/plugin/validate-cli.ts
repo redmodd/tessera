@@ -1,17 +1,17 @@
 import { basename } from 'node:path';
 import { styleText } from 'node:util';
 import { styleErr } from './cli-args.js';
-import { validateProject, reportValidationIssues } from './validation.js';
+import { validateCourse, reportValidationIssues } from './validation.js';
 import type { StandardId } from '../runtime/standards.js';
 
 export function runValidate(
-  projectRoot: string,
+  courseRoot: string,
   {
     showA11yTip = true,
     standardOverride,
   }: { showA11yTip?: boolean; standardOverride?: StandardId } = {},
 ): number {
-  const result = validateProject(projectRoot, standardOverride);
+  const result = validateCourse(courseRoot, standardOverride);
   const { errors, warnings } = result;
   reportValidationIssues(result);
 
@@ -37,7 +37,7 @@ export function runValidate(
     console.log(
       styleText(
         'dim',
-        `[tessera] Static checks only. For a full runtime accessibility audit, run: pnpm a11y ${basename(projectRoot)}`,
+        `[tessera] Static checks only. For a full runtime accessibility audit, run: pnpm a11y ${basename(courseRoot)}`,
       ),
     );
   }

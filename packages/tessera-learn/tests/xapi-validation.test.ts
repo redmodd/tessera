@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { validateProject } from './validation-text.js';
+import { validateCourse } from './validation-text.js';
 import { tempDir, titledPage } from './helpers.js';
 
 function writeFile(root: string, relPath: string, content: string): void {
@@ -48,7 +48,7 @@ function projectWith(xapiLiteral: string, standard = 'web'): string {
 }
 
 const validate = (xapiLiteral: string, standard?: string) =>
-  validateProject(projectWith(xapiLiteral, standard));
+  validateCourse(projectWith(xapiLiteral, standard));
 
 const DESTINATION = {
   id: 'lrs',
@@ -94,9 +94,9 @@ describe('xapi config validation — endpoint: lms', () => {
   it('warns on endpoint: "lms" when --standard overrides cmi5 to scorm12', () => {
     const testRoot = projectWith(`{ endpoint: "lms" }`, 'cmi5');
     expect(
-      validateProject(testRoot).warnings.filter((w) => w.includes('xapi')),
+      validateCourse(testRoot).warnings.filter((w) => w.includes('xapi')),
     ).toEqual([]);
-    const { errors, warnings } = validateProject(testRoot, 'scorm12');
+    const { errors, warnings } = validateCourse(testRoot, 'scorm12');
     expect(errors.filter((e) => e.includes('xapi'))).toEqual([]);
     expect(
       warnings.find((w) => w.includes("endpoint: 'lms' has no launch LRS")),
@@ -395,7 +395,7 @@ describe('xapi config validation — array form (fan-out)', () => {
 describe('xapi config validation — course.runtime.js resolvers', () => {
   const noAuth = destination({ auth: undefined, actor: undefined });
   const xapiErrors = (root: string) =>
-    validateProject(root).errors.filter((e) => e.includes('xapi'));
+    validateCourse(root).errors.filter((e) => e.includes('xapi'));
 
   it('errors when an explicit destination has no id', () => {
     expect(
@@ -423,7 +423,7 @@ describe('xapi config validation — course.runtime.js resolvers', () => {
       'course.runtime.js',
       `export const xapi = { lrs: { auth: () => fetch('/token').then((r) => r.text()), actor() { return { mbox: 'mailto:a@b.c' }; } } };`,
     );
-    const { errors, warnings } = validateProject(testRoot);
+    const { errors, warnings } = validateCourse(testRoot);
     expect(errors.filter((e) => e.includes('xapi'))).toEqual([]);
     expect(warnings.find((w) => w.includes('static string'))).toBeUndefined();
   });
@@ -572,7 +572,7 @@ describe('xapi config validation — course.runtime.js resolvers', () => {
       `export default { canAccess: () => true };`,
     );
     expect(
-      validateProject(testRoot).errors.find((e) =>
+      validateCourse(testRoot).errors.find((e) =>
         e.startsWith('course.runtime.js: export default is ignored'),
       ),
     ).toBeDefined();

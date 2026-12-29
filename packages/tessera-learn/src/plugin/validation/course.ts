@@ -195,7 +195,7 @@ function reportSuspendDataEstimate(
   // quizzes completed, all chunks revealed, and a modest amount of
   // usePersistence / standalone-question state has accumulated.
   //
-  // SavedState shape (see runtime/persistence.ts) — single-letter keys:
+  // SavedState shape (see runtime/persistence.ts), single-letter keys:
   //   b (bookmark), v (visited[]), d (duration), c (chunk progress),
   //   g (per-page quiz + standalone scores), u (user state from usePersistence)
   //

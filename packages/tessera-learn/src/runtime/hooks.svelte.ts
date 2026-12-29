@@ -26,7 +26,7 @@ import { resolveAsset } from '../shared/util.js';
 /**
  * Per-question handle exposed to both the quiz shell (via `useQuiz().questions`)
  * and the question widget (via `useQuestion()`). All state and operations for
- * one question live on this object — no index plumbing.
+ * one question live on this object, with no index plumbing.
  */
 export interface Question {
   /** Stable id used as the LMS interaction key. */
@@ -46,7 +46,7 @@ export interface Question {
   /** Whether feedback should currently render for this question. */
   readonly feedbackVisible: boolean;
   /**
-   * True when the widget must treat its input as read-only — either because
+   * True when the widget must treat its input as read-only, either because
    * the quiz has been submitted, feedback is showing, or the answer is locked
    * by a retry policy. Widgets should branch on this alone; the engine owns
    * the composition.
@@ -103,7 +103,7 @@ export interface UseQuestionOptions<I extends Interaction = Interaction> {
   /** Whether the current answer is fully specified. Default: true. */
   complete?: () => boolean;
   /**
-   * Optional score override (0–100). Standalone mode only — per-question
+   * Optional score override (0–100). Standalone mode only: per-question
    * scoring inside a quiz is the quiz's responsibility.
    */
   score?: () => number;
@@ -140,7 +140,7 @@ export interface UseQuestionHandle extends Question {
   readonly mode: 'standalone' | 'quiz';
   /**
    * Register a Svelte snippet for the quiz shell to render at its chosen
-   * location. Standalone widgets don't need this — they render their own UI.
+   * location. Standalone widgets don't need this; they render their own UI.
    */
   setRender(render: unknown): void;
 }
@@ -181,7 +181,7 @@ function reporter(): StandaloneQuestionDeps['report'] {
 
 /**
  * Register a question widget with the Tessera runtime. Works outside a quiz
- * for inline practice, and inside a quiz host — the same hook drives both
+ * for inline practice, and inside a quiz host: the same hook drives both
  * modes. Inside a quiz, `submit()` is a no-op (the parent quiz drives
  * submission) and `submitted`/`correct` mirror the quiz's state.
  */
@@ -213,7 +213,7 @@ export function useQuestion<I extends Interaction = Interaction>(
       if (ignored.length > 0) {
         console.warn(
           `[tessera] useQuestion("${opts.id}"): ${ignored.join(', ')} ignored ` +
-            'inside a quiz — the quiz owns grading, scoring and retries.',
+            'inside a quiz: the quiz owns grading, scoring and retries.',
         );
       }
     }
@@ -374,7 +374,7 @@ export function useCompletion(): {
         if (import.meta.env?.DEV && !warnedNonManualCompletion) {
           warnedNonManualCompletion = true;
           console.warn(
-            "[tessera] useCompletion().markComplete() ignored — completion.mode is not 'manual'. " +
+            "[tessera] useCompletion().markComplete() ignored: completion.mode is not 'manual'. " +
               '(This warning is shown once per session.)',
           );
         }
@@ -427,7 +427,7 @@ export function useCourse(): {
 }
 
 /**
- * Internal registration shape — `useQuestion` builds this and hands it to the
+ * Internal registration shape: `useQuestion` builds this and hands it to the
  * quiz's `registerQuestion`. Not part of the public authoring API.
  */
 export interface UseQuizQuestionApi {

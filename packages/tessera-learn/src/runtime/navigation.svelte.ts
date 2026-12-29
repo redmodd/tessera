@@ -30,7 +30,7 @@ export class NavigationState {
   #config: CourseConfig;
   #pageModules: PageModuleMap | null = null;
   // Audit mode unlocks every page so the Tier-2 auditor can render and scan
-  // each one's DOM. Safe because gating is a runtime-only UX affordance — the
+  // each one's DOM. Safe because gating is a runtime-only UX affordance: the
   // whole course already ships client-side (see access.ts).
   #auditMode: boolean;
   #canAccess: AccessFn | undefined;
@@ -69,16 +69,16 @@ export class NavigationState {
     this.#canAccess = canAccess;
   }
 
-  setPageModules(modules: PageModuleMap) {
+  setPageModules(modules: PageModuleMap): void {
     this.#pageModules = modules;
   }
 
   /**
-   * Warm the browser module cache for a page chunk. Idempotent — repeated
+   * Warm the browser module cache for a page chunk. Idempotent: repeated
    * calls for the same index hit the existing cache. Bails on locked pages
    * so callers don't need to guard.
    */
-  prefetch(index: number) {
+  prefetch(index: number): void {
     if (!this.#pageModules || !this.canAccessIndex(index)) return;
     const page = this.manifest.pages[index];
     void this.#pageModules[page.importPath]?.();
@@ -91,15 +91,15 @@ export class NavigationState {
     );
   }
 
-  goToPage(index: number) {
+  goToPage(index: number): void {
     if (this.canAccessIndex(index)) this.currentPageIndex = index;
   }
 
-  goNext() {
+  goNext(): void {
     this.goToPage(this.currentPageIndex + 1);
   }
 
-  goPrev() {
+  goPrev(): void {
     this.goToPage(this.currentPageIndex - 1);
   }
 

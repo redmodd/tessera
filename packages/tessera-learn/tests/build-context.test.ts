@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import {
   BuildContext,
   isInside,
-  projectFileRel,
+  courseFileRel,
 } from '../src/plugin/build-context.js';
 import { resolvedConfig } from './helpers/plugin.js';
 import { tempDir } from './helpers.js';
@@ -18,7 +18,7 @@ function configureWith(outDir: string, command: 'build' | 'serve' = 'build') {
 describe('BuildContext.configure', () => {
   it.each(['.', '..'])('rejects a build outDir of "%s"', (outDir) => {
     expect(() => configureWith(outDir)).toThrow(
-      /must not be or contain the project root/,
+      /must not be or contain the course root/,
     );
   });
 
@@ -31,7 +31,7 @@ describe('BuildContext.configure', () => {
     },
   );
 
-  it('accepts an outDir inside or beside the project', () => {
+  it('accepts an outDir inside or beside the course', () => {
     expect(() => configureWith('build')).not.toThrow();
     expect(() => configureWith('../out')).not.toThrow();
   });
@@ -48,12 +48,12 @@ describe('isInside', () => {
   });
 });
 
-describe('projectFileRel', () => {
+describe('courseFileRel', () => {
   const page = 'pages/welcome.svelte';
 
-  it('returns the project-relative path for an author file', () => {
-    expect(projectFileRel(resolve(root, page), root)).toBe(page);
-    expect(projectFileRel(resolve(root, '..foo', 'x.svelte'), root)).toBe(
+  it('returns the course-relative path for an author file', () => {
+    expect(courseFileRel(resolve(root, page), root)).toBe(page);
+    expect(courseFileRel(resolve(root, '..foo', 'x.svelte'), root)).toBe(
       '..foo/x.svelte',
     );
   });
@@ -64,8 +64,8 @@ describe('projectFileRel', () => {
     const course = join('courses', 'intro');
     const courseRoot = resolve(ws, course);
 
-    expect(projectFileRel(join(course, page), courseRoot)).toBe(page);
-    expect(projectFileRel(join('shared', 'Button.svelte'), courseRoot)).toBe(
+    expect(courseFileRel(join(course, page), courseRoot)).toBe(page);
+    expect(courseFileRel(join('shared', 'Button.svelte'), courseRoot)).toBe(
       null,
     );
   });
@@ -74,20 +74,20 @@ describe('projectFileRel', () => {
     ['a missing filename', undefined],
     ['a \\0 virtual id', '\0virtual:tessera-pages'],
     ['a bare virtual id', 'virtual:tessera-main'],
-    ['a file outside the project', resolve(root, '..', 'other', 'x.svelte')],
+    ['a file outside the course', resolve(root, '..', 'other', 'x.svelte')],
     ['a dependency', resolve(root, 'node_modules', 'lib', 'x.svelte')],
   ])('skips %s', (_label, filename) => {
     vi.spyOn(process, 'cwd').mockReturnValue(root);
-    expect(projectFileRel(filename, root)).toBeNull();
+    expect(courseFileRel(filename, root)).toBeNull();
   });
 
   it.each([
     ['whose name contains node_modules', 'node_modules-demo'],
     ['named node_modules', 'node_modules'],
     ['whose name contains virtual:', 'virtual:labs'],
-  ])('checks a project under a folder %s', (_label, folder) => {
+  ])('checks a course under a folder %s', (_label, folder) => {
     const nested = resolve('/work', folder, 'course');
-    expect(projectFileRel(resolve(nested, page), nested)).toBe(page);
+    expect(courseFileRel(resolve(nested, page), nested)).toBe(page);
   });
 
   // Windows does not allow `:` in a folder name.
@@ -101,7 +101,7 @@ describe('projectFileRel', () => {
       mkdirSync(resolve(courseRoot, 'pages'), { recursive: true });
       writeFileSync(resolve(courseRoot, page), '');
 
-      expect(projectFileRel(join(course, page), courseRoot)).toBe(page);
+      expect(courseFileRel(join(course, page), courseRoot)).toBe(page);
     },
   );
 });

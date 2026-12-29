@@ -376,7 +376,7 @@ async function loadDeps() {
  * a11y-report.json, and returns a process exit code (0 pass, 1 fail/error).
  */
 export async function runAudit(
-  projectRoot: string,
+  courseRoot: string,
   workspaceRoot: string,
   { threshold = 'serious' }: { threshold?: ImpactLevel } = {},
 ): Promise<number> {
@@ -393,18 +393,18 @@ export async function runAudit(
 
   const vite = await import('vite');
   // A throwaway web build, kept out of dist/ so a real LMS export is untouched.
-  const auditDist = resolve(projectRoot, 'node_modules', '.tessera-a11y');
+  const auditDist = resolve(courseRoot, 'node_modules', '.tessera-a11y');
 
   let server: PreviewServer | undefined;
   try {
     const { settings, manifest, base } = await buildCourse(
-      projectRoot,
+      courseRoot,
       workspaceRoot,
       auditDist,
     );
 
     server = await vite.preview({
-      root: projectRoot,
+      root: courseRoot,
       base,
       build: { outDir: auditDist },
       preview: { port: 0, host: '127.0.0.1' },
@@ -435,7 +435,7 @@ export async function runAudit(
       threshold,
       manifest.pages.length,
     );
-    const reportPath = resolve(projectRoot, 'a11y-report.json');
+    const reportPath = resolve(courseRoot, 'a11y-report.json');
     writeFileSync(reportPath, JSON.stringify(report, null, 2), 'utf-8');
 
     printSummary(report, reportPath);
@@ -455,7 +455,7 @@ export async function runAudit(
 }
 
 async function buildCourse(
-  projectRoot: string,
+  courseRoot: string,
   workspaceRoot: string,
   outDir: string,
 ): Promise<{ settings: A11ySettings; manifest: Manifest; base?: string }> {
@@ -464,7 +464,7 @@ async function buildCourse(
   // Carries tesseraPlugin() + the Svelte compiler; without it the plugin-less
   // build would silently produce a broken bundle (there is no vite.config.js).
   const baseConfig = await resolveTesseraConfig(
-    projectRoot,
+    courseRoot,
     workspaceRoot,
     { command: 'build', mode: 'production' },
     { audit: true },

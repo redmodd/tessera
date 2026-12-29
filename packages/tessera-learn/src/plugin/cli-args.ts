@@ -25,8 +25,8 @@ export function parseCliArgs(
   let parsed;
   try {
     parsed = parseArgs({ args, options, allowPositionals: true });
-  } catch (error) {
-    const { code, message } = error as Error & { code?: string };
+  } catch (err) {
+    const { code, message } = err as Error & { code?: string };
     // Node follows an unknown option with a hint on passing it after `--`.
     return { error: message.replace(/\. To specify .*$/s, ''), code };
   }

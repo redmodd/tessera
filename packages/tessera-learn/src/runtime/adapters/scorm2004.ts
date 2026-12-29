@@ -73,7 +73,8 @@ const SCORM2004_DIALECT: ScormDialect<SCORM2004API> = {
 
 /**
  * Per §4.2.1.5, the SCO MUST NOT alter the learner record in `browse` or
- * `review` mode: every write below is gated on `#readOnly`.
+ * `review` mode, so `canWrite()` blocks every `cmi` write. `exit()` still sends
+ * `adl.nav.request`: a navigation request, not part of the learner record.
  */
 export class SCORM2004Adapter extends BaseScormAdapter<SCORM2004API> {
   #readOnly = false;
@@ -105,7 +106,7 @@ export class SCORM2004Adapter extends BaseScormAdapter<SCORM2004API> {
 
   override setScore(score: number): void {
     super.setScore(score);
-    // §4.2.4.3.5 — score.scaled is bounded to [-1, 1].
+    // §4.2.4.3.5: score.scaled is bounded to [-1, 1].
     this.set('cmi.score.scaled', formatReal107(toScaled(score)));
   }
 
@@ -114,7 +115,7 @@ export class SCORM2004Adapter extends BaseScormAdapter<SCORM2004API> {
       'cmi.completion_status',
       status === 'complete' ? 'completed' : 'incomplete',
     );
-    // §4.2.4.2 — writing 1.0 surfaces a "100%" reading on LMS dashboards.
+    // §4.2.4.2: writing 1.0 surfaces a "100%" reading on LMS dashboards.
     if (status === 'complete') this.set('cmi.progress_measure', '1');
   }
 

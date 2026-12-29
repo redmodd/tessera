@@ -72,22 +72,22 @@ export function createDir(
   // ever delete a folder this run made.
   try {
     mkdirSync(dir);
-  } catch (error) {
-    const exists = (error as NodeJS.ErrnoException).code === 'EEXIST';
-    console.error(prefix + (exists ? taken : errorMessage(error)));
+  } catch (err) {
+    const exists = (err as NodeJS.ErrnoException).code === 'EEXIST';
+    console.error(prefix + (exists ? taken : errorMessage(err)));
     return false;
   }
   try {
     create(dir);
     return true;
-  } catch (error) {
-    console.error(prefix + errorMessage(error));
+  } catch (err) {
+    console.error(prefix + errorMessage(err));
   }
   try {
     removeDir(dir);
-  } catch (error) {
+  } catch (err) {
     console.error(
-      `${prefix}Could not remove ${dir}, delete it before you retry: ${errorMessage(error)}`,
+      `${prefix}Could not remove ${dir}, delete it before you retry: ${errorMessage(err)}`,
     );
   }
   return false;

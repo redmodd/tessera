@@ -124,7 +124,6 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
   /** After a refused Initialize: whether the LMS refused only because the session is already open. */
   protected abstract sessionOpen(code: string): boolean;
 
-  // SCORM 2004 overrides this to block writes in browse/review mode (§4.2.1.5).
   protected canWrite(): boolean {
     return !this.#terminated;
   }
@@ -176,7 +175,7 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
       }
     }
 
-    // n indexing must continue from _count — restarting at 0 would overwrite
+    // n indexing must continue from _count: restarting at 0 would overwrite
     // the prior session's records (the LMS uses n as the array key).
     let countRaw: string;
     try {
@@ -286,7 +285,7 @@ export abstract class BaseScormAdapter<TApi> extends BaseAdapter {
   override terminate(): void {
     if (this.#terminated) return;
     this.#terminated = true;
-    // Async retries can't run during page unload — drain + commit + finish synchronously.
+    // Async retries can't run during page unload: drain + commit + finish synchronously.
     this.queue.drainSync();
     callSyncOrWarn(
       () => this.dialect.commit(this.api),

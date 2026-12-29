@@ -9,7 +9,7 @@ import { errorMessage } from '../runtime/errors.js';
  * `.svelte` files go through `svelte/compiler`'s `parse`; plain JS files
  * (`course.config.js`, `_meta.js`) and the module-script fallback go through
  * acorn (with `acorn-typescript` for `as const` / `satisfies T`). Static
- * *values* are still recovered with JSON5 by the callers — only structure
+ * *values* are still recovered with JSON5 by the callers; only structure
  * parsing lives here.
  */
 
@@ -94,8 +94,8 @@ export function dropUnreadParses(): void {
 function tryParse(parseSource: () => unknown): ParseResult {
   try {
     return { root: parseSource() as Node, error: null };
-  } catch (error) {
-    return { root: null, error: `could not parse, ${describeError(error)}` };
+  } catch (err) {
+    return { root: null, error: `could not parse, ${describeError(err)}` };
   }
 }
 
@@ -230,8 +230,8 @@ export function getParseError(source: string): string | null {
 
 /**
  * Find every question/media component in a `.svelte` source, anywhere in the
- * markup, with its props. Returns null if the source can't be parsed — callers
- * then skip component validation, matching the old "skip when unsure" stance.
+ * markup, with its props. Returns null if the source can't be parsed; callers
+ * then skip component validation.
  */
 export function findComponents(
   source: string,

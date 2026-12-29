@@ -83,7 +83,7 @@ export type ParsedConfig = Partial<Omit<CourseConfig, 'completion'>> & {
 };
 
 export function parseConfig(
-  projectRoot: string,
+  courseRoot: string,
   read: CourseConfigRead,
   d: Diagnostics,
   standardOverride?: StandardId,
@@ -122,7 +122,7 @@ export function parseConfig(
   checkTitle('"title"', config.title, d);
 
   if (config.branding !== undefined) {
-    validateBranding(config.branding, projectRoot, d);
+    validateBranding(config.branding, courseRoot, d);
   }
 
   if (config.language === undefined) {
@@ -283,7 +283,7 @@ function isJson5(text: string | null): boolean {
  */
 function validateBranding(
   branding: unknown,
-  projectRoot: string,
+  courseRoot: string,
   d: Diagnostics,
 ): void {
   if (!isRecord(branding)) {
@@ -304,7 +304,7 @@ function validateBranding(
     if (typeof logo !== 'string') {
       d.warn(`"branding.logo" must be a string, got ${describeType(logo)}`);
     } else {
-      validateAssetRefs(logo, resolve(projectRoot, 'assets'), d, {
+      validateAssetRefs(logo, resolve(courseRoot, 'assets'), d, {
         field: 'branding.logo',
       });
     }

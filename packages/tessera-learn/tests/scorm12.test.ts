@@ -151,7 +151,7 @@ describe('SCORM12Adapter', () => {
       code === '101' ? 'LMS unavailable' : 'Not initialized',
     );
     await expect(adapter.init()).rejects.toThrow(
-      '[tessera] LMS refused Initialize (LMS error 101: General Exception — LMS unavailable)',
+      '[tessera] LMS refused Initialize (LMS error 101: General Exception; LMS unavailable)',
     );
   });
 

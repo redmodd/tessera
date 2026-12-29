@@ -11,6 +11,7 @@ import {
 import {
   COURSE_CONFIG_FILE,
   generateManifest,
+  OVERRIDE_FILES,
   pageSourcePaths,
   titleOf,
   walkPages,
@@ -33,7 +34,7 @@ import {
   type StandardProfile,
 } from '../runtime/standards.js';
 import {
-  validateProject,
+  validateCourse,
   reportValidationIssues,
   VALIDATED_ROOT_FILES,
 } from './validation.js';
@@ -60,7 +61,7 @@ import {
 import {
   BuildContext,
   isInside,
-  projectFileRel,
+  courseFileRel,
   type ContextPluginApi,
   type ValidatedConfig,
 } from './build-context.js';
@@ -98,7 +99,7 @@ export function tesseraPlugin(options: TesseraPluginOptions = {}) {
       compilerOptions: { css: 'external' },
       onwarn(warning, defaultHandler) {
         if (warning.code?.startsWith('a11y')) {
-          const rel = projectFileRel(warning.filename, ctx.root);
+          const rel = courseFileRel(warning.filename, ctx.root);
           if (rel !== null) {
             const diagnostic: Diagnostic = {
               id: warning.code,
@@ -205,7 +206,7 @@ function tesseraIndexHtmlPlugin(ctx: BuildContext): Plugin {
   };
 }
 
-// Web export only — never on LMS packages (whose iframe JS bridges a meta CSP
+// Web export only, never on LMS packages (whose iframe JS bridges a meta CSP
 // could break) and never on the dev server (a meta connect-src would block
 // Vite's HMR websocket). `export.csp` extends the baseline per-directive, or
 // `false` drops the meta for deployments that set a CSP header themselves.
@@ -231,12 +232,12 @@ function generateIndexHtml(lang: string, csp = ''): string {
 </html>`;
 }
 
-function stylesDir(projectRoot: string): string {
-  return normalizePath(resolve(projectRoot, 'styles'));
+function stylesDir(courseRoot: string): string {
+  return normalizePath(resolve(courseRoot, 'styles'));
 }
 
-function userStylesheets(projectRoot: string): string[] {
-  const dir = stylesDir(projectRoot);
+function userStylesheets(courseRoot: string): string[] {
+  const dir = stylesDir(courseRoot);
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .filter((file) => file.endsWith('.css'))
@@ -296,12 +297,7 @@ function tesseraConfigDefaultsPlugin(): Plugin {
           // doesn't run vite-plugin-svelte's preprocessor, so skip pre-bundling.
           exclude: ['tessera-learn'],
           // Vite scans HTML files by default, and a course has none in dev.
-          entries: [
-            'pages/**/*.svelte',
-            LAYOUT_OVERRIDE.projectFile,
-            QUIZ_OVERRIDE.projectFile,
-            COURSE_RUNTIME_OVERRIDE.projectFile,
-          ],
+          entries: ['pages/**/*.svelte', ...OVERRIDE_FILES],
         },
       };
     },
@@ -364,7 +360,7 @@ function tesseraConfigPlugin(ctx: BuildContext): Plugin {
 
 /**
  * Provides a virtual module that exports an import.meta.glob map for all .svelte
- * pages. This runs in the user's project context so the glob resolves against their
+ * pages. This runs in the course's context so the glob resolves against its
  * pages/ directory, and Vite can statically analyze it for code splitting.
  */
 function tesseraPagesPlugin(): Plugin {
@@ -386,7 +382,7 @@ interface DevSession {
   changes: ChangeBurst;
 }
 
-// Kept per project root while a server is open on it, not per plugin instance:
+// Kept per course root while a server is open on it, not per plugin instance:
 // Vite reloads vite.config.js on a restart and builds a new instance from it,
 // and that restart must not be taken for a first start.
 const devSessions = new Map<string, DevSession>();
@@ -397,17 +393,17 @@ function remember(session: DevSession, result: Diagnostics): void {
   }
 }
 
-function isPageSource(projectRoot: string, file: string): boolean {
+function isPageSource(courseRoot: string, file: string): boolean {
   return (
-    isInside(resolve(projectRoot, 'pages'), file) &&
+    isInside(resolve(courseRoot, 'pages'), file) &&
     (file.endsWith('.svelte') || file.endsWith('/_meta.js'))
   );
 }
 
-function isValidatedSource(projectRoot: string, file: string): boolean {
+function isValidatedSource(courseRoot: string, file: string): boolean {
   return (
-    isPageSource(projectRoot, file) ||
-    VALIDATED_ROOT_FILES.includes(relative(projectRoot, file))
+    isPageSource(courseRoot, file) ||
+    VALIDATED_ROOT_FILES.includes(relative(courseRoot, file))
   );
 }
 
@@ -419,11 +415,11 @@ function tesseraValidationPlugin(ctx: BuildContext): Plugin {
     const { reported } = session;
     let result: Diagnostics;
     try {
-      result = validateProject(ctx.root, ctx.standardOverride);
-    } catch (error) {
+      result = validateCourse(ctx.root, ctx.standardOverride);
+    } catch (err) {
       result = new Diagnostics();
       result.partial = true;
-      result.error(`validation could not run: ${errorMessage(error)}`);
+      result.error(`validation could not run: ${errorMessage(err)}`);
     }
     const unreported = (notice: Diagnostic) =>
       !reported.has(formatDiagnostic(notice));
@@ -564,7 +560,7 @@ function tesseraExportPlugin(ctx: BuildContext): Plugin {
 
     onLog(_level, log) {
       if (log.code !== 'IMPORT_IS_UNDEFINED') return;
-      if (projectFileRel(log.id, ctx.root) === null) return;
+      if (courseFileRel(log.id, ctx.root) === null) return;
       written = false;
       for (const file of emitted) rmSync(file, { force: true });
       emitted = [];

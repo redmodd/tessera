@@ -6,6 +6,7 @@ import { dropUnreadParses } from './ast.js';
 import { relativePath } from './relative-path.js';
 import {
   COURSE_CONFIG_FILE,
+  OVERRIDE_FILES,
   pageSourcePaths,
   readCourseConfig,
   walkPages,
@@ -24,16 +25,8 @@ import {
 } from './validation/diagnostics.js';
 import { parseConfig } from './validation/config.js';
 import { crossValidate } from './validation/course.js';
-import {
-  SHELL_FILES,
-  validatePages,
-  validateShells,
-} from './validation/page.js';
-import {
-  COURSE_RUNTIME_FILE,
-  readRuntimeXAPIHooks,
-  validateXAPIConfig,
-} from './validation/xapi.js';
+import { validatePages, validateShells } from './validation/page.js';
+import { readRuntimeXAPIHooks, validateXAPIConfig } from './validation/xapi.js';
 
 /** Print notes (cyan), then warnings (yellow), then errors (red). Shared by the dev/build plugin and the CLI. */
 export function reportValidationIssues({
@@ -56,54 +49,48 @@ export function reportValidationIssues({
   }
 }
 
-/** The files `validateProject` reads from the project root, beside the pages. */
-export const VALIDATED_ROOT_FILES = [
-  COURSE_CONFIG_FILE,
-  COURSE_RUNTIME_FILE,
-  ...SHELL_FILES,
-];
+/** The files `validateCourse` reads from the course root, beside the pages. */
+export const VALIDATED_ROOT_FILES = [COURSE_CONFIG_FILE, ...OVERRIDE_FILES];
 
 function readIfPresent(path: string): string | undefined {
   try {
     return readFileSync(path, 'utf-8');
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-    throw error;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw err;
   }
 }
 
 /**
- * The content of each file `validateProject` looks at and a build then reads
- * again, by project-relative path. course.config.js is left out: a build keeps
+ * The content of each file `validateCourse` looks at and a build then reads
+ * again, by course-relative path. course.config.js is left out: a build keeps
  * the read it validated.
  */
-export function readValidatedSources(projectRoot: string): Map<string, string> {
-  const pagesDir = resolve(projectRoot, 'pages');
+export function readValidatedSources(courseRoot: string): Map<string, string> {
+  const pagesDir = resolve(courseRoot, 'pages');
   const { sections, strayFiles } = walkPages(pagesDir);
   const sources = new Map<string, string>();
   const files = [
-    ...VALIDATED_ROOT_FILES.filter((file) => file !== COURSE_CONFIG_FILE).map(
-      (file) => resolve(projectRoot, file),
-    ),
+    ...OVERRIDE_FILES.map((file) => resolve(courseRoot, file)),
     ...strayFiles.map((file) => resolve(pagesDir, file)),
     ...pageSourcePaths(sections),
   ];
   for (const path of files) {
     const source = readIfPresent(path);
     if (source !== undefined)
-      sources.set(relativePath(projectRoot, path), source);
+      sources.set(relativePath(courseRoot, path), source);
   }
   return sources;
 }
 
 /**
- * Validate a Tessera project at the given root.
+ * Validate the Tessera course at the given root.
  * Returns errors (block build) and warnings (informational).
  */
-export function validateProject(
-  projectRoot: string,
+export function validateCourse(
+  courseRoot: string,
   standardOverride?: StandardId,
-  read: CourseConfigRead = readCourseConfig(projectRoot),
+  read: CourseConfigRead = readCourseConfig(courseRoot),
 ): Diagnostics {
   const d = new Diagnostics();
   d.partial = !read.ok;
@@ -112,19 +99,19 @@ export function validateProject(
     d.within(COURSE_CONFIG_FILE, () => d.error(read.message));
     return d;
   }
-  const runtimeHooks = readRuntimeXAPIHooks(projectRoot, d);
+  const runtimeHooks = readRuntimeXAPIHooks(courseRoot, d);
   const { config, profile } = d.within(COURSE_CONFIG_FILE, () => {
-    const parsed = parseConfig(projectRoot, read, d, standardOverride);
+    const parsed = parseConfig(courseRoot, read, d, standardOverride);
     if (parsed.config) {
       validateXAPIConfig(parsed.config.xapi, parsed.profile, runtimeHooks, d);
     }
     return parsed;
   });
 
-  const pageResults = validatePages(projectRoot, d, profile);
+  const pageResults = validatePages(courseRoot, d, profile);
   d.courseChecksSkipped = pageResults.hasParseErrors;
 
-  validateShells(projectRoot, d);
+  validateShells(courseRoot, d);
 
   if (config) {
     crossValidate(config, pageResults, d, profile);

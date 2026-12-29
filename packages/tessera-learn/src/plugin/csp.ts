@@ -38,7 +38,7 @@ export function isCspOverrides(v: unknown): v is Record<string, string[]> {
   );
 }
 
-// Malformed input falls back to the baseline unchanged — validation surfaces the
+// Malformed input falls back to the baseline unchanged; validation surfaces the
 // warning separately.
 export function buildCsp(overrides?: unknown): string {
   const merged = new Map(

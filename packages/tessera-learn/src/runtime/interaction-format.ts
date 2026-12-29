@@ -575,7 +575,7 @@ function checkValue(
   }
 }
 
-/** SCORM 1.2 has no `long-fill-in` or `other` — both fall back to `fill-in`. */
+/** SCORM 1.2 has no `long-fill-in` or `other`; both fall back to `fill-in`. */
 export function scorm12Type(type: Interaction['type']): string {
   switch (type) {
     case 'long-fill-in':

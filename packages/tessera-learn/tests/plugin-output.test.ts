@@ -1016,7 +1016,7 @@ describe('dev revalidation', () => {
     });
 
     expect(errors).toHaveBeenCalledWith(
-      expect.stringContaining('course.config.js: not found in project root'),
+      expect.stringContaining('course.config.js: not found in course root'),
     );
   });
 
@@ -1031,14 +1031,14 @@ describe('dev revalidation', () => {
     });
 
     expect(errors).toHaveBeenCalledWith(
-      expect.stringContaining('course.config.js: not found in project root'),
+      expect.stringContaining('course.config.js: not found in course root'),
     );
     expect(read).not.toHaveBeenCalled();
   });
 
   it('reports a validation that throws instead of failing the hot update', async () => {
     const validation = startDev();
-    vi.spyOn(validationModule, 'validateProject').mockImplementation(() => {
+    vi.spyOn(validationModule, 'validateCourse').mockImplementation(() => {
       throw new Error('ENOENT: no such file or directory');
     });
 

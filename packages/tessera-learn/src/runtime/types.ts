@@ -4,7 +4,7 @@ import type { StandardId } from './standards.js';
 
 /**
  * Enum domains as runtime tuples. The unions below derive from these, and
- * the build-time validator imports them too — so the accepted value set has a
+ * the build-time validator imports them too, so the accepted value set has a
  * single source and can't drift between the types and the validator.
  */
 export const FEEDBACK_MODES = ['review', 'immediate', 'never'] as const;
@@ -153,6 +153,12 @@ export function poolProblem(
   return undefined;
 }
 
+export interface DrawGroup<T> {
+  pool?: string;
+  count: number;
+  members: readonly T[];
+}
+
 /**
  * The questions each `draw` count draws from. Without a count (no `draw`, or
  * the questions with no `pool` under `{ pool: count }`), every one is drawn;
@@ -162,7 +168,7 @@ export function drawGroups<T>(
   draw: QuizConfig['draw'],
   items: readonly T[],
   poolOf: (item: T) => string | undefined,
-): { pool?: string; count: number; members: readonly T[] }[] {
+): DrawGroup<T>[] {
   if (!isRecord(draw)) return [{ count: draw ?? items.length, members: items }];
   const unpooled = items.filter((item) => poolOf(item) === undefined);
   return [
@@ -259,7 +265,7 @@ export interface CourseConfig {
     logo?: string;
   };
   /** 'custom' hides the built-in layout so a course-owned shell can take over.
-   * A project-root layout.svelte outranks it. */
+   * A course-root layout.svelte outranks it. */
   chrome?: (typeof CHROME_MODES)[number];
   navigation: {
     mode: (typeof NAVIGATION_MODES)[number];
@@ -365,7 +371,7 @@ export interface XAPIExplicitConfig {
   actor?: XAPIAgent;
   /** xAPI activity IRI scoped to this destination. */
   activityId: string;
-  /** Optional UUID v4 — primarily a cmi5 launch concept. */
+  /** Optional UUID v4, primarily a cmi5 launch concept. */
   registration?: string;
   /**
    * Override for the SCORM-derived actor's `account.homePage`. Defaults
@@ -385,7 +391,7 @@ export interface XAPIDestinationHooks {
   actor?: () => XAPIAgent | Promise<XAPIAgent>;
 }
 
-/** Named exports of the optional project-root `course.runtime.js`. */
+/** Named exports of the optional course-root `course.runtime.js`. */
 export interface CourseRuntime {
   /** Page-access predicate. Replaces the `navigation.mode` preset. */
   canAccess?: AccessFn;

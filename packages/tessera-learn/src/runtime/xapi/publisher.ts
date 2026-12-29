@@ -45,7 +45,7 @@ export interface XAPIPublisherOptions {
   activityId: string;
   /** Definition sent with the activity when a statement's object defaults to it. */
   activityDefinition?: Record<string, unknown>;
-  /** Optional UUID — primarily a cmi5 launch concept. */
+  /** Optional UUID, primarily a cmi5 launch concept. */
   registration?: string;
   /** Optional caller-supplied session id. cmi5 adapter supplies its own. */
   sessionId?: string;
@@ -72,7 +72,7 @@ export type SendOutcome = Omit<DestinationOutcome, 'endpoint'>;
  * the chain. We log a one-time warning when the queue grows past this so
  * tight-loop senders can't silently retain every prior `Statement` in the
  * promise chain's closure. Hitting the saturation cap rejects further
- * sends — the publisher is being driven faster than the LRS can drain.
+ * sends: the publisher is being driven faster than the LRS can drain.
  */
 const QUEUE_DEPTH_WARN = 200;
 const QUEUE_DEPTH_SATURATED = 1000;
@@ -233,12 +233,12 @@ export class XAPIPublisher {
 
   readonly #unavailableReason: (() => Error) | null;
 
-  // Auth — string or resolver. Cached after first resolution.
+  // Auth: string or resolver. Cached after first resolution.
   readonly #authValue: string | (() => string | Promise<string>);
   #cachedAuth: string | null = null;
   // Once two consecutive 401s are observed (one initial + one re-resolve),
   // auth is marked dead and every subsequent send fails fast without
-  // hitting the LRS — the credentials have just been rejected and there
+  // hitting the LRS: the credentials have just been rejected and there
   // is no in-band signal to tell us when they would be accepted again.
   // The flag persists for the lifetime of the publisher; authors who
   // need recovery should reload the runtime.
@@ -249,8 +249,7 @@ export class XAPIPublisher {
   #cachedActor: XAPIAgent | null = null;
   #initPromise: Promise<void> | null = null;
 
-  // Sequential send chain — chains promises so statements arrive at the
-  // LRS in the order they were enqueued.
+  // Chains promises so statements reach the LRS in the order they were enqueued.
   #queue: Promise<void> = Promise.resolve();
   #queueWarned = false;
   #unloading = false;
@@ -495,8 +494,7 @@ export class XAPIPublisher {
    * Chain an arbitrary task on the queue. Used for statement sends and for the
    * launch adapters' State API writes.
    *
-   * The task is wrapped so a thrown error never breaks the queue's
-   * Promise chain — subsequent enqueues still flow.
+   * The task is wrapped so a thrown error doesn't stop later tasks.
    */
   chainTask(fn: () => Promise<void>): void {
     const closedAtEnqueue = this.#closed;
@@ -574,7 +572,7 @@ export class XAPIPublisher {
         ),
       });
     }
-    // Hot path: cached auth — fetch fires synchronously inside this
+    // Hot path: cached auth, so fetch fires synchronously inside this
     // function call, in the same microtask the queue's .then() ran.
     const send = (token: string) =>
       this.#post(token, body, keepalive).then((resp) =>

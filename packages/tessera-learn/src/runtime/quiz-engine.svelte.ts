@@ -6,6 +6,7 @@ import {
   drawGroups,
   drawShortfalls,
   poolProblem,
+  type DrawGroup,
   type QuizConfig,
 } from './types.js';
 import type { QuizPageState } from './contexts.js';
@@ -70,8 +71,8 @@ interface JudgedResponse {
 /**
  * The quiz engine: all reactive state, scoring, retry/feedback policy and the
  * register/submit/retry lifecycle. Directly instantiable (and unit-testable)
- * because the side-effecting touchpoints — progress, LMS reporting and the
- * author-facing DOM notification — are injected.
+ * because the side-effecting touchpoints (progress, LMS reporting and the
+ * author-facing DOM notification) are injected.
  */
 export class QuizEngine implements UseQuizHandle {
   #deps: QuizEngineDeps;
@@ -90,7 +91,7 @@ export class QuizEngine implements UseQuizHandle {
   #attemptCount = $state(0);
   #fromSave = $state(false);
   #answerMissing = $state(false);
-  #submitCalled = false; // plain field, not $state — only the wrapper's onDestroy reads it
+  #submitCalled = false; // plain field, not $state: only the wrapper's onDestroy reads it
   #feedbackShown = new SvelteSet<number>();
   #lockedCorrect = new SvelteSet<number>();
   // Copies, because a widget can still change its own state while locked.
@@ -296,7 +297,7 @@ export class QuizEngine implements UseQuizHandle {
     this.#deps.onDraw?.(ids);
   }
 
-  #drawGroups() {
+  #drawGroups(): DrawGroup<InternalQuestion>[] {
     return drawGroups(
       this.#deps.quizConfig.draw,
       this.#internalQuestions,

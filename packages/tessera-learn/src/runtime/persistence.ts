@@ -90,19 +90,19 @@ export interface GradedUnitState {
  * Single-letter keys to minimize storage footprint (SCORM 1.2 suspend_data is 4KB).
  */
 export interface SavedState {
-  /** Bookmark — current page index */
+  /** Bookmark: current page index */
   b: number;
-  /** Visited — array of page indices */
+  /** Visited: array of page indices */
   v: number[];
   /**
-   * Graded units — pageIndex (as string key) to that page's score state.
+   * Graded units: pageIndex (as string key) to that page's score state.
    * Every sub-key is omitted when it carries nothing, and an attempt count of
    * 1 is assumed on restore, so a plain quiz page costs `"3":{"s":80}`.
    */
   g?: Record<string, GradedUnitState>;
-  /** Duration — accumulated seconds */
+  /** Duration: accumulated seconds */
   d: number;
-  /** Chunk progress — pageIndex (as string key) to highest revealed chunk index */
+  /** Chunk progress: pageIndex (as string key) to highest revealed chunk index */
   c?: Record<string, number>;
   /** User-scoped state written via `usePersistence(key)`, keyed by caller. */
   u?: Record<string, unknown>;

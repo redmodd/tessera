@@ -13,7 +13,7 @@ import type { Manifest } from '../runtime/types.js';
 import {
   readValidatedSources,
   reportValidationIssues,
-  validateProject,
+  validateCourse,
 } from './validation.js';
 import type { Diagnostic, Diagnostics } from './validation/diagnostics.js';
 
@@ -34,18 +34,18 @@ export function isInside(parent: string, child: string): boolean {
 
 // Svelte's onwarn filename is relative to process.cwd() (Svelte's default
 // rootDir) when the file sits under it, and absolute otherwise; Rollup log ids
-// are absolute. Return the project-relative path for a real author file, or
+// are absolute. Return the course-relative path for a real author file, or
 // null to skip framework, node_modules and virtual modules. Tier 0 owns the
 // framework's own warnings.
-export function projectFileRel(
+export function courseFileRel(
   filename: string | undefined,
-  projectRoot: string,
+  courseRoot: string,
 ): string | null {
   if (!filename || filename.startsWith('\0')) return null;
   const abs = resolve(filename);
-  if (!isInside(projectRoot, abs)) return null;
+  if (!isInside(courseRoot, abs)) return null;
   if (filename.startsWith('virtual:') && !existsSync(abs)) return null;
-  const rel = relativePath(projectRoot, abs);
+  const rel = relativePath(courseRoot, abs);
   return rel.split('/').includes('node_modules') ? null : rel;
 }
 
@@ -73,7 +73,7 @@ export class BuildContext {
     if (!this.isBuild) return;
     if (isInside(this.outDir, this.root)) {
       throw new Error(
-        `[tessera] build.outDir (${this.outDir}) must not be or contain the project root.`,
+        `[tessera] build.outDir (${this.outDir}) must not be or contain the course root.`,
       );
     }
     // The build would empty the folder, then write the zip into what it packages.
@@ -91,7 +91,7 @@ export class BuildContext {
     // Read ahead of the validation, so a save between the two reads shows as a change.
     const sources = this.isBuild ? readValidatedSources(this.root) : null;
     const read = readCourseConfig(this.root);
-    const result = validateProject(this.root, this.standardOverride, read);
+    const result = validateCourse(this.root, this.standardOverride, read);
     reportValidationIssues(result);
     if (result.errors.length > 0) {
       throw new Error(

@@ -157,7 +157,7 @@ function linkedController(...signals: AbortSignal[]): AbortController {
   return controller;
 }
 
-type PublisherLaunchOptions = Pick<
+export type PublisherLaunchOptions = Pick<
   XAPIPublisherOptions,
   'sessionId' | 'cmi5Mode' | 'contextTemplate' | 'activityDefinition'
 >;
@@ -271,7 +271,7 @@ export abstract class BaseXAPILaunchAdapter extends BaseAdapter {
     return {};
   }
 
-  /** Profile context for a Defined Statement. Plain xAPI adds nothing — the publisher injects context.registration on its own. */
+  /** Profile context for a Defined Statement. Plain xAPI adds nothing; the publisher injects context.registration on its own. */
   protected buildContext(
     _opts: { moveOn?: boolean; mastery?: boolean } = {},
   ): XAPIContext | undefined {

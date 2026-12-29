@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { readCourseConfig, resolveConfigRead } from '../src/plugin/manifest.js';
-import { validateProject } from './validation-text.js';
+import { validateCourse } from './validation-text.js';
 import { tesseraPlugin } from '../src/plugin/index.js';
 import { tempDir } from './helpers.js';
 
@@ -95,10 +95,10 @@ describe('tesseraPlugin standardOverride', () => {
   });
 });
 
-describe('validateProject standardOverride', () => {
+describe('validateCourse standardOverride', () => {
   it('still rejects an invalid file standard when an override is given', () => {
     writeConfig(`{ export: { standard: "scorm13" } }`);
-    const { errors } = validateProject(projectRoot, 'scorm12');
+    const { errors } = validateCourse(projectRoot, 'scorm12');
     expect(errors).toContainEqual(
       expect.stringContaining('"export.standard" must be "'),
     );
@@ -106,7 +106,7 @@ describe('validateProject standardOverride', () => {
 
   it('accepts a valid override', () => {
     writeConfig(`{ export: { standard: "web" } }`);
-    const { errors } = validateProject(projectRoot, 'cmi5');
+    const { errors } = validateCourse(projectRoot, 'cmi5');
     expect(errors.some((e) => e.includes('"export.standard"'))).toBe(false);
   });
 
@@ -124,7 +124,7 @@ describe('validateProject standardOverride', () => {
 <MultipleChoice id="my question" question="Q" options={["a", "b"]} correct={0} />`,
       'utf-8',
     );
-    const { warnings } = validateProject(projectRoot, 'scorm12');
+    const { warnings } = validateCourse(projectRoot, 'scorm12');
     expect(warnings).toContainEqual(
       expect.stringContaining(
         'question id "my question" will be rewritten to "my_question" for SCORM 1.2',

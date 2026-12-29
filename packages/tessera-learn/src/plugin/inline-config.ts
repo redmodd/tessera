@@ -5,7 +5,7 @@ import { mergeConfig, type ConfigEnv, type InlineConfig } from 'vite';
 import { tesseraPlugin, type TesseraPluginOptions } from './index.js';
 
 // Base Vite config for every Tessera command (dev, export, a11y build).
-// configFile:false disables Vite's own discovery — there is no vite.config.js —
+// configFile:false disables Vite's own discovery (there is no vite.config.js),
 // and tesseraPlugin() supplies the Svelte compiler, so this is the full plugin set.
 //
 // $shared points at the workspace-level design system, which lives outside the
@@ -16,12 +16,12 @@ import { tesseraPlugin, type TesseraPluginOptions } from './index.js';
 // cacheDir is the course's own: Vite's default is the workspace's, where a
 // second course's dev server deletes the packages the first one bundled.
 export function buildInlineConfig(
-  projectRoot: string,
+  courseRoot: string,
   workspaceRoot: string,
   options?: TesseraPluginOptions,
 ): InlineConfig {
   return {
-    root: projectRoot,
+    root: courseRoot,
     configFile: false,
     cacheDir: 'node_modules/.vite',
     plugins: [tesseraPlugin(options)],
@@ -34,10 +34,10 @@ export function buildInlineConfig(
 // Vite config the caller merges on top of buildInlineConfig(), so tesseraPlugin()
 // stays wired in and the author only writes the delta.
 async function loadUserConfig(
-  projectRoot: string,
+  courseRoot: string,
   env: ConfigEnv,
 ): Promise<InlineConfig | null> {
-  const configPath = resolve(projectRoot, 'tessera.config.js');
+  const configPath = resolve(courseRoot, 'tessera.config.js');
   if (!existsSync(configPath)) return null;
   const mod = await import(pathToFileURL(configPath).href);
   const config = mod.default ?? mod;
@@ -48,12 +48,12 @@ async function loadUserConfig(
 }
 
 export async function resolveTesseraConfig(
-  projectRoot: string,
+  courseRoot: string,
   workspaceRoot: string,
   env: ConfigEnv,
   options?: TesseraPluginOptions,
 ): Promise<InlineConfig> {
-  const base = buildInlineConfig(projectRoot, workspaceRoot, options);
-  const user = await loadUserConfig(projectRoot, env);
+  const base = buildInlineConfig(courseRoot, workspaceRoot, options);
+  const user = await loadUserConfig(courseRoot, env);
   return user ? mergeConfig(base, user) : base;
 }

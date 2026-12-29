@@ -12,7 +12,7 @@ import { uuidv4 } from './uuid.js';
  * What `useXAPI()` returns. Wraps one or more `XAPIPublisher` destinations
  * and presents a single `sendStatement` API to authors. The single-
  * destination form (`xapi: { ... }`) and the multi-destination form
- * (`xapi: [{...}, {...}]`) flow through the same machinery — single is
+ * (`xapi: [{...}, {...}]`) flow through the same machinery: single is
  * just a one-element array.
  *
  * Each destination has its own queue, auth resolver, and retry loop;
