@@ -608,10 +608,8 @@ function validateContractBypass(content: string, d: Diagnostics): void {
   }
 }
 
-const SHELL_FILES = [LAYOUT_FILE, QUIZ_FILE];
-
 export function validateShells(courseRoot: string, d: Diagnostics): void {
-  for (const shellFile of SHELL_FILES) {
+  for (const shellFile of [LAYOUT_FILE, QUIZ_FILE]) {
     const shellPath = resolve(courseRoot, shellFile);
     if (existsSync(shellPath)) {
       d.within(shellFile, () =>

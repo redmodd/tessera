@@ -494,8 +494,7 @@ export class XAPIPublisher {
    * Chain an arbitrary task on the queue. Used for statement sends and for the
    * launch adapters' State API writes.
    *
-   * The task is wrapped so a thrown error never breaks the queue's
-   * Promise chain, so subsequent enqueues still flow.
+   * The task is wrapped so a thrown error doesn't stop later tasks.
    */
   chainTask(fn: () => Promise<void>): void {
     const closedAtEnqueue = this.#closed;
