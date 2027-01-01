@@ -30,7 +30,7 @@ tests/
 ### Unit tests (Vitest)
 
 ```bash
-pnpm test                # runs unit tests in both packages
+pnpm test                # runs unit tests in both packages and scripts/
 pnpm test:coverage       # same, with v8 coverage reports under packages/*/coverage/
 ```
 

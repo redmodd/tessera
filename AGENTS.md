@@ -59,7 +59,7 @@ Per-package or single-file runs and the e2e variant pre-build are documented in 
 - **Five delivery modes, always.** Any change to the runtime API surface or an adapter must hold across SCORM 1.2 / SCORM 2004 4e / cmi5 / xAPI 1.0.3 / web. Prefer a unit test in `packages/tessera-learn/tests/` plus an e2e roundtrip, and note in the PR which modes you tested.
 - **Edit the authoring guide in place, in `packages/tessera-learn/`.** Its `AGENTS.md` loads into every authoring session, so it holds only what every task needs and routes the rest to `docs/`. Update it when a change alters what it documents.
 - **Shared dev tools live only in the root `package.json`**, so their bumps need no changeset: `vitest`, `@vitest/coverage-v8`, `jsdom`, `typescript`, `@types/node`, `scorm-again` and `tsdown`. A `tsdown` bump that changes what `dist/` does still needs one, added by hand.
-- **A PR that changes any file under `packages/tessera-learn/` or `packages/create-tessera/` needs a `pnpm changeset`**, refactors, tests and in-package docs included. CI gates on it, and an _empty_ changeset does not pass: use a `patch` when there's no user-facing change. Start an entry with `**Breaking:**`, `**Behavior change:**` or `**Saved progress reset:**` when the reader may need to act. The two packages release in lockstep. [CONTRIBUTING.md](./CONTRIBUTING.md#releases) defines the labels and the release process.
+- **A PR that changes any file under `packages/tessera-learn/` or `packages/create-tessera/` needs a `pnpm changeset`**, refactors, tests and in-package docs included. CI gates on it, and an _empty_ changeset does not pass: use a `patch` when there's no user-facing change. Start an entry with `**Breaking:**`, `**Behavior change:**` or `**Saved progress reset:**` when the reader may need to act, or `**Internal:**` when nothing changes for users. The labels decide which release notes section it lands in. The two packages release in lockstep. [CONTRIBUTING.md](./CONTRIBUTING.md#releases) defines the labels and the release process.
 
 ## Package internals
 
@@ -77,7 +77,7 @@ The directory tree is discoverable with `ls`; these are the facts that aren't.
 
 `.github/workflows/ci.yml` runs these jobs. Install steps live in `.github/actions/setup`; only `release.yml` keeps its own copy, because it also sets the npm registry.
 
-- **static**: build → `pnpm check`.
+- **static**: build → `pnpm check` → `pnpm test:scripts`.
 - **test** (Node 24 and 26, each on Linux, Windows and macOS): build → `test:coverage`.
 - **e2e** (Chromium, Firefox and WebKit): runs in the `mcr.microsoft.com/playwright` image, which ships the browsers. A `playwright-version` job reads the image tag from `playwright-core` in `pnpm-lock.yaml` and fails if more than one version is locked. Build → `test:e2e`. Each entry sets `E2E_BROWSER`; Firefox and WebKit run only the navigation, components and quiz specs, plus mobile under WebKit.
 - **templates-e2e**: `pnpm --filter create-tessera test:templates` scaffolds a workspace and builds it under every export standard.
@@ -86,4 +86,4 @@ The directory tree is discoverable with `ls`; these are the facts that aren't.
 
 The release PR (`changeset-release/main`) runs the same jobs as any other PR, except **changeset** and the screen reader check. A new push to a PR or to `main` cancels the CI already running there.
 
-`dependabot-changeset.yml` commits a `patch` changeset listing the version bumps to each Dependabot npm PR that bumps a dependency of a published package. `release.yml` runs changesets on `main`. `screen-reader.yml` runs the screen reader check, NVDA on `windows-latest` and VoiceOver on `macos-15`, by hand or on PRs that touch its `paths`. CI uploads `coverage-<os>-<node>` on every run, `playwright-test-results-<browser>` when e2e fails and `<reader>-phrases-<browser>` on every screen reader run; see [TESTING.md](./TESTING.md#debugging-a-failing-ci-run).
+`dependabot-changeset.yml` commits a `patch` changeset listing the version bumps to each Dependabot npm PR that bumps a dependency of a published package. `release.yml` runs changesets on `main`; `pnpm version-packages` bumps the versions and groups the release notes. `screen-reader.yml` runs the screen reader check, NVDA on `windows-latest` and VoiceOver on `macos-15`, by hand or on PRs that touch its `paths`. CI uploads `coverage-<os>-<node>` on every run, `playwright-test-results-<browser>` when e2e fails and `<reader>-phrases-<browser>` on every screen reader run; see [TESTING.md](./TESTING.md#debugging-a-failing-ci-run).

@@ -27,6 +27,8 @@ jobs:
 
       - run: pnpm check
 
+      - run: pnpm test:scripts
+
   test:
     name: Build & test (${{ matrix.os }}, Node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}

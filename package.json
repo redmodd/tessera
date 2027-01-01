@@ -4,11 +4,13 @@
   "type": "module",
   "scripts": {
     "build": "pnpm -r build",
-    "test": "pnpm -r test",
+    "test": "pnpm test:scripts && pnpm -r test",
+    "test:scripts": "node --test \"scripts/*.test.mjs\"",
     "test:coverage": "pnpm -r test:coverage",
     "test:e2e": "playwright test",
     "check": "prettier --check . && eslint . && tsc --noEmit -p tests && pnpm -r check",
-    "fix": "prettier --write . && eslint . --fix"
+    "fix": "prettier --write . && eslint . --fix",
+    "version-packages": "changeset version && node scripts/group-changelog.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
