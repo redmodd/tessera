@@ -47,7 +47,7 @@ jobs:
         uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           publish-script: pnpm changeset publish
-          version-script: pnpm changeset version
+          version-script: pnpm version-packages
           commit-message: 'chore: release'
           pr-title: 'chore: release'
           github-token: ${{ steps.app-token.outputs.token }}

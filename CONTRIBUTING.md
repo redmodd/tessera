@@ -51,21 +51,27 @@ Releases are managed by [changesets](https://github.com/changesets/changesets). 
 pnpm changeset
 ```
 
-Pick the affected packages, choose `patch` / `minor` / `major`, and write a few short sentences aimed at end users: lead with what they will notice, not how the code changed. Commit the generated file in `.changeset/`. For a change with no user-facing impact (an internal refactor, a test-only change), still add a `patch`: an _empty_ changeset (`changeset add --empty`) does **not** satisfy the gate once package files have changed.
+Pick the affected packages, choose `patch` / `minor` / `major`, and write a few short sentences aimed at end users: lead with what they will notice, not how the code changed. Commit the generated file in `.changeset/`. For a change with no user-facing impact (an internal refactor, a test-only change), still add a `patch` and start it with `**Internal:**`: an _empty_ changeset (`changeset add --empty`) does **not** satisfy the gate once package files have changed.
 
-Start the entry with a label when the reader may need to act:
+The label an entry starts with decides which section of the release notes it lands in:
 
-- `**Breaking:**` when a working course, script or custom component fails until it is edited, such as a removed export, a rejected CLI flag or a raised peer version. Follow it with the upgrade step.
-- `**Behavior change:**` when nothing fails but a correctly configured course acts differently, most often in what the LMS records. Say what to adjust to keep the old result.
-- `**Saved progress reset:**` when learners part-way through a course start over once it is re-exported on the new version. Say which courses are affected. The authoring guide (`packages/tessera-learn/docs/updating.md`) has the assistant warn the author about these entries before it changes a course.
+| Start the entry with        | When                                                                                                                                                                            | Release notes section |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `**Breaking:**`             | A working course, script or custom component fails until it is edited, such as a removed export, a rejected CLI flag or a raised peer version. Follow it with the upgrade step. | Breaking changes      |
+| `**Saved progress reset:**` | Learners part-way through a course start over once it is re-exported on the new version. Say which courses are affected.                                                        | Saved progress resets |
+| `**Behavior change:**`      | Nothing fails, but a correctly configured course acts differently, most often in what the LMS records. Say what to adjust to keep the old result.                               | Behavior changes      |
+| No label, `minor`           | An addition.                                                                                                                                                                    | New and improved      |
+| No label, `patch`           | A fix.                                                                                                                                                                          | Fixes                 |
+| `**Dependencies:**`         | It only bumps dependencies. Follow it with a list of the bumps. The Dependabot workflow adds this itself.                                                                       | Dependencies          |
+| `**Internal:**`             | No user-facing impact, such as a refactor or a test-only change.                                                                                                                | Internal              |
 
-Fixes and additions take no label. In an entry with several paragraphs, label each paragraph that needs one. `**Breaking:**` and `**Behavior change:**` ship as a `minor` while the packages are below 1.0.
+In an entry with several paragraphs, label each paragraph that needs one. The entry goes under the first section in the table that applies. `**Breaking:**` and `**Behavior change:**` ship as a `minor` while the packages are below 1.0. The authoring guide (`packages/tessera-learn/docs/updating.md`) has the assistant warn the author about `**Saved progress reset:**` entries before it changes a course.
 
 `create-tessera` and `tessera-learn` are version-locked (changesets `fixed`): a changeset for either one releases **both** at the same new version, so they always share a version number. This is what lets `create-tessera` pin `tessera-learn` to its own version.
 
 Only PRs confined to root-level files (root docs, CI config, the top-level `tests/` suite) can skip the changeset.
 
-Once changesets land on `main`, the Release workflow opens (or updates) a `chore: release` PR that bumps the versions and updates each `CHANGELOG.md`. Merging it publishes both packages to npm.
+Once changesets land on `main`, the Release workflow opens (or updates) a `chore: release` PR that bumps the versions and updates each `CHANGELOG.md`. `scripts/group-changelog.mjs` then groups the new entries into the sections above. The GitHub releases copy the result. Merging the PR publishes both packages to npm.
 
 ## Reporting bugs / requesting features
 
