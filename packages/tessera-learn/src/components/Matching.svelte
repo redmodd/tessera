@@ -174,7 +174,7 @@
       </div>
       {#each pairs as pair, i (i)}
         {@const color = getMatchColor(i)}
-        {@const isSelected = selectedLeft === i}
+        {@const isSelected = !q.locked && selectedLeft === i}
         {@const matched = matches.has(i)}
         {@const result = matched ? resultText(i) : ''}
         {@const detail = srDetail([
@@ -237,7 +237,7 @@
         {@const leftIdx = leftFor(item.originalIndex)}
         {@const matched = leftIdx !== undefined}
         {@const color = getMatchColor(leftIdx)}
-        {@const isSelected = selectedRight === item.originalIndex}
+        {@const isSelected = !q.locked && selectedRight === item.originalIndex}
         {@const detail = srDetail([
           matched && `matched with ${pairs[leftIdx].left}`,
           matched && resultText(leftIdx),
