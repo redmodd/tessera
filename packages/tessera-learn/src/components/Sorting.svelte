@@ -155,9 +155,10 @@
           <button
             bind:this={cardEl}
             type="button"
-            class="tessera-sorting-card"
-            class:selected={cardSelected}
-            class:dragging={isDragging}
+            class={[
+              'tessera-sorting-card',
+              { selected: cardSelected, dragging: isDragging },
+            ]}
             draggable="true"
             aria-pressed={cardSelected}
             aria-describedby={hintId}
@@ -197,11 +198,17 @@
        the role stays explicit. -->
   <ul class="tessera-sorting-targets" role="list">
     {#each targets as targetLabel, targetIdx (targetIdx)}
-      {@const targetItems = [...placements].filter(([, t]) => t === targetIdx)}
+      {const targetItems = $derived(
+        [...placements].filter(([, t]) => t === targetIdx),
+      )}
       <li
-        class="tessera-sorting-target"
-        class:drag-over={dragOver === targetIdx}
-        class:clickable={cardSelected && !q.locked}
+        class={[
+          'tessera-sorting-target',
+          {
+            'drag-over': dragOver === targetIdx,
+            clickable: cardSelected && !q.locked,
+          },
+        ]}
         ondragover={(e) => onDragOver(e, targetIdx)}
         ondragleave={onDragLeave}
         ondrop={(e) => onDrop(e, targetIdx)}
@@ -223,9 +230,10 @@
         {#if targetItems.length > 0}
           <div class="tessera-sorting-target-items">
             {#each targetItems as [itemIdx] (itemIdx)}
-              {@const result =
+              {const result = $derived(
                 q.feedbackVisible &&
-                (correct[itemIdx] === targetIdx ? 'correct' : 'incorrect')}
+                  (correct[itemIdx] === targetIdx ? 'correct' : 'incorrect'),
+              )}
               <div class={['tessera-sorting-placed-item', result]}>
                 <span class="tessera-sorting-item-text">{items[itemIdx]}</span>
                 {#if !q.locked}

@@ -47,7 +47,7 @@
             <div class="tessera-nav-lesson-title">{lesson.title}</div>
           {/if}
           {#each lesson.pages as page (page.index)}
-            {@const locked = !nav.canAccessIndex(page.index)}
+            {const locked = $derived(!nav.canAccessIndex(page.index))}
             <button
               type="button"
               class="tessera-nav-page"

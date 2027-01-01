@@ -185,8 +185,7 @@
     {#each { length: totalSlides }, dot}
       <button
         type="button"
-        class="tessera-carousel-dot"
-        class:active={dot === currentSlide}
+        class={['tessera-carousel-dot', { active: dot === currentSlide }]}
         id={ctx.tabId(dot)}
         role="tab"
         aria-selected={dot === currentSlide}

@@ -55,9 +55,10 @@
   <input
     type="text"
     id={inputId}
-    class="tessera-fitb-input"
-    class:correct={q.feedbackVisible && q.correct}
-    class:incorrect={q.feedbackVisible && !q.correct}
+    class={[
+      'tessera-fitb-input',
+      q.feedbackVisible && (q.correct ? 'correct' : 'incorrect'),
+    ]}
     bind:value={() => inputValue, q.setAnswer}
     onkeydown={onKeydown}
     disabled={q.locked}

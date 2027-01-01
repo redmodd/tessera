@@ -32,8 +32,7 @@
   </button>
 
   <div
-    class="tessera-accordion-panel"
-    class:open={isOpen}
+    class={['tessera-accordion-panel', { open: isOpen }]}
     id={panelId}
     role="region"
     aria-labelledby={headerId}
