@@ -149,8 +149,7 @@
 <div class="tessera-app" data-chrome="default">
   <aside
     bind:this={sidebar}
-    class="tessera-sidebar"
-    class:open={sidebarOpen}
+    class={['tessera-sidebar', { open: sidebarOpen }]}
     aria-label="Course sidebar"
     inert={overlay && !sidebarOpen}
   >

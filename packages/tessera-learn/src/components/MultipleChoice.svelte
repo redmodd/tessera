@@ -66,12 +66,11 @@
     aria-labelledby="{groupId}-label"
   >
     {#each options as option, i (i)}
-      {@const optionId = `${groupId}-opt-${i}`}
-      {@const isSelected = q.answer === i}
-      {@const stateClass = getOptionClass(i)}
+      {const optionId = $derived(`${groupId}-opt-${i}`)}
+      {const isSelected = $derived(q.answer === i)}
+      {const stateClass = $derived(getOptionClass(i))}
       <label
-        class="tessera-mc-option {stateClass}"
-        class:selected={isSelected}
+        class={['tessera-mc-option', stateClass, { selected: isSelected }]}
         for={optionId}
       >
         <input

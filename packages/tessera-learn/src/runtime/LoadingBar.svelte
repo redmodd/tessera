@@ -43,9 +43,7 @@
 
 {#if visible}
   <div
-    class="tessera-loading-bar"
-    class:appear={appeared}
-    class:complete
+    class={['tessera-loading-bar', { appear: appeared, complete }]}
     aria-hidden="true"
   >
     <div class="tessera-loading-bar-fill"></div>

@@ -173,32 +173,40 @@
         Match from
       </div>
       {#each pairs as pair, i (i)}
-        {@const color = getMatchColor(i)}
-        {@const isSelected = !q.locked && selectedLeft === i}
-        {@const matched = matches.has(i)}
-        {@const result = matched ? resultText(i) : ''}
-        {@const detail = srDetail([
-          matched && `matched with ${pairs[matches.get(i)].right}`,
-          matched && (q.locked ? result : 'activate to unmatch'),
-          !matched &&
-            selectedRight !== null &&
-            !q.locked &&
-            `activate to match with ${pairs[selectedRight].right}`,
-        ])}
-        {@const hint = q.locked
-          ? undefined
-          : isSelected
-            ? hintId
-            : !matched && selectedRight === null
-              ? startHintId
-              : undefined}
+        {const color = $derived(getMatchColor(i))}
+        {const isSelected = $derived(!q.locked && selectedLeft === i)}
+        {const matched = $derived(matches.has(i))}
+        {const result = $derived(matched ? resultText(i) : '')}
+        {const detail = $derived(
+          srDetail([
+            matched && `matched with ${pairs[matches.get(i)].right}`,
+            matched && (q.locked ? result : 'activate to unmatch'),
+            !matched &&
+              selectedRight !== null &&
+              !q.locked &&
+              `activate to match with ${pairs[selectedRight].right}`,
+          ]),
+        )}
+        {const hint = $derived(
+          q.locked
+            ? undefined
+            : isSelected
+              ? hintId
+              : !matched && selectedRight === null
+                ? startHintId
+                : undefined,
+        )}
         <button
           type="button"
-          class="tessera-matching-item left"
-          class:selected={isSelected}
-          class:matched
-          class:correct={result === 'correct'}
-          class:incorrect={result === 'incorrect'}
+          class={[
+            'tessera-matching-item left',
+            {
+              selected: isSelected,
+              matched,
+              correct: result === 'correct',
+              incorrect: result === 'incorrect',
+            },
+          ]}
           style:--match-color={color}
           onclick={() => (matched ? removeMatch(i) : selectLeft(i))}
           onfocus={() => (leftFocus = i)}
@@ -234,29 +242,36 @@
         Match to
       </div>
       {#each shuffledRight as item, pos (item.originalIndex)}
-        {@const leftIdx = leftFor(item.originalIndex)}
-        {@const matched = leftIdx !== undefined}
-        {@const color = getMatchColor(leftIdx)}
-        {@const isSelected = !q.locked && selectedRight === item.originalIndex}
-        {@const detail = srDetail([
-          matched && `matched with ${pairs[leftIdx].left}`,
-          matched && resultText(leftIdx),
-          selectedLeft !== null &&
-            !q.locked &&
-            `activate to match with ${pairs[selectedLeft].left}`,
-        ])}
-        {@const hint = q.locked
-          ? undefined
-          : isSelected
-            ? hintId
-            : selectedLeft === null
-              ? startHintId
-              : undefined}
+        {const leftIdx = $derived(leftFor(item.originalIndex))}
+        {const matched = $derived(leftIdx !== undefined)}
+        {const color = $derived(getMatchColor(leftIdx))}
+        {const isSelected = $derived(
+          !q.locked && selectedRight === item.originalIndex,
+        )}
+        {const detail = $derived(
+          srDetail([
+            matched && `matched with ${pairs[leftIdx].left}`,
+            matched && resultText(leftIdx),
+            selectedLeft !== null &&
+              !q.locked &&
+              `activate to match with ${pairs[selectedLeft].left}`,
+          ]),
+        )}
+        {const hint = $derived(
+          q.locked
+            ? undefined
+            : isSelected
+              ? hintId
+              : selectedLeft === null
+                ? startHintId
+                : undefined,
+        )}
         <button
           type="button"
-          class="tessera-matching-item right"
-          class:selected={isSelected}
-          class:matched
+          class={[
+            'tessera-matching-item right',
+            { selected: isSelected, matched },
+          ]}
           style:--match-color={color}
           onclick={() => selectRight(item.originalIndex)}
           onfocus={() => (rightFocus = pos)}

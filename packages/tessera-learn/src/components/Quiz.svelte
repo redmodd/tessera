@@ -76,16 +76,12 @@
 </script>
 
 {#snippet scoreCard(value, met, caption)}
-  <div class="tessera-quiz-score" class:paired={caption}>
+  <div class={['tessera-quiz-score', { paired: caption }]}>
     {#if caption}
       <span class="tessera-quiz-score-caption">{caption}</span>
     {/if}
     <span class="tessera-quiz-score-value">{value}%</span>
-    <span
-      class="tessera-quiz-score-label"
-      class:passed={met}
-      class:failed={!met}
-    >
+    <span class={['tessera-quiz-score-label', { passed: met, failed: !met }]}>
       {met ? 'Passed' : 'Not Passed'}
     </span>
   </div>
@@ -115,7 +111,7 @@
 
     <div class="tessera-quiz-questions">
       {#each handle.questions as q, i (q.id)}
-        <div class="tessera-quiz-question-wrapper" class:active={i === index}>
+        <div class={['tessera-quiz-question-wrapper', { active: i === index }]}>
           {@render q.render?.()}
         </div>
       {/each}
