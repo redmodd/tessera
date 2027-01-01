@@ -56,10 +56,7 @@
         const left = indexOptions(pairs.map((p) => p.left));
         return {
           type: 'matching',
-          response: [...matches.entries()].map(([l, r]) => [
-            String(l),
-            String(r),
-          ]),
+          response: [...matches].map(([l, r]) => [String(l), String(r)]),
           correct: left.map(({ id }) => [id, id]),
           optionPairs: {
             left,
@@ -123,10 +120,6 @@
     return MATCH_PAIR_COLORS[leftIndex % MATCH_PAIR_COLORS.length];
   }
 
-  function isMatchCorrect(leftIndex) {
-    return matches.get(leftIndex) === leftIndex;
-  }
-
   function srDetail(parts) {
     const text = parts.filter(Boolean).join(', ');
     return text && `(${text})`;
@@ -134,7 +127,13 @@
 
   function resultText(leftIndex) {
     if (!q.feedbackVisible) return '';
-    return isMatchCorrect(leftIndex) ? 'correct' : 'incorrect';
+    return matches.get(leftIndex) === leftIndex ? 'correct' : 'incorrect';
+  }
+
+  function hintFor(isSelected, idle) {
+    if (q.locked) return;
+    if (isSelected) return hintId;
+    if (idle) return startHintId;
   }
 
   // Roving tabindex: each column is one Tab stop, arrows move within it.
@@ -173,7 +172,6 @@
         Match from
       </div>
       {#each pairs as pair, i (i)}
-        {const color = $derived(getMatchColor(i))}
         {const isSelected = $derived(!q.locked && selectedLeft === i)}
         {const matched = $derived(matches.has(i))}
         {const result = $derived(matched ? resultText(i) : '')}
@@ -187,34 +185,24 @@
               `activate to match with ${pairs[selectedRight].right}`,
           ]),
         )}
-        {const hint = $derived(
-          q.locked
-            ? undefined
-            : isSelected
-              ? hintId
-              : !matched && selectedRight === null
-                ? startHintId
-                : undefined,
-        )}
         <button
           type="button"
           class={[
             'tessera-matching-item left',
-            {
-              selected: isSelected,
-              matched,
-              correct: result === 'correct',
-              incorrect: result === 'incorrect',
-            },
+            result,
+            { selected: isSelected, matched },
           ]}
-          style:--match-color={color}
+          style:--match-color={getMatchColor(i)}
           onclick={() => (matched ? removeMatch(i) : selectLeft(i))}
           onfocus={() => (leftFocus = i)}
           onkeydown={onItemKeydown}
           tabindex={leftFocus === i ? 0 : -1}
           disabled={q.locked}
           aria-pressed={matched ? undefined : isSelected}
-          aria-describedby={hint}
+          aria-describedby={hintFor(
+            isSelected,
+            !matched && selectedRight === null,
+          )}
         >
           {#if matched}
             <span class="tessera-matching-badge">
@@ -244,7 +232,6 @@
       {#each shuffledRight as item, pos (item.originalIndex)}
         {const leftIdx = $derived(leftFor(item.originalIndex))}
         {const matched = $derived(leftIdx !== undefined)}
-        {const color = $derived(getMatchColor(leftIdx))}
         {const isSelected = $derived(
           !q.locked && selectedRight === item.originalIndex,
         )}
@@ -257,29 +244,20 @@
               `activate to match with ${pairs[selectedLeft].left}`,
           ]),
         )}
-        {const hint = $derived(
-          q.locked
-            ? undefined
-            : isSelected
-              ? hintId
-              : selectedLeft === null
-                ? startHintId
-                : undefined,
-        )}
         <button
           type="button"
           class={[
             'tessera-matching-item right',
             { selected: isSelected, matched },
           ]}
-          style:--match-color={color}
+          style:--match-color={getMatchColor(leftIdx)}
           onclick={() => selectRight(item.originalIndex)}
           onfocus={() => (rightFocus = pos)}
           onkeydown={onItemKeydown}
           tabindex={rightFocus === pos ? 0 : -1}
           disabled={q.locked}
           aria-pressed={isSelected}
-          aria-describedby={hint}
+          aria-describedby={hintFor(isSelected, selectedLeft === null)}
         >
           {#if matched}
             <span class="tessera-matching-badge">

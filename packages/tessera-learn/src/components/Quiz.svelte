@@ -81,7 +81,7 @@
       <span class="tessera-quiz-score-caption">{caption}</span>
     {/if}
     <span class="tessera-quiz-score-value">{value}%</span>
-    <span class={['tessera-quiz-score-label', { passed: met, failed: !met }]}>
+    <span class={['tessera-quiz-score-label', met ? 'passed' : 'failed']}>
       {met ? 'Passed' : 'Not Passed'}
     </span>
   </div>

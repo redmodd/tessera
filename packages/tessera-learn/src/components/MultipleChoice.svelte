@@ -66,7 +66,7 @@
     aria-labelledby="{groupId}-label"
   >
     {#each options as option, i (i)}
-      {const optionId = $derived(`${groupId}-opt-${i}`)}
+      {const optionId = `${groupId}-opt-${i}`}
       {const isSelected = $derived(q.answer === i)}
       {const stateClass = $derived(getOptionClass(i))}
       <label
