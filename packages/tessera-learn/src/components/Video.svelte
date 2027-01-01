@@ -20,7 +20,6 @@
   import Transcript from './Transcript.svelte';
 
   let { src, title, tracks = [], poster, transcript = '' } = $props();
-  const resolvedSrc = $derived(resolveAsset(src));
   const embedUrl = $derived(resolveVideoEmbedUrl(src));
 </script>
 
@@ -42,7 +41,7 @@
       class="tessera-video-native"
       aria-label={title}
     >
-      <source src={resolvedSrc} />
+      <source src={resolveAsset(src)} />
       <MediaTracks {tracks} />
     </video>
   {/if}

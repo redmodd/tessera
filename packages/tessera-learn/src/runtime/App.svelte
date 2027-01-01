@@ -81,7 +81,7 @@
   let renderedPageIndex = $state(-1);
 
   // ---- Page context (reactive, read by Quiz) ----
-  let pageContext = $state({
+  const pageContext = $state({
     quiz: null,
     quizState: null,
     get passingScore() {

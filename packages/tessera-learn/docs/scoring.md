@@ -76,6 +76,7 @@ Use `completion.mode: "manual"` when the author owns the completion moment (fina
 </script>
 
 <button
+  type="button"
   onclick={() => markComplete()}
   disabled={completionStatus === 'complete'}
 >

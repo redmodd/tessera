@@ -58,6 +58,8 @@ export default defineConfig(
       'svelte/prefer-svelte-reactivity': 'off',
       // An untyped button submits any <form> an author puts it in.
       'svelte/button-has-type': 'error',
+      // The default also skips $derived.
+      'svelte/prefer-const': ['error', { excludedRunes: ['$props'] }],
     },
   },
 

@@ -14,7 +14,7 @@
     if (!collapsedSections.delete(slug)) collapsedSections.add(slug);
   }
 
-  function onPageClick(index) {
+  function openPage(index) {
     if (!nav.canAccessIndex(index)) return;
     nav.goToIndex(index);
     onclose?.();
@@ -55,7 +55,7 @@
                 ? 'page'
                 : undefined}
               aria-disabled={locked ? 'true' : undefined}
-              onclick={() => onPageClick(page.index)}
+              onclick={() => openPage(page.index)}
               onpointerenter={() => nav.prefetch(page.index)}
               onfocusin={() => nav.prefetch(page.index)}
             >
