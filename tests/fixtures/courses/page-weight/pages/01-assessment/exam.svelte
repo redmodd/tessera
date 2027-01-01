@@ -32,5 +32,5 @@
     correct={1}
   />
 {:else}
-  <button onclick={() => (revealed = true)}>Continue</button>
+  <button type="button" onclick={() => (revealed = true)}>Continue</button>
 {/if}

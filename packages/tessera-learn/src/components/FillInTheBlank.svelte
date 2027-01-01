@@ -43,7 +43,7 @@
 
   // An Enter that confirms input method text must not submit. Safari ends the
   // composition before this event, so there only keyCode 229 identifies it.
-  function handleKeydown(e) {
+  function onKeydown(e) {
     if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter' && q.answerComplete) q.submit();
   }
@@ -59,7 +59,7 @@
     class:correct={q.feedbackVisible && q.correct}
     class:incorrect={q.feedbackVisible && !q.correct}
     bind:value={() => inputValue, q.setAnswer}
-    onkeydown={handleKeydown}
+    onkeydown={onKeydown}
     disabled={q.locked}
     placeholder="Type your answer..."
     autocomplete="off"

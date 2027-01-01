@@ -14,7 +14,7 @@
     if (!collapsedSections.delete(slug)) collapsedSections.add(slug);
   }
 
-  function handlePageClick(index) {
+  function openPage(index) {
     if (!nav.canAccessIndex(index)) return;
     nav.goToIndex(index);
     onclose?.();
@@ -32,6 +32,7 @@
   {#each nav.sections as section (section.slug)}
     <div class="tessera-nav-section">
       <button
+        type="button"
         class="tessera-nav-section-title"
         onclick={() => toggleSection(section.slug)}
         aria-expanded={!collapsedSections.has(section.slug)}
@@ -48,12 +49,13 @@
           {#each lesson.pages as page (page.index)}
             {@const locked = !nav.canAccessIndex(page.index)}
             <button
+              type="button"
               class="tessera-nav-page"
               aria-current={page.index === nav.currentPageIndex
                 ? 'page'
                 : undefined}
               aria-disabled={locked ? 'true' : undefined}
-              onclick={() => handlePageClick(page.index)}
+              onclick={() => openPage(page.index)}
               onpointerenter={() => nav.prefetch(page.index)}
               onfocusin={() => nav.prefetch(page.index)}
             >

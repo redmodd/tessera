@@ -124,11 +124,11 @@
     });
   }
 
-  function handleTouchStart(e) {
+  function onTouchStart(e) {
     touchStartX = e.changedTouches[0].screenX;
   }
 
-  function handleTouchEnd(e) {
+  function onTouchEnd(e) {
     const diff = touchStartX - e.changedTouches[0].screenX;
     if (Math.abs(diff) > 50) {
       if (diff > 0) next();
@@ -142,12 +142,13 @@
   role="region"
   aria-roledescription="carousel"
   aria-label="Slide carousel"
-  ontouchstart={handleTouchStart}
-  ontouchend={handleTouchEnd}
+  ontouchstart={onTouchStart}
+  ontouchend={onTouchEnd}
   onfocusin={(e) => (lastFocus = e.target)}
   onfocusout={onFocusOut}
 >
   <button
+    type="button"
     class="tessera-carousel-arrow tessera-carousel-prev"
     onclick={prev}
     aria-disabled={currentSlide === 0}
@@ -156,6 +157,7 @@
     <Icon name="chevronLeft" />
   </button>
   <button
+    type="button"
     class="tessera-carousel-arrow tessera-carousel-next"
     onclick={next}
     aria-disabled={currentSlide >= totalSlides - 1}
@@ -182,6 +184,7 @@
   >
     {#each { length: totalSlides }, dot}
       <button
+        type="button"
         class="tessera-carousel-dot"
         class:active={dot === currentSlide}
         id={ctx.tabId(dot)}

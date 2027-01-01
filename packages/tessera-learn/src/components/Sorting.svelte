@@ -81,7 +81,7 @@
 
   const inQuiz = q.mode === 'quiz';
 
-  let currentItemIdx = $derived(queue[0] ?? null);
+  const currentItemIdx = $derived(queue[0] ?? null);
 
   function placeCard(targetIdx) {
     if (currentItemIdx === null) return;

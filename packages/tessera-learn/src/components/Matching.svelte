@@ -78,7 +78,7 @@
 
   const inQuiz = q.mode === 'quiz';
 
-  function handleLeftClick(leftIndex) {
+  function selectLeft(leftIndex) {
     if (selectedLeft === leftIndex) {
       selectedLeft = null;
       return;
@@ -87,7 +87,7 @@
     if (selectedRight !== null) createMatch(leftIndex, selectedRight);
   }
 
-  function handleRightClick(rightOriginalIndex) {
+  function selectRight(rightOriginalIndex) {
     if (selectedRight === rightOriginalIndex) {
       selectedRight = null;
       return;
@@ -200,7 +200,7 @@
           class:correct={result === 'correct'}
           class:incorrect={result === 'incorrect'}
           style:--match-color={color}
-          onclick={() => (matched ? removeMatch(i) : handleLeftClick(i))}
+          onclick={() => (matched ? removeMatch(i) : selectLeft(i))}
           onfocus={() => (leftFocus = i)}
           onkeydown={onItemKeydown}
           tabindex={leftFocus === i ? 0 : -1}
@@ -258,7 +258,7 @@
           class:selected={isSelected}
           class:matched
           style:--match-color={color}
-          onclick={() => handleRightClick(item.originalIndex)}
+          onclick={() => selectRight(item.originalIndex)}
           onfocus={() => (rightFocus = pos)}
           onkeydown={onItemKeydown}
           tabindex={rightFocus === pos ? 0 : -1}

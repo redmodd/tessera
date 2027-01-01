@@ -24,8 +24,12 @@ Part of the Tessera authoring guide. [`AGENTS.md`](../AGENTS.md) holds the rules
 <main>{@render page()}</main>
 
 <footer>
-  <button disabled={!nav.canGoPrev} onclick={() => nav.prev()}>Prev</button>
-  <button disabled={!nav.canGoNext} onclick={() => nav.next()}>Next</button>
+  <button type="button" disabled={!nav.canGoPrev} onclick={() => nav.prev()}>
+    Prev
+  </button>
+  <button type="button" disabled={!nav.canGoNext} onclick={() => nav.next()}>
+    Next
+  </button>
 </footer>
 ```
 
@@ -112,7 +116,11 @@ Drop `quiz.svelte` at the course root. It replaces the quiz UI on every quiz pag
 
   {#if quiz.state === 'answering'}
     <p>{answered} of {quiz.questions.length} answered</p>
-    <button disabled={!quiz.canSubmit} onclick={() => quiz.submit()}>
+    <button
+      type="button"
+      disabled={!quiz.canSubmit}
+      onclick={() => quiz.submit()}
+    >
       Submit
     </button>
   {:else if quiz.state === 'submitted'}
@@ -124,12 +132,16 @@ Drop `quiz.svelte` at the course root. It replaces the quiz UI on every quiz pag
     {:else}
       <p>Your answers have been submitted.</p>
     {/if}
-    {#if quiz.canRetry}<button onclick={() => quiz.retry()}>Retry</button>{/if}
-    {#if !quiz.restored}<button onclick={() => quiz.startReview()}>
-        Review
-      </button>{/if}
+    {#if quiz.canRetry}
+      <button type="button" onclick={() => quiz.retry()}>Retry</button>
+    {/if}
+    {#if !quiz.restored}
+      <button type="button" onclick={() => quiz.startReview()}>Review</button>
+    {/if}
   {:else}
-    <button onclick={() => quiz.exitReview()}>Back to results</button>
+    <button type="button" onclick={() => quiz.exitReview()}>
+      Back to results
+    </button>
   {/if}
 
   <!-- Required: questions register only when children render. Hidden keeps widget state across submit/review. -->
@@ -217,7 +229,11 @@ Render `children` visibly, never call `q.render()`, and let widgets render their
 <!-- quiz.svelte -->
 <div>
   {@render children?.()}
-  <button disabled={!quiz.canSubmit} onclick={() => quiz.submit()}>
+  <button
+    type="button"
+    disabled={!quiz.canSubmit}
+    onclick={() => quiz.submit()}
+  >
     Submit
   </button>
 </div>
@@ -317,7 +333,7 @@ Reveals sections one at a time. `markChunk(pageIndex, chunkIndex)` records the h
 {/each}
 
 {#if revealed < TOTAL_CHUNKS - 1}
-  <button onclick={reveal}>Show next</button>
+  <button type="button" onclick={reveal}>Show next</button>
 {/if}
 ```
 

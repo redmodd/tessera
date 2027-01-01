@@ -14,12 +14,11 @@
 
   /** @type {{ src: string; alt?: string; decorative?: boolean; caption?: string }} */
   let { src, alt, decorative = false, caption = '' } = $props();
-  let resolvedSrc = $derived(resolveAsset(src));
 </script>
 
 <figure class="tessera-image">
   <img
-    src={resolvedSrc}
+    src={resolveAsset(src)}
     alt={decorative ? '' : alt}
     loading="lazy"
     class="tessera-image-img"

@@ -20,7 +20,7 @@
   let main = $state();
   let exitDialog = $state();
 
-  let progressPercent = $derived(
+  const progressPercent = $derived(
     nav.pages.length > 0
       ? Math.round((progress.completedPages / nav.pages.length) * 100)
       : 0,
@@ -86,7 +86,7 @@
     );
   }
 
-  function handleKeyNav(e) {
+  function onKeydown(e) {
     if (e.defaultPrevented || !(e.target instanceof Element)) return;
 
     if (e.key === 'Escape') {
@@ -111,7 +111,7 @@
   }
 </script>
 
-<svelte:window onkeydown={handleKeyNav} />
+<svelte:window onkeydown={onKeydown} />
 
 <a
   class="tessera-skip-link"
@@ -123,6 +123,7 @@
 </a>
 
 <button
+  type="button"
   bind:this={hamburger}
   {@attach closeWhenMenuHides}
   class="tessera-hamburger"
@@ -157,6 +158,7 @@
     {#if course.canExit}
       <div class="tessera-sidebar-footer">
         <button
+          type="button"
           class="tessera-page-nav-btn tessera-exit-btn"
           onclick={() => exitDialog.showModal()}
         >
@@ -172,12 +174,14 @@
         <p>Your progress will be saved.</p>
         <div class="tessera-exit-dialog-actions">
           <button
+            type="button"
             class="tessera-btn-secondary"
             onclick={() => exitDialog.close()}
           >
             Cancel
           </button>
           <button
+            type="button"
             class="tessera-btn-primary"
             onclick={() => {
               exitDialog.close();
@@ -203,6 +207,7 @@
 
     <div class="tessera-page-nav">
       <button
+        type="button"
         class="tessera-page-nav-btn"
         disabled={!nav.canGoPrev}
         onclick={() => nav.prev()}
@@ -211,6 +216,7 @@
         Previous
       </button>
       <button
+        type="button"
         class="tessera-page-nav-btn"
         disabled={!nav.canGoNext}
         onclick={() => nav.next()}
