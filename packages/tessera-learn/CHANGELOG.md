@@ -23,22 +23,22 @@
   - If a course already has an `exports/` folder of your own, rename it: Git ignores it and `tessera duplicate` leaves it out.
   - Change `build.outDir` if a `tessera.config.js` sets it to `exports`.
 - cca5a9c: With `feedbackMode: 'immediate'`, a custom widget's `response()`, including `correct`, must be up to date when feedback shows. A `correct` filled in later is ignored, and the question is left out of the score.
-- 817303d: A standalone `q.submit()` and every `q.commit()` do nothing until the answer is complete, so a blank or half-built answer is no longer scored or reported to the LMS. To accept partial answers, leave out `complete` or have it return `true` for them. `null`, which an emptied number input gives, now always counts as unanswered; before, it could reach the LMS as the text `null`, marked correct.
+- 7858cc0: A standalone `q.submit()` and every `q.commit()` do nothing until the answer is complete, so a blank or half-built answer is no longer scored or reported to the LMS. To accept partial answers, leave out `complete` or have it return `true` for them. `null`, which an emptied number input gives, now always counts as unanswered; before, it could reach the LMS as the text `null`, marked correct.
 
 ### New and improved
 
-- 817303d: `useQuestion()` takes an `initial` answer, for a widget that starts with a value, such as a slider. Reset and retry go back to it. In a quiz, `q.reset()` now clears the answer too, and `q.setAnswer()` does nothing while the question is locked.
+- 7858cc0: `useQuestion()` takes an `initial` answer, for a widget that starts with a value, such as a slider. Reset and retry go back to it. In a quiz, `q.reset()` now clears the answer too, and `q.setAnswer()` does nothing while the question is locked.
 
 ### Fixes
 
 - 6c19bd6: Buttons in the built-in components, the course template and the authoring guide examples no longer submit a `<form>` placed around them.
-- 817303d: A question's score and reported answer stay as they were once it is locked, even if a custom widget changes its own value afterwards.
+- cca5a9c: A question's score and reported answer stay as they were once it is locked, even if a custom widget changes its own value afterwards.
 - 6a4658e: Fix `Matching` keeping a matched item highlighted and announced as `aria-pressed="true"` after the question is submitted.
   
   Thanks @zjwnb1997-commits for their first contribution!
 - 0882d2f: Console warnings and errors that started with `Tessera:`, `Tessera cmi5:`, `Tessera xAPI:` or `Tessera (dev):`, and several with no prefix, now start with `[tessera]`, `[tessera cmi5]` or `[tessera xapi]`. Searching the console for `[tessera` finds them all. If you filter logs on the old text, update the filter.
-- 817303d: A quiz's `submit()` that is refused inside an `$effect`, such as when a timer runs out, no longer submits the quiz later when the learner answers the last question. In the same way, `revealFeedback()` no longer locks a question again after a retry, and `q.commit()` no longer reports each later answer.
-- 817303d: Custom widgets that call `q.setAnswer()` on mount no longer log that the learner answered, or that a `draw` quiz has too few questions while the rest are still registering.
+- 7858cc0: A quiz's `submit()` that is refused inside an `$effect`, such as when a timer runs out, no longer submits the quiz later when the learner answers the last question. In the same way, `revealFeedback()` no longer locks a question again after a retry, and `q.commit()` no longer reports each later answer.
+- cca5a9c: Custom widgets that call `q.setAnswer()` on mount no longer log that the learner answered, or that a `draw` quiz has too few questions while the rest are still registering.
 - 3e429da: A `Sorting` target only accepts its own question's card. Dropping selected text, a file or another question's card on it no longer places the current card.
 - 3f38fbd: A few console and error messages change punctuation or say "course root" instead of "project root".
 - 817303d: The authoring guide's update steps find breaking changes, behavior changes and saved progress resets by their changelog heading as well as by label.
