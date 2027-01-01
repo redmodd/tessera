@@ -51,7 +51,7 @@ Releases are managed by [changesets](https://github.com/changesets/changesets). 
 pnpm changeset
 ```
 
-Pick the affected packages, choose `patch` / `minor` / `major`, and write a few short sentences aimed at end users: lead with what they will notice, not how the code changed. Commit the generated file in `.changeset/`. For a change with no user-facing impact (an internal refactor, a test-only change), still add a `patch` and start it with `**Internal:**`: an _empty_ changeset (`changeset add --empty`) does **not** satisfy the gate once package files have changed.
+Pick the affected packages, choose `patch` / `minor` / `major`, and write a few short sentences aimed at end users: lead with what they will notice, not how the code changed. Commit the generated file in `.changeset/`. For a change with no user-facing impact (an internal refactor, a test-only change), still add a `patch` and start it with `**Internal:**`: an _empty_ changeset (`changeset add --empty`) does **not** satisfy the gate once package files have changed. Say what was refactored or tested; the heading already says nothing changes for users.
 
 The label an entry starts with decides which section of the release notes it lands in:
 

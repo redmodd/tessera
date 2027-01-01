@@ -2,4 +2,4 @@
 'tessera-learn': patch
 ---
 
-**Internal:** refactor with no change to courses.
+**Internal:** The quiz and saved progress now share one rule for picking the best attempt.
