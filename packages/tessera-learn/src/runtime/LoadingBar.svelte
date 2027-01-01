@@ -10,11 +10,17 @@
 
   $effect(() => {
     if (active) {
+      visible = false;
+      appeared = false;
+      complete = false;
+      showSlowMessage = false;
+
       // Defer the bar so sub-100ms loads never flash. Add `.appear` on the
       // next frame so the CSS transition from width:0 → 90% actually fires.
+      let appearFrame;
       const appearTimer = setTimeout(() => {
         visible = true;
-        requestAnimationFrame(() => {
+        appearFrame = requestAnimationFrame(() => {
           appeared = true;
         });
       }, 100);
@@ -23,6 +29,7 @@
       }, 5000);
       return () => {
         clearTimeout(appearTimer);
+        cancelAnimationFrame(appearFrame);
         clearTimeout(slowTimer);
       };
     }
@@ -33,9 +40,6 @@
     complete = true;
     const hideTimer = setTimeout(() => {
       visible = false;
-      appeared = false;
-      complete = false;
-      showSlowMessage = false;
     }, 220);
     return () => clearTimeout(hideTimer);
   });
