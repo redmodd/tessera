@@ -327,6 +327,7 @@ describe('Matching accessible names', () => {
     ],
   ])('shows no selected item once locked (%s)', (_, mount, review) => {
     const { target, button, click } = mount();
+    flushSync();
     click(button('A'));
     click(button('Alpha'));
     click(button('B'));
