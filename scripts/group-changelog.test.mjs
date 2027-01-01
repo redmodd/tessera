@@ -1,5 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { groupLatestRelease } from './group-changelog.mjs';
+import { groupLatestRelease, parseEntry } from './group-changelog.mjs';
 
 const older = `## 0.1.0
 
@@ -15,10 +16,7 @@ const raw = `# tessera-learn
 ### Minor Changes
 
 - 1111111: A new option.
-
-  **Behavior change:** scores differ.
-
-  **Breaking:** rename these:
+- 1111111: **Breaking:** rename these:
 
   - \`a\` → \`b\`
 
@@ -50,24 +48,21 @@ const grouped = `# tessera-learn
 
 ### Breaking changes
 
-- 1111111: A new option.
-
-  **Behavior change:** scores differ.
-
-  **Breaking:** rename these:
+- 1111111: Rename these:
 
   - \`a\` → \`b\`
 
 ### Saved progress resets
 
-- **Saved progress reset:** quizzes start over.
+- Quizzes start over.
 
 ### Behavior changes
 
-- 3333333: **Behavior change:** statements differ.
+- 3333333: Statements differ.
 
 ### New and improved
 
+- 1111111: A new option.
 - 2222222: A new component.
 
 ### Fixes
@@ -106,4 +101,26 @@ test('handles the first release', () => {
 test('leaves a release with no entries unchanged', () => {
   const empty = `# x\n\n## 0.2.0\n\nNo changes in this release.\n\n${older}`;
   expect(groupLatestRelease(empty)).toBe(empty);
+});
+
+test('rejects a label that does not start the entry', () => {
+  expect(() => parseEntry('A fix.\n\n**Breaking:** rename `a`.')).toThrow(
+    '"**Breaking:**" must start its own changeset',
+  );
+  expect(() =>
+    parseEntry('**Behavior change:** a.\n\n**Breaking:** b.'),
+  ).toThrow('"**Breaking:**" must start its own changeset');
+});
+
+const changesets = new URL('../.changeset/', import.meta.url);
+const pending = readdirSync(changesets).filter(
+  (name) => name.endsWith('.md') && name !== 'README.md',
+);
+
+test('pending changesets have at most one label, at the start', () => {
+  for (const name of pending) {
+    const source = readFileSync(new URL(name, changesets), 'utf8');
+    const body = source.replace(/^---\r?\n[\s\S]*?^---\r?\n/m, '').trim();
+    expect(() => parseEntry(body), name).not.toThrow();
+  }
 });
