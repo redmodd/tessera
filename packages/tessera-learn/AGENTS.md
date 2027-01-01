@@ -616,7 +616,7 @@ export default {
   id: 'urn:uuid:…', // unique course identity; scaffolders generate one, keep it
   description: '',
   author: '',
-  version: '1.0.0',
+  version: '1.0.0', // starts with a digit; only ASCII letters, digits, . - + _
   language: 'en', // required BCP-47 tag for <html lang> and LMS/LRS text
   resume: 'auto', // "auto" (default) restores progress unless page structure changed | "never"
 

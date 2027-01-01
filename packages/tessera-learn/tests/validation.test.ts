@@ -538,6 +538,50 @@ describe('config validation', () => {
     );
   });
 
+  describe('version', () => {
+    const versionErrors = (version: string) => {
+      createValidProject(testRoot);
+      writeConfig(
+        testRoot,
+        `export default { title: "Test", language: "en", ${version} export: { standard: "web" } };`,
+      );
+      return validateCourse(testRoot).errors.filter((e) =>
+        e.includes('"version"'),
+      );
+    };
+
+    it.each([
+      '"12/25/2026"',
+      '"1.0\\\\2"',
+      '"1:0"',
+      '"v2"',
+      '"1.0 beta"',
+      '"1.0-bêta"',
+      '"1.0\\n"',
+      '" "',
+      '2',
+      '0',
+      'null',
+    ])('errors when it is %s', (version) => {
+      expect(versionErrors(`version: ${version},`)).toEqual([
+        expect.stringContaining(
+          'must be a string that starts with a digit and has only ASCII letters, digits, ".", "-", "+" and "_"',
+        ),
+      ]);
+    });
+
+    it.each([
+      'version: "1.0.0",',
+      'version: "2026-12-25",',
+      'version: "1.2.0-beta.1+7",',
+      'version: "1_0",',
+      'version: "",',
+      '',
+    ])('accepts a config with {%s}', (version) => {
+      expect(versionErrors(version)).toEqual([]);
+    });
+  });
+
   it('warns only when a $assets branding.logo is missing from assets/', () => {
     createValidProject(testRoot);
     writeConfig(

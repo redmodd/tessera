@@ -316,9 +316,10 @@ function zipFileName(
 ): string {
   // ISO 8601 basic format in UTC: the extended format's colons are not allowed on Windows.
   const timestamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
-  // Leaves room for the rest of the name: a file name can hold 255 bytes.
-  const slug = slugify(title).slice(0, 100) || 'tessera-course';
-  return `${slug}-${version}-${standard}-${timestamp}.zip`;
+  // The cuts leave room for the rest of the name: a file name can hold 255 bytes.
+  const slug =
+    slugify(title).slice(0, 100).replace(/-$/, '') || 'tessera-course';
+  return `${slug}-${version.slice(0, 100)}-${standard}-${timestamp}.zip`;
 }
 
 /** Manifest file and generator for each packaged standard. */
@@ -406,13 +407,6 @@ export async function runExport(
     return;
   }
 
-  const version = config.version || '1.0.0';
-  if (/[\\/]/.test(version)) {
-    throw new Error(
-      `[tessera] "version" (${JSON.stringify(version)}) must not contain a slash: it goes in the name of the exported zip.`,
-    );
-  }
-
   const spec = LMS_MANIFESTS[profile.id];
 
   writeFileSync(
@@ -423,7 +417,7 @@ export async function runExport(
   const zipPath = resolve(
     courseRoot,
     EXPORTS_DIR,
-    zipFileName(config.title, version, profile.id),
+    zipFileName(config.title, config.version || '1.0.0', profile.id),
   );
   mkdirSync(dirname(zipPath), { recursive: true });
   const zipSize = await createZip(outDir, zipPath);

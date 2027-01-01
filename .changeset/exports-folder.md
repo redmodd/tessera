@@ -11,4 +11,3 @@ In an existing workspace:
 - Move or delete old exported zips in the course folders.
 - If a course already has an `exports/` folder of your own, rename it: Git ignores it and `tessera duplicate` leaves it out.
 - Change `build.outDir` if a `tessera.config.js` sets it to `exports`.
-- Change `version` in `course.config.js` if it contains a slash or backslash: the export fails, because the version goes in the zip name.

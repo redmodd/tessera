@@ -562,9 +562,16 @@ describe('runExport', () => {
     },
   );
 
-  it('shortens a long title in the zip name', async () => {
-    await exportCourse({ title: 'a'.repeat(300) });
-    expect(existsSync(zipPath(`${'a'.repeat(100)}-1.0.0-scorm12`))).toBe(true);
+  it('shortens a long title and version in the zip name', async () => {
+    await exportCourse({ title: 'a'.repeat(300), version: '1'.repeat(300) });
+    expect(
+      existsSync(zipPath(`${'a'.repeat(100)}-${'1'.repeat(100)}-scorm12`)),
+    ).toBe(true);
+  });
+
+  it('drops a hyphen left at the end of a shortened title', async () => {
+    await exportCourse({ title: `${'a'.repeat(99)} bb` });
+    expect(existsSync(zipPath(`${'a'.repeat(99)}-1.0.0-scorm12`))).toBe(true);
   });
 
   it('writes the manifest into a custom outDir and zips it', async () => {
@@ -597,16 +604,6 @@ describe('runExport', () => {
       'test-course-1.0.0-scorm12-20261227T053013Z.zip',
     ]);
   });
-
-  it.each(['2026/12/28', '1/../x', '1/../../x', '2026\\12\\28'])(
-    'refuses version "%s", which has a slash',
-    async (version) => {
-      await expect(exportCourse({ version })).rejects.toThrow(
-        `"version" (${JSON.stringify(version)}) must not contain a slash`,
-      );
-      expect(readdirSync(testRoot)).toEqual(['dist']);
-    },
-  );
 
   it('prints the path of the zip', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
