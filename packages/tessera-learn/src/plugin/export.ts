@@ -406,13 +406,6 @@ export async function runExport(
     return;
   }
 
-  const version = config.version || '1.0.0';
-  if (/[\\/]/.test(version)) {
-    throw new Error(
-      `[tessera] "version" (${JSON.stringify(version)}) must not contain a slash: it goes in the name of the exported zip.`,
-    );
-  }
-
   const spec = LMS_MANIFESTS[profile.id];
 
   writeFileSync(
@@ -423,7 +416,7 @@ export async function runExport(
   const zipPath = resolve(
     courseRoot,
     EXPORTS_DIR,
-    zipFileName(config.title, version, profile.id),
+    zipFileName(config.title, config.version || '1.0.0', profile.id),
   );
   mkdirSync(dirname(zipPath), { recursive: true });
   const zipSize = await createZip(outDir, zipPath);

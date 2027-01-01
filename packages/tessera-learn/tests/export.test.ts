@@ -598,16 +598,6 @@ describe('runExport', () => {
     ]);
   });
 
-  it.each(['2026/12/28', '1/../x', '1/../../x', '2026\\12\\28'])(
-    'refuses version "%s", which has a slash',
-    async (version) => {
-      await expect(exportCourse({ version })).rejects.toThrow(
-        `"version" (${JSON.stringify(version)}) must not contain a slash`,
-      );
-      expect(readdirSync(testRoot)).toEqual(['dist']);
-    },
-  );
-
   it('prints the path of the zip', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     await exportCourse();

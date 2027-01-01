@@ -120,6 +120,7 @@ export function parseConfig(
   }
 
   checkTitle('"title"', config.title, d);
+  checkVersion(config.version, d);
 
   if (config.branding !== undefined) {
     validateBranding(config.branding, courseRoot, d);
@@ -249,6 +250,14 @@ function validatePercent(key: string, value: unknown, d: Diagnostics): void {
   if (!(typeof value === 'number' && value >= 0 && value <= 100)) {
     d.error(`"${key}" must be 0–100, got ${formatValue(value)}`);
   }
+}
+
+function checkVersion(version: unknown, d: Diagnostics): void {
+  if (version === undefined || version === '') return;
+  if (typeof version === 'string' && /^\d[\w.+-]*$/.test(version)) return;
+  d.error(
+    `"version" (${formatValue(version)}) must be a string that starts with a digit and has only letters, digits, ".", "-", "+" and "_", such as "1.2.0" or "2026-12-25". Packaged exports use it in the zip name.`,
+  );
 }
 
 function reportNonDataConfig(

@@ -3,6 +3,7 @@ import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { validateCourse } from './validation-text.js';
 import { readCourseConfig } from '../src/plugin/manifest.js';
+import { STANDARD_IDS } from '../src/runtime/standards.js';
 import { tempDir, titledPage } from './helpers.js';
 
 let testRoot: string;
@@ -536,6 +537,53 @@ describe('config validation', () => {
     expect(errors).toContainEqual(
       expect.stringContaining('"title" must be a string, got null'),
     );
+  });
+
+  describe('version', () => {
+    const versionErrors = (version: string, standard = 'scorm12') => {
+      createValidProject(testRoot);
+      writeConfig(
+        testRoot,
+        `export default { title: "Test", language: "en", ${version} export: { standard: "${standard}" } };`,
+      );
+      return validateCourse(testRoot).errors.filter((e) =>
+        e.includes('"version"'),
+      );
+    };
+
+    it.each([
+      '"12/25/2026"',
+      '"1.0\\\\2"',
+      '"1:0"',
+      '"v2"',
+      '"1.0 beta"',
+      '"1.0\\n"',
+      '" "',
+      '2',
+      '0',
+      'null',
+    ])('errors when it is %s', (version) => {
+      expect(versionErrors(`version: ${version},`)).toEqual([
+        expect.stringContaining(
+          'must be a string that starts with a digit and has only letters, digits, ".", "-", "+" and "_"',
+        ),
+      ]);
+    });
+
+    it.each(STANDARD_IDS)('errors under %s', (standard) => {
+      expect(versionErrors('version: "v2",', standard)).toHaveLength(1);
+    });
+
+    it.each([
+      'version: "1.0.0",',
+      'version: "2026-12-25",',
+      'version: "1.2.0-beta.1+7",',
+      'version: "1_0",',
+      'version: "",',
+      '',
+    ])('accepts a config with {%s}', (version) => {
+      expect(versionErrors(version)).toEqual([]);
+    });
   });
 
   it('warns only when a $assets branding.logo is missing from assets/', () => {
