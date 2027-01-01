@@ -51,7 +51,7 @@ Releases are managed by [changesets](https://github.com/changesets/changesets). 
 pnpm changeset
 ```
 
-Pick the affected packages, choose `patch` / `minor` / `major`, and write a few short sentences aimed at end users: lead with what they will notice, not how the code changed. Commit the generated file in `.changeset/`. For a change with no user-facing impact (an internal refactor, a test-only change), still add a `patch`: an _empty_ changeset (`changeset add --empty`) does **not** satisfy the gate once package files have changed.
+Pick the affected packages, choose `patch` / `minor` / `major`, and write a few short sentences aimed at end users: lead with what they will notice, not how the code changed. Commit the generated file in `.changeset/`. For a change with no user-facing impact (an internal refactor, a test-only change), still add a `patch` and start it with `**Internal:**`: an _empty_ changeset (`changeset add --empty`) does **not** satisfy the gate once package files have changed.
 
 Start the entry with a label when the reader may need to act:
 
@@ -59,7 +59,7 @@ Start the entry with a label when the reader may need to act:
 - `**Behavior change:**` when nothing fails but a correctly configured course acts differently, most often in what the LMS records. Say what to adjust to keep the old result.
 - `**Saved progress reset:**` when learners part-way through a course start over once it is re-exported on the new version. Say which courses are affected. The authoring guide (`packages/tessera-learn/docs/updating.md`) has the assistant warn the author about these entries before it changes a course.
 
-Start an entry with `**Internal:**` when it has no user-facing impact, such as a refactor or a test-only change. Start one that only bumps dependencies with `**Dependencies:**`, followed by a list of the bumps; the Dependabot workflow adds this itself.
+Start an entry that only bumps dependencies with `**Dependencies:**`, followed by a list of the bumps; the Dependabot workflow adds this itself.
 
 Fixes and additions take no label. In an entry with several paragraphs, label each paragraph that needs one. `**Breaking:**` and `**Behavior change:**` ship as a `minor` while the packages are below 1.0.
 
@@ -67,7 +67,7 @@ Fixes and additions take no label. In an entry with several paragraphs, label ea
 
 Only PRs confined to root-level files (root docs, CI config, the top-level `tests/` suite) can skip the changeset.
 
-Once changesets land on `main`, the Release workflow opens (or updates) a `chore: release` PR that bumps the versions and updates each `CHANGELOG.md`. `scripts/group-changelog.mjs` then groups the new entries into sections: breaking changes, saved progress resets, behavior changes, new and improved (an unlabelled `minor`), fixes (an unlabelled `patch`), dependencies and internal. An entry with several labels goes under the first of those sections that applies. The GitHub releases copy the result. Merging it publishes both packages to npm.
+Once changesets land on `main`, the Release workflow opens (or updates) a `chore: release` PR that bumps the versions and updates each `CHANGELOG.md`. `scripts/group-changelog.mjs` then groups the new entries into sections: breaking changes, saved progress resets, behavior changes, new and improved (an unlabelled `minor`), fixes (an unlabelled `patch`), dependencies and internal. An entry with several labels goes under the first of those sections that applies. The GitHub releases copy the result. Merging the PR publishes both packages to npm.
 
 ## Reporting bugs / requesting features
 

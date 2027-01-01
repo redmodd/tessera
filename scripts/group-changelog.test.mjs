@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { expect, test } from 'vitest';
 import { groupLatestRelease } from './group-changelog.mjs';
 
 const older = `## 0.1.0
@@ -40,6 +39,7 @@ const raw = `# tessera-learn
   - \`playwright\` 1.66.0 → 1.66.1
 - 8888888: - One fix.
   - Another fix.
+- 9999999: **Dependencies:** \`tsdown\` 0.23.8 → 0.23.10
 - **Saved progress reset:** quizzes start over.
 
 ${older}`;
@@ -81,6 +81,7 @@ const grouped = `# tessera-learn
 - 4444444: \`vite\` 8.4.2 → 8.4.4
 - 7777777: \`svelte\` 5.60.2 → 5.61.1
 - 7777777: \`playwright\` 1.66.0 → 1.66.1
+- 9999999: \`tsdown\` 0.23.8 → 0.23.10
 
 ### Internal
 
@@ -89,21 +90,20 @@ const grouped = `# tessera-learn
 ${older}`;
 
 test('groups the newest release and leaves older ones alone', () => {
-  assert.equal(groupLatestRelease(raw), grouped);
+  expect(groupLatestRelease(raw)).toBe(grouped);
 });
 
 test('leaves a grouped release unchanged', () => {
-  assert.equal(groupLatestRelease(grouped), grouped);
+  expect(groupLatestRelease(grouped)).toBe(grouped);
 });
 
 test('handles the first release', () => {
-  assert.equal(
+  expect(
     groupLatestRelease('# x\n\n## 0.1.0\n\n### Patch Changes\n\n- A fix.\n'),
-    '# x\n\n## 0.1.0\n\n### Fixes\n\n- A fix.\n',
-  );
+  ).toBe('# x\n\n## 0.1.0\n\n### Fixes\n\n- A fix.\n');
 });
 
 test('leaves a release with no entries unchanged', () => {
   const empty = `# x\n\n## 0.2.0\n\nNo changes in this release.\n\n${older}`;
-  assert.equal(groupLatestRelease(empty), empty);
+  expect(groupLatestRelease(empty)).toBe(empty);
 });
