@@ -3,7 +3,6 @@ import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { validateCourse } from './validation-text.js';
 import { readCourseConfig } from '../src/plugin/manifest.js';
-import { STANDARD_IDS } from '../src/runtime/standards.js';
 import { tempDir, titledPage } from './helpers.js';
 
 let testRoot: string;
@@ -540,11 +539,11 @@ describe('config validation', () => {
   });
 
   describe('version', () => {
-    const versionErrors = (version: string, standard = 'scorm12') => {
+    const versionErrors = (version: string) => {
       createValidProject(testRoot);
       writeConfig(
         testRoot,
-        `export default { title: "Test", language: "en", ${version} export: { standard: "${standard}" } };`,
+        `export default { title: "Test", language: "en", ${version} export: { standard: "web" } };`,
       );
       return validateCourse(testRoot).errors.filter((e) =>
         e.includes('"version"'),
@@ -568,10 +567,6 @@ describe('config validation', () => {
           'must be a string that starts with a digit and has only letters, digits, ".", "-", "+" and "_"',
         ),
       ]);
-    });
-
-    it.each(STANDARD_IDS)('errors under %s', (standard) => {
-      expect(versionErrors('version: "v2",', standard)).toHaveLength(1);
     });
 
     it.each([

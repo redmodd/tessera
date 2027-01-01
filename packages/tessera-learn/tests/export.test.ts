@@ -562,9 +562,11 @@ describe('runExport', () => {
     },
   );
 
-  it('shortens a long title in the zip name', async () => {
-    await exportCourse({ title: 'a'.repeat(300) });
-    expect(existsSync(zipPath(`${'a'.repeat(100)}-1.0.0-scorm12`))).toBe(true);
+  it('shortens a long title and version in the zip name', async () => {
+    await exportCourse({ title: 'a'.repeat(300), version: '1'.repeat(300) });
+    expect(
+      existsSync(zipPath(`${'a'.repeat(100)}-${'1'.repeat(100)}-scorm12`)),
+    ).toBe(true);
   });
 
   it('writes the manifest into a custom outDir and zips it', async () => {

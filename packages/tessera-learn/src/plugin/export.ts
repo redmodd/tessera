@@ -316,9 +316,9 @@ function zipFileName(
 ): string {
   // ISO 8601 basic format in UTC: the extended format's colons are not allowed on Windows.
   const timestamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
-  // Leaves room for the rest of the name: a file name can hold 255 bytes.
+  // The cuts leave room for the rest of the name: a file name can hold 255 bytes.
   const slug = slugify(title).slice(0, 100) || 'tessera-course';
-  return `${slug}-${version}-${standard}-${timestamp}.zip`;
+  return `${slug}-${version.slice(0, 100)}-${standard}-${timestamp}.zip`;
 }
 
 /** Manifest file and generator for each packaged standard. */
