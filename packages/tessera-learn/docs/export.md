@@ -16,7 +16,7 @@ Part of the Tessera authoring guide. [`AGENTS.md`](../AGENTS.md) holds the rules
 
 The zip is named `<title>-<version>-<standard>-<timestamp>.zip`, such as `my-course-1.0.0-scorm12-20261227T153012Z.zip`: the slugified `title` and the `version` from `course.config.js`, the export standard, and the UTC time of the export. A long title or version is cut to 100 characters.
 
-Under every standard, `version` must be a string that starts with a digit and has only letters, digits, `.`, `-`, `+` and `_`, such as `1.2.0` or `2026-12-25`. Validation reports any other as an error. A missing or empty `version` counts as `1.0.0`.
+Under every standard, `version` must be a string that starts with a digit and has only ASCII letters, digits, `.`, `-`, `+` and `_`, such as `1.2.0` or `2026-12-25`. Validation reports any other as an error. A missing or empty `version` counts as `1.0.0`.
 
 An export never deletes earlier zips, so they stay in `exports/` until you delete them. `tessera duplicate` leaves `exports/` out.
 

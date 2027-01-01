@@ -256,7 +256,7 @@ function checkVersion(version: unknown, d: Diagnostics): void {
   if (version === undefined || version === '') return;
   if (typeof version === 'string' && /^\d[\w.+-]*$/.test(version)) return;
   d.error(
-    `"version" (${formatValue(version)}) must be a string that starts with a digit and has only letters, digits, ".", "-", "+" and "_", such as "1.2.0" or "2026-12-25". Packaged exports use it in the zip name.`,
+    `"version" (${formatValue(version)}) must be a string that starts with a digit and has only ASCII letters, digits, ".", "-", "+" and "_", such as "1.2.0" or "2026-12-25". Packaged exports use it in the zip name.`,
   );
 }
 

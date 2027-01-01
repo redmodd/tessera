@@ -317,7 +317,8 @@ function zipFileName(
   // ISO 8601 basic format in UTC: the extended format's colons are not allowed on Windows.
   const timestamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
   // The cuts leave room for the rest of the name: a file name can hold 255 bytes.
-  const slug = slugify(title).slice(0, 100) || 'tessera-course';
+  const slug =
+    slugify(title).slice(0, 100).replace(/-$/, '') || 'tessera-course';
   return `${slug}-${version.slice(0, 100)}-${standard}-${timestamp}.zip`;
 }
 

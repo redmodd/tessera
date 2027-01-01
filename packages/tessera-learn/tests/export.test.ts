@@ -569,6 +569,11 @@ describe('runExport', () => {
     ).toBe(true);
   });
 
+  it('drops a hyphen left at the end of a shortened title', async () => {
+    await exportCourse({ title: `${'a'.repeat(99)} bb` });
+    expect(existsSync(zipPath(`${'a'.repeat(99)}-1.0.0-scorm12`))).toBe(true);
+  });
+
   it('writes the manifest into a custom outDir and zips it', async () => {
     const outDir = resolve(testRoot, 'build');
     mkdirSync(outDir);

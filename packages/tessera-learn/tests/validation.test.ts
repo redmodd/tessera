@@ -556,6 +556,7 @@ describe('config validation', () => {
       '"1:0"',
       '"v2"',
       '"1.0 beta"',
+      '"1.0-bêta"',
       '"1.0\\n"',
       '" "',
       '2',
@@ -564,7 +565,7 @@ describe('config validation', () => {
     ])('errors when it is %s', (version) => {
       expect(versionErrors(`version: ${version},`)).toEqual([
         expect.stringContaining(
-          'must be a string that starts with a digit and has only letters, digits, ".", "-", "+" and "_"',
+          'must be a string that starts with a digit and has only ASCII letters, digits, ".", "-", "+" and "_"',
         ),
       ]);
     });
