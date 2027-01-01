@@ -8,5 +8,5 @@
 <Widget {...props} />
 {#each quiz.questions as q (q.id)}
   {@render q.render?.()}
-  <button onclick={() => q.setAnswer(undefined)}>Clear</button>
+  <button type="button" onclick={() => q.setAnswer(undefined)}>Clear</button>
 {/each}

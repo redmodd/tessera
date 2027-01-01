@@ -16,7 +16,7 @@
   import Transcript from './Transcript.svelte';
 
   let { src, title, tracks = [], transcript = '' } = $props();
-  let resolvedSrc = $derived(resolveAsset(src));
+  const resolvedSrc = $derived(resolveAsset(src));
 </script>
 
 <div class="tessera-audio">

@@ -2,7 +2,7 @@
   let { children, onclick, variant = 'primary' } = $props();
 </script>
 
-<button class="shared-button {variant}" {onclick}>
+<button type="button" class="shared-button {variant}" {onclick}>
   {@render children?.()}
 </button>
 

@@ -19,6 +19,7 @@
 
 <footer>
   <button
+    type="button"
     data-testid="custom-prev"
     disabled={!nav.canGoPrev}
     onclick={() => nav.prev()}
@@ -26,6 +27,7 @@
     Prev
   </button>
   <button
+    type="button"
     data-testid="custom-next"
     disabled={!nav.canGoNext}
     onclick={() => nav.next()}

@@ -37,6 +37,7 @@
 
   <footer>
     <button
+      type="button"
       class="tessera-btn-secondary"
       disabled={!nav.canGoPrev}
       onclick={() => nav.prev()}
@@ -45,6 +46,7 @@
       Previous
     </button>
     <button
+      type="button"
       class="tessera-btn-primary"
       disabled={!nav.canGoNext}
       onclick={() => nav.next()}

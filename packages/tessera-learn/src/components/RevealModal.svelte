@@ -16,7 +16,7 @@
 
   // A click whose target is the dialog element itself (not its content) is a
   // backdrop click.
-  function handleClick(e) {
+  function onClick(e) {
     if (e.target === dialog) dialog.close();
   }
 </script>
@@ -34,7 +34,7 @@
   bind:this={dialog}
   aria-labelledby={title ? titleId : undefined}
   aria-label={title ? undefined : 'Modal'}
-  onclick={handleClick}
+  onclick={onClick}
 >
   <div class="tessera-modal-content">
     {#if title}
@@ -44,6 +44,7 @@
       {@render content()}
     </div>
     <button
+      type="button"
       class="tessera-modal-close"
       onclick={() => dialog.close()}
       aria-label="Close modal"

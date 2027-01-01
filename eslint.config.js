@@ -56,6 +56,8 @@ export default defineConfig(
       // be reactive. The remaining plain Map/Set are local computation or
       // non-reactive bookkeeping, which this rule can't distinguish.
       'svelte/prefer-svelte-reactivity': 'off',
+      // An untyped button submits any <form> an author puts it in.
+      'svelte/button-has-type': 'error',
     },
   },
 

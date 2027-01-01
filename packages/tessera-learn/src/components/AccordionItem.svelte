@@ -15,7 +15,7 @@
   const panelId = `tessera-accordion-panel-${id}`;
 
   const accordion = getAccordionContext();
-  let isOpen = $derived(accordion.openId === id);
+  const isOpen = $derived(accordion.openId === id);
 </script>
 
 <div class="tessera-accordion-item">
