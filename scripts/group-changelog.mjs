@@ -1,5 +1,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
+const LABELS = {
+  Breaking: 'Breaking changes',
+  'Saved progress reset': 'Saved progress resets',
+  'Behavior change': 'Behavior changes',
+  Dependencies: 'Dependencies',
+  Internal: 'Internal',
+};
+
 const SECTIONS = [
   'Breaking changes',
   'Saved progress resets',
@@ -11,27 +19,27 @@ const SECTIONS = [
 ];
 
 const HASH = /^(?:[0-9a-f]{7,40}: )?/;
+const LABEL = new RegExp(`\\*\\*(${Object.keys(LABELS).join('|')}):\\*\\*\\s*`);
 
-function sectionFor(body, level) {
-  if (body.includes('**Breaking:**')) return 'Breaking changes';
-  if (body.includes('**Saved progress reset:**'))
-    return 'Saved progress resets';
-  if (body.includes('**Behavior change:**')) return 'Behavior changes';
-  if (body.startsWith('**Internal:**')) return 'Internal';
-  if (body.startsWith('**Dependencies:**')) return 'Dependencies';
-  return level === 'Patch' ? 'Fixes' : 'New and improved';
+/** Splits an entry into its leading label, if any, and the text after it. */
+export function parseEntry(body) {
+  const match = body.match(LABEL);
+  const label = match?.index === 0 ? match[1] : undefined;
+  const text = label ? body.slice(match[0].length) : body;
+  const misplaced = text.match(LABEL);
+  if (misplaced) {
+    throw new Error(
+      `"${misplaced[0].trim()}" must start its own changeset, not follow other text:\n\n${body}`,
+    );
+  }
+  return { label, text };
 }
 
-function render(hash, body, section) {
-  if (section === 'Dependencies') {
-    return body
-      .replace(/^\*\*Dependencies:\*\*\s*(?:- )?/, '- ')
-      .replace(/^ *- /gm, `- ${hash}`);
+function render(hash, text, label) {
+  if (label === 'Dependencies') {
+    return text.replace(/^(?:- )?/, '- ').replace(/^ *- /gm, `- ${hash}`);
   }
-  const text = body.replace(/^\*\*Internal:\*\*\s*(.)/, (_, first) =>
-    first.toUpperCase(),
-  );
-  return `- ${hash}${text}`;
+  return `- ${hash}${label ? text[0].toUpperCase() + text.slice(1) : text}`;
 }
 
 /** Regroups the newest release's entries by what they mean to the reader. */
@@ -47,9 +55,10 @@ export function groupLatestRelease(changelog) {
     const level = block.slice(0, block.indexOf(' '));
     for (const entry of block.split(/^- /m).slice(1)) {
       const [hash] = entry.match(HASH);
-      const body = entry.slice(hash.length).trim();
-      const section = sectionFor(body, level);
-      grouped.get(section).push(render(hash, body, section));
+      const { label, text } = parseEntry(entry.slice(hash.length).trim());
+      const section =
+        LABELS[label] ?? (level === 'Patch' ? 'Fixes' : 'New and improved');
+      grouped.get(section).push(render(hash, text, label));
     }
   }
 
