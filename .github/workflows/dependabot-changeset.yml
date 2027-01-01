@@ -40,7 +40,7 @@ jobs:
               END { for (n in new) if (n in old && old[n] != new[n]) print "- `" n "` " old[n] " → " new[n] }
             ' | sort)
             [ -z "$bumps" ] && continue
-            contents=$(printf -- "---\n'%s': patch\n---\n\n%s\n" "$name" "$bumps" | base64 -w0)
+            contents=$(printf -- "---\n'%s': patch\n---\n\n**Dependencies:**\n\n%s\n" "$name" "$bumps" | base64 -w0)
             additions+=(
               -f "input[fileChanges][additions][][path]=$file"
               -f "input[fileChanges][additions][][contents]=$contents"

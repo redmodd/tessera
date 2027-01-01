@@ -11,12 +11,6 @@ const SECTIONS = [
 ];
 
 const HASH = /^(?:[0-9a-f]{7,40}: )?/;
-const BUMP_LINE = /^- `[^`]+` \S+ → \S+$/;
-
-function bumpLines(body) {
-  const lines = body.split('\n').map((line) => line.trim());
-  return lines.every((line) => BUMP_LINE.test(line)) ? lines : null;
-}
 
 function sectionFor(body, level) {
   if (body.includes('**Breaking:**')) return 'Breaking changes';
@@ -24,15 +18,15 @@ function sectionFor(body, level) {
     return 'Saved progress resets';
   if (body.includes('**Behavior change:**')) return 'Behavior changes';
   if (body.startsWith('**Internal:**')) return 'Internal';
-  if (bumpLines(body)) return 'Dependencies';
+  if (body.startsWith('**Dependencies:**')) return 'Dependencies';
   return level === 'Patch' ? 'Fixes' : 'New and improved';
 }
 
 function render(hash, body, section) {
   if (section === 'Dependencies') {
-    return bumpLines(body)
-      .map((line) => `- ${hash}${line.slice(2)}`)
-      .join('\n');
+    const text = body.replace(/^\*\*Dependencies:\*\*\s*/, '');
+    const list = text.startsWith('- ') ? text : `- ${text}`;
+    return list.replace(/^ *- /gm, `- ${hash}`);
   }
   if (section === 'Internal') {
     const text = body.replace(/^\*\*Internal:\*\*\s*/, '');

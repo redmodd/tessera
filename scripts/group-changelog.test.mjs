@@ -28,10 +28,15 @@ const raw = `# tessera-learn
 
 ### Patch Changes
 
-- 4444444: - \`vite\` 8.4.2 → 8.4.4
+- 4444444: **Dependencies:**
+
+  - \`vite\` 8.4.2 → 8.4.4
+
 - 5555555: **Internal:** test cleanup.
 - 6666666: A crash is fixed.
-- 7777777: - \`svelte\` 5.60.2 → 5.61.1
+- 7777777: **Dependencies:**
+
+  - \`svelte\` 5.60.2 → 5.61.1
   - \`playwright\` 1.66.0 → 1.66.1
 - 8888888: - One fix.
   - Another fix.

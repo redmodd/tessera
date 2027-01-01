@@ -59,7 +59,7 @@ Start the entry with a label when the reader may need to act:
 - `**Behavior change:**` when nothing fails but a correctly configured course acts differently, most often in what the LMS records. Say what to adjust to keep the old result.
 - `**Saved progress reset:**` when learners part-way through a course start over once it is re-exported on the new version. Say which courses are affected. The authoring guide (`packages/tessera-learn/docs/updating.md`) has the assistant warn the author about these entries before it changes a course.
 
-Start an entry with `**Internal:**` when it has no user-facing impact, such as a refactor or a test-only change.
+Start an entry with `**Internal:**` when it has no user-facing impact, such as a refactor or a test-only change. Start one that only bumps dependencies with `**Dependencies:**`, followed by a list of the bumps; the Dependabot workflow adds this itself.
 
 Fixes and additions take no label. In an entry with several paragraphs, label each paragraph that needs one. `**Breaking:**` and `**Behavior change:**` ship as a `minor` while the packages are below 1.0.
 
