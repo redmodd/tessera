@@ -1,5 +1,12 @@
 # create-tessera
 
+## 0.17.0
+
+### Fixes
+
+- b2c5091: The scaffolded `.gitignore` ignores each course's `exports/` folder, where `tessera export` writes its zips. A zip directly in the course folder is no longer ignored.
+- 6c19bd6: Buttons in the starter templates no longer submit a `<form>` placed around them.
+
 ## 0.16.1
 
 ### Patch Changes

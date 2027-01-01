@@ -1,5 +1,62 @@
 # tessera-learn
 
+## 0.17.0
+
+### Breaking changes
+
+- 7858cc0: Some custom question widgets need a change. To upgrade:
+  
+  - Pass `q.setAnswer()` a new array or object. Changing `q.answer` in place no longer updates a standalone widget.
+  - Replace `$effect(() => q.setAnswer(value))` with `initial`, and read `q.answer`. In a `draw` or `shuffle` quiz, a retry can now leave that widget unanswered.
+  - Record the answer with `q.setAnswer()` or `initial` in a standalone widget with its own Submit button. Without it, `q.submit()` and `q.commit()` now do nothing.
+- 5d62630: `version` in `course.config.js` must be a string that starts with a digit and has only ASCII letters, digits, `.`, `-`, `+` and `_`, for every export standard. Any other fails validation. To upgrade, change it to fit, such as `v2` to `2.0.0` or `12/25/2026` to `2026-12-25`. The zip name uses at most its first 100 characters.
+
+### Behavior changes
+
+- b2c5091: `tessera export` writes the SCORM, cmi5 or xAPI zip to an `exports/` folder in the course instead of the course folder itself. The zip is named `<title>-<version>-<standard>-<timestamp>.zip`, such as `my-course-1.0.0-scorm12-20261227T153012Z.zip`, and an export no longer deletes earlier zips. `tessera duplicate` leaves out `exports/` and copies your own zips. A web export still writes to `dist/`.
+  
+  In an existing workspace:
+  
+  - Add `/courses/*/exports` to `.gitignore`, in place of `/courses/*/*.zip` if it is there.
+  - Update any script that picks up the zip: match the standard, such as `exports/*-scorm12-*.zip`, and take the newest, because each export has a new name.
+  - Move or delete old exported zips in the course folders.
+  - If a course already has an `exports/` folder of your own, rename it: Git ignores it and `tessera duplicate` leaves it out.
+  - Change `build.outDir` if a `tessera.config.js` sets it to `exports`.
+- cca5a9c: With `feedbackMode: 'immediate'`, a custom widget's `response()`, including `correct`, must be up to date when feedback shows. A `correct` filled in later is ignored, and the question is left out of the score.
+- 7858cc0: A standalone `q.submit()` and every `q.commit()` do nothing until the answer is complete, so a blank or half-built answer is no longer scored or reported to the LMS. To accept partial answers, leave out `complete` or have it return `true` for them. `null`, which an emptied number input gives, now always counts as unanswered; before, it could reach the LMS as the text `null`, marked correct.
+
+### New and improved
+
+- 7858cc0: `useQuestion()` takes an `initial` answer, for a widget that starts with a value, such as a slider. Reset and retry go back to it. In a quiz, `q.reset()` now clears the answer too, and `q.setAnswer()` does nothing while the question is locked.
+
+### Fixes
+
+- 6c19bd6: Buttons in the built-in components, the course template and the authoring guide examples no longer submit a `<form>` placed around them.
+- cca5a9c: A question's score and reported answer stay as they were once it is locked, even if a custom widget changes its own value afterwards.
+- 6a4658e: Fix `Matching` keeping a matched item highlighted and announced as `aria-pressed="true"` after the question is submitted.
+  
+  Thanks @zjwnb1997-commits for their first contribution!
+- 0882d2f: Console warnings and errors that started with `Tessera:`, `Tessera cmi5:`, `Tessera xAPI:` or `Tessera (dev):`, and several with no prefix, now start with `[tessera]`, `[tessera cmi5]` or `[tessera xapi]`. Searching the console for `[tessera` finds them all. If you filter logs on the old text, update the filter.
+- 7858cc0: A quiz's `submit()` that is refused inside an `$effect`, such as when a timer runs out, no longer submits the quiz later when the learner answers the last question. In the same way, `revealFeedback()` no longer locks a question again after a retry, and `q.commit()` no longer reports each later answer.
+- cca5a9c: Custom widgets that call `q.setAnswer()` on mount no longer log that the learner answered, or that a `draw` quiz has too few questions while the rest are still registering.
+- 3e429da: A `Sorting` target only accepts its own question's card. Dropping selected text, a file or another question's card on it no longer places the current card.
+- 3f38fbd: A few console and error messages change punctuation or say "course root" instead of "project root".
+- 817303d: The authoring guide's update steps find breaking changes, behavior changes and saved progress resets by their changelog heading as well as by label.
+- 217dec3: When `sendStatement` is refused because the queue is full or the session has ended, the destination's `error.name` is now `XAPISendError` instead of `XAPIConfigError`. The send that gets a second 401 in a row now reports `XAPIConfigError`, like the sends after it. When an `auth` or `actor` resolver throws, the original error is kept as `error.cause`.
+
+### Dependencies
+
+- b698328: `svelte-check` 4.8.1 → 4.8.2
+- b698328: `svelte` 5.61.1 → 5.63.0
+- 022eb0d: `vite` 8.4.4 → 8.4.6
+- 3e8a737: `@sveltejs/vite-plugin-svelte` 7.3.3 → 7.4.0
+
+### Internal
+
+- 5c22fd6: The quiz and saved progress now share one rule for picking the best attempt.
+- 4645cf4: Helpers used by the components, runtime and plugin now live in one shared folder.
+- 8074c79: The built-in components no longer use Svelte syntax that is deprecated as of Svelte 5.62, and the question and quiz markup is simpler.
+
 ## 0.16.1
 
 ### Patch Changes
