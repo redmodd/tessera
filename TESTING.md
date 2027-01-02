@@ -138,7 +138,7 @@ Tests then read `tests/fixtures/.e2e-variants/{fixture}/{standard}/dist/` instea
 
 ### Screen reader check
 
-`tests/screen-reader/` drives the OS's screen reader through [Guidepup](https://github.com/guidepup/guidepup-playwright) against the `tests/fixtures/courses/screen-reader` course and asserts what it speaks for the question widgets: NVDA on Windows (Chromium, Firefox), VoiceOver on macOS (Chromium, WebKit). It has its own Playwright config and workflow, `screen-reader.yml`, with one job per reader and browser. It is not a required check. Run it from the Actions tab (`workflow_dispatch`); it also runs on PRs that touch the workflow's `paths`. Each test writes its spoken phrases to `spoken-phrases.txt`.
+`tests/screen-reader/` drives the OS's screen reader through [Guidepup](https://github.com/guidepup/guidepup-playwright) against the `tests/fixtures/courses/screen-reader` course and asserts what it speaks for the question widgets and a slow page load: NVDA on Windows (Chromium, Firefox), VoiceOver on macOS (Chromium, WebKit). It has its own Playwright config and workflow, `screen-reader.yml`, with one job per reader and browser. It is not a required check. Run it from the Actions tab (`workflow_dispatch`); it also runs on PRs that touch the workflow's `paths`. Each test writes its spoken phrases to `spoken-phrases.txt`.
 
 VoiceOver capture misses speech more often than NVDA's, especially in WebKit, so check a WebKit miss by hand in Safari before calling it a bug. The text-field checks are `fixme` or skipped under WebKit for this reason.
 

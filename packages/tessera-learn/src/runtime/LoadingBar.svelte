@@ -1,15 +1,15 @@
 <script>
-  let { active = false } = $props();
+  // The number of the load in progress, or 0. A new number restarts the bar.
+  let { load } = $props();
 
   let visible = $state(false);
   let appeared = $state(false);
   let showSlowMessage = $state(false);
 
   $effect(() => {
-    if (active) {
+    if (load) {
       visible = false;
       appeared = false;
-      showSlowMessage = false;
 
       // Defer the bar so sub-100ms loads never flash. Add `.appear` on the
       // next frame so the CSS transition from width:0 → 90% actually fires.
@@ -27,6 +27,7 @@
         clearTimeout(appearTimer);
         cancelAnimationFrame(appearFrame);
         clearTimeout(slowTimer);
+        showSlowMessage = false;
       };
     }
 
@@ -39,12 +40,15 @@
 
 {#if visible}
   <div
-    class={['tessera-loading-bar', { appear: appeared, complete: !active }]}
+    class={['tessera-loading-bar', { appear: appeared, complete: !load }]}
     aria-hidden="true"
   >
     <div class="tessera-loading-bar-fill"></div>
   </div>
-  {#if showSlowMessage}
-    <p class="tessera-loading-bar-message" role="status">Still loading…</p>
-  {/if}
 {/if}
+<!-- Always rendered: screen readers can miss text that arrives with its region. -->
+<div role="status">
+  {#if showSlowMessage}
+    <p class="tessera-loading-bar-message">Still loading…</p>
+  {/if}
+</div>

@@ -222,3 +222,28 @@ test('an immediate-mode quiz announces each result', async ({
     expect(spoken).not.toContain('incorrect');
   });
 });
+
+test('a slow page load is announced', async ({ page, screenReader }) => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/quiz-[^/]*\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/');
+  await expect(page.locator('.tessera-content h1')).toHaveText('Start');
+  await screenReader.navigateToWebContent();
+  await page
+    .locator('.tessera-nav-page', { hasText: 'Immediate Quiz' })
+    .click();
+  await hears(
+    screenReader,
+    () =>
+      expect(page.getByText('Still loading…')).toBeVisible({ timeout: 10000 }),
+    'Still loading',
+  );
+  release();
+  await expect(page.locator('.tessera-content h1')).toHaveText(
+    'Immediate Quiz',
+  );
+});
