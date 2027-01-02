@@ -73,8 +73,8 @@
 
   // Page loading state
   let PageComponent = $state(null);
-  // The number of the load in progress, or 0. The launch counts as part of load 1.
-  let pageLoading = $state(1);
+  // 0 when idle. The launch counts as part of load 1.
+  let currentLoad = $state(1);
   let pageError = $state(null);
   let retryKey = $state(0);
   // Rendered page index, surfaced on #tessera-app so the auditor can wait for a
@@ -168,7 +168,7 @@
   }
 
   function showPage(index) {
-    pageLoading = 0;
+    currentLoad = 0;
     renderedPageIndex = index;
   }
 
@@ -188,7 +188,7 @@
     if (!page) return;
 
     const gen = ++loadGeneration;
-    pageLoading = gen;
+    currentLoad = gen;
     const focusBefore = document.activeElement;
 
     const loader = pageModules[page.importPath];
@@ -263,7 +263,7 @@
     launchError ??= await session.start();
     if (launchError) {
       console.error('[tessera] launch failed', launchError);
-      pageLoading = 0;
+      currentLoad = 0;
     }
   });
 
@@ -306,7 +306,7 @@
   data-tessera-page-index={auditMode ? renderedPageIndex : undefined}
   data-tessera-page-error={auditMode && pageError ? 'true' : undefined}
 >
-  <LoadingBar load={session.exitPhase ? 0 : pageLoading} />
+  <LoadingBar load={session.exitPhase ? 0 : currentLoad} />
   {#if launchError}
     <LaunchError error={launchError} />
   {:else if session.exitPhase}

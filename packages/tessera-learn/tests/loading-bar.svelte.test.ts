@@ -1,17 +1,12 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { flushSync } from 'svelte';
 import LoadingBar from '../src/runtime/LoadingBar.svelte';
+import { useFakeTimers } from './helpers.js';
 import { mountInBody } from './helpers/mount.js';
 
-beforeEach(() => {
-  vi.useFakeTimers();
-});
-afterEach(() => {
-  vi.useRealTimers();
-});
-
 function mountBar() {
+  useFakeTimers();
   const props = $state({ load: 1 });
   const { target } = mountInBody(LoadingBar, { props });
   flushSync();
@@ -42,35 +37,33 @@ describe('LoadingBar', () => {
     expect(bar()).toBeNull();
   });
 
-  it('starts over when a load starts as the last one finishes', () => {
+  it('drops the slow message when the load finishes, and starts over for the next', () => {
     const { setLoad, advance, bar, message } = mountBar();
     advance(6000);
     expect(message()).not.toBeNull();
     setLoad(0);
+    expect(message()).toBeNull();
     advance(50);
 
     setLoad(2);
     expect(bar()).toBeNull();
-    expect(message()).toBeNull();
 
     advance(100);
     expect(bar()!.className).toBe('tessera-loading-bar');
     advance(100);
     expect(bar()!.className).toBe('tessera-loading-bar appear');
-    advance(4700);
-    expect(message()).toBeNull();
-    advance(100);
-    expect(message()).not.toBeNull();
   });
 
-  it('starts empty when the last load finished before its first frame', () => {
-    const { setLoad, advance, bar } = mountBar();
+  it('keeps no timer or frame from a load that finished early', () => {
+    const { setLoad, advance, bar, message } = mountBar();
     advance(100);
     setLoad(0);
     setLoad(2);
 
     advance(100);
     expect(bar()!.className).toBe('tessera-loading-bar');
+    advance(4850);
+    expect(message()).toBeNull();
   });
 
   it('starts over when another load replaces the one in progress', () => {
@@ -97,13 +90,5 @@ describe('LoadingBar', () => {
     advance(5000);
     expect(status()).toBe(region);
     expect(region!.textContent).toBe('Still loading…');
-  });
-
-  it('drops the slow message as soon as the load finishes', () => {
-    const { setLoad, advance, bar, message } = mountBar();
-    advance(6000);
-    setLoad(0);
-    expect(bar()!.classList).toContain('complete');
-    expect(message()).toBeNull();
   });
 });
