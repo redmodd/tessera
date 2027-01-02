@@ -1,0 +1,94 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest';
+import { flushSync } from 'svelte';
+import LoadingBar from '../src/runtime/LoadingBar.svelte';
+import { useFakeTimers } from './helpers.js';
+import { mountInBody } from './helpers/mount.js';
+
+function mountBar() {
+  useFakeTimers();
+  const props = $state({ load: 1 });
+  const { target } = mountInBody(LoadingBar, { props });
+  flushSync();
+  return {
+    setLoad(load: number) {
+      props.load = load;
+      flushSync();
+    },
+    advance(ms: number) {
+      vi.advanceTimersByTime(ms);
+      flushSync();
+    },
+    bar: () => target.querySelector('.tessera-loading-bar'),
+    message: () => target.querySelector('.tessera-loading-bar-message'),
+    status: () => target.querySelector('[role="status"]'),
+  };
+}
+
+describe('LoadingBar', () => {
+  it('fills, then hides when the load finishes', () => {
+    const { setLoad, advance, bar } = mountBar();
+    advance(200);
+    expect(bar()!.classList).toContain('appear');
+
+    setLoad(0);
+    expect(bar()!.classList).toContain('complete');
+    advance(220);
+    expect(bar()).toBeNull();
+  });
+
+  it('drops the slow message when the load finishes, and starts over for the next', () => {
+    const { setLoad, advance, bar, message } = mountBar();
+    advance(6000);
+    expect(message()).not.toBeNull();
+    setLoad(0);
+    expect(message()).toBeNull();
+    advance(50);
+
+    setLoad(2);
+    expect(bar()).toBeNull();
+
+    advance(100);
+    expect(bar()!.className).toBe('tessera-loading-bar');
+    advance(100);
+    expect(bar()!.className).toBe('tessera-loading-bar appear');
+  });
+
+  it('keeps no timer or frame from a load that finished early', () => {
+    const { setLoad, advance, bar, message } = mountBar();
+    advance(100);
+    setLoad(0);
+    setLoad(2);
+
+    advance(100);
+    expect(bar()!.className).toBe('tessera-loading-bar');
+    advance(4850);
+    expect(message()).toBeNull();
+  });
+
+  it('starts over when another load replaces the one in progress', () => {
+    const { setLoad, advance, bar, message } = mountBar();
+    advance(6000);
+    expect(message()).not.toBeNull();
+
+    setLoad(2);
+    expect(bar()).toBeNull();
+    expect(message()).toBeNull();
+
+    advance(4900);
+    expect(bar()!.className).toBe('tessera-loading-bar appear');
+    expect(message()).toBeNull();
+    advance(100);
+    expect(message()).not.toBeNull();
+  });
+
+  it('adds the slow message to a status region that is already there', () => {
+    const { advance, status } = mountBar();
+    const region = status();
+    expect(region!.textContent).toBe('');
+
+    advance(5000);
+    expect(status()).toBe(region);
+    expect(region!.textContent).toBe('Still loading…');
+  });
+});

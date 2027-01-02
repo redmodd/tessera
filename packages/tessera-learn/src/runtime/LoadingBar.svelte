@@ -1,20 +1,22 @@
 <script>
-  import { untrack } from 'svelte';
-
-  let { active = false } = $props();
+  // The number of the load in progress, or 0. A new number restarts the bar.
+  let { load } = $props();
 
   let visible = $state(false);
   let appeared = $state(false);
-  let complete = $state(false);
   let showSlowMessage = $state(false);
 
   $effect(() => {
-    if (active) {
+    if (load) {
+      visible = false;
+      appeared = false;
+
       // Defer the bar so sub-100ms loads never flash. Add `.appear` on the
       // next frame so the CSS transition from width:0 → 90% actually fires.
+      let appearFrame;
       const appearTimer = setTimeout(() => {
         visible = true;
-        requestAnimationFrame(() => {
+        appearFrame = requestAnimationFrame(() => {
           appeared = true;
         });
       }, 100);
@@ -23,19 +25,14 @@
       }, 5000);
       return () => {
         clearTimeout(appearTimer);
+        cancelAnimationFrame(appearFrame);
         clearTimeout(slowTimer);
+        showSlowMessage = false;
       };
     }
 
-    // Completing. If the bar never appeared we have nothing to finish.
-    // untrack so flipping `visible` doesn't re-trigger this effect.
-    if (!untrack(() => visible)) return;
-    complete = true;
     const hideTimer = setTimeout(() => {
       visible = false;
-      appeared = false;
-      complete = false;
-      showSlowMessage = false;
     }, 220);
     return () => clearTimeout(hideTimer);
   });
@@ -43,12 +40,15 @@
 
 {#if visible}
   <div
-    class={['tessera-loading-bar', { appear: appeared, complete }]}
+    class={['tessera-loading-bar', { appear: appeared, complete: !load }]}
     aria-hidden="true"
   >
     <div class="tessera-loading-bar-fill"></div>
   </div>
-  {#if showSlowMessage}
-    <p class="tessera-loading-bar-message" role="status">Still loading…</p>
-  {/if}
 {/if}
+<!-- Always rendered: screen readers can miss text that arrives with its region. -->
+<div role="status">
+  {#if showSlowMessage}
+    <p class="tessera-loading-bar-message">Still loading…</p>
+  {/if}
+</div>

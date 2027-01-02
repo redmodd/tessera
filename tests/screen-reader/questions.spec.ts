@@ -43,14 +43,18 @@ async function hears(
 
 // NVDA's navigateToWebContent clicks the middle of <body>, so it runs on the
 // intro page, where that click can't answer a question.
+async function openStart(page: Page, screenReader: ScreenReaderPlaywright) {
+  await page.goto('/');
+  await expect(page.locator('.tessera-content h1')).toHaveText('Start');
+  await screenReader.navigateToWebContent();
+}
+
 async function open(
   page: Page,
   screenReader: ScreenReaderPlaywright,
   title: string,
 ) {
-  await page.goto('/');
-  await expect(page.locator('.tessera-content h1')).toHaveText('Start');
-  await screenReader.navigateToWebContent();
+  await openStart(page, screenReader);
   await page.locator('.tessera-nav-page', { hasText: title }).click();
   await expect(page.locator('.tessera-content h1')).toHaveText(title);
 }
@@ -221,4 +225,27 @@ test('an immediate-mode quiz announces each result', async ({
     const spoken = await hears(screenReader, () => primary.click(), 'Correct');
     expect(spoken).not.toContain('incorrect');
   });
+});
+
+test('a slow page load is announced', async ({ page, screenReader }) => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/quiz-[^/]*\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await openStart(page, screenReader);
+  await page
+    .locator('.tessera-nav-page', { hasText: 'Immediate Quiz' })
+    .click();
+  await hears(
+    screenReader,
+    () =>
+      expect(page.getByText('Still loading…')).toBeVisible({ timeout: 10000 }),
+    'Still loading',
+  );
+  release();
+  await expect(page.locator('.tessera-content h1')).toHaveText(
+    'Immediate Quiz',
+  );
 });
